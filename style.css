@@ -526,3 +526,11 @@ body::after {
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
 }
+
+/* Smallest phones (iPhone SE 1st gen, 320 px): keep both top-bar buttons on one line. */
+.topbar .btn { white-space: nowrap; }
+@media (max-width: 360px) {
+  .topbar-actions { gap: 4px; }
+  .topbar .btn.ghost { padding: 0 6px; font-size: 10px; letter-spacing: .04em; }
+  .brand { font-size: 12px; gap: 6px; }
+}
