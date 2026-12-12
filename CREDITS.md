@@ -31,7 +31,3 @@ Punchcard is © 2026 Uttam Muthukrishnan and released under the [MIT License](LI
 - [NIST SP 800-63B](https://pages.nist.gov/800-63-3/sp800-63b.html): password guidance (length over complexity, breached-password screening)
 - [Supabase Row Level Security](https://supabase.com/docs/guides/database/postgres/row-level-security) and [MFA](https://supabase.com/docs/guides/auth/auth-mfa) guides
 - [Mermaid](https://mermaid.js.org): diagrams in the documentation, rendered by GitHub
-
-## Built with help from
-
-Designed and written with [Claude Code](https://claude.com/claude-code) by Anthropic.
