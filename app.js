@@ -595,6 +595,8 @@
   let codeFails = 0; // wrong codes for the current email; after 5 you need a fresh code
   const MAX_CODE_TRIES = 5;
   function showVerify(email, mode, lead) {
+    // Codes come from a personal mail server, so mail apps often file them away: say where to look.
+    lead += " It can take a minute. Not in your inbox? Check Spam, Junk and Promotions for an email from PunchCard, and use the newest one.";
     verifying = { email, mode };
     codeFails = 0;
     vf.code.value = ""; vf.password.value = ""; vf.password2.value = "";
