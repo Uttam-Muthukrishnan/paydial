@@ -302,13 +302,68 @@
     return { taxClass: 1, why: "Single, separated or divorced, with no child living with you that you raise alone." };
   }
 
+  /* ---------------- public: pay periods and paydays ----------------
+     Every job can have its own pay period and payday, e.g. "16th to 15th, paid on the 20th"
+     or "calendar month, paid on the 15th of the next month".
+     schedule: { periodEnd: 0 (last day of the month) or 1–28, payDay: 0 (last day) or 1–31,
+                 weekendEarlier: true (a payday on Sat/Sun moves to the Friday before) } */
+  const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  const toDate = (v) => {
+    if (v instanceof Date) return new Date(v.getFullYear(), v.getMonth(), v.getDate());
+    const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(v));
+    if (!m) throw new Error(`Not a date: "${v}". Use YYYY-MM-DD.`);
+    return new Date(+m[1], +m[2] - 1, +m[3]);
+  };
+  const dayIn = (y, m, d) => {
+    const last = new Date(y, m + 1, 0).getDate();
+    return new Date(y, m, d === 0 ? last : Math.min(d, last));
+  };
+  function normSchedule(s) {
+    s = s || {};
+    const pe = parseInt(s.periodEnd, 10), pd = parseInt(s.payDay, 10);
+    return {
+      periodEnd: pe >= 1 && pe <= 28 ? pe : 0,
+      payDay: pd >= 1 && pd <= 31 ? pd : 0,
+      weekendEarlier: s.weekendEarlier !== false,
+    };
+  }
+  // The pay period that contains a date.
+  function payPeriod(date, schedule) {
+    const s = normSchedule(schedule), d = toDate(date);
+    let end = dayIn(d.getFullYear(), d.getMonth(), s.periodEnd);
+    if (end < d) end = dayIn(d.getFullYear(), d.getMonth() + 1, s.periodEnd);
+    const prevEnd = dayIn(end.getFullYear(), end.getMonth() - 1, s.periodEnd);
+    const start = new Date(prevEnd.getFullYear(), prevEnd.getMonth(), prevEnd.getDate() + 1);
+    let pay = dayIn(end.getFullYear(), end.getMonth(), s.payDay);
+    if (pay < end) pay = dayIn(end.getFullYear(), end.getMonth() + 1, s.payDay);
+    if (s.weekendEarlier) {
+      const wd = pay.getDay();
+      if (wd === 6) pay = new Date(pay.getFullYear(), pay.getMonth(), pay.getDate() - 1);
+      if (wd === 0) pay = new Date(pay.getFullYear(), pay.getMonth(), pay.getDate() - 2);
+    }
+    return { start: iso(start), end: iso(end), payday: iso(pay), taxYear: end.getFullYear() };
+  }
+  // Periods not paid yet on a date: earlier periods whose payday is still to come, then the current one.
+  function openPayPeriods(date, schedule) {
+    const today = iso(toDate(date));
+    const current = payPeriod(today, schedule);
+    const out = [Object.assign({ current: true }, current)];
+    let p = current;
+    for (let i = 0; i < 3; i++) {
+      const before = toDate(p.start); before.setDate(before.getDate() - 1);
+      p = payPeriod(before, schedule);
+      if (p.payday >= today) out.unshift(Object.assign({ current: false }, p)); else break;
+    }
+    return out;
+  }
+
   /* ---------------- public: rates loading (browser) ---------------- */
   // Finds the newest rates for the date, so apps update themselves when a new year's file is published.
   async function loadRates(opts) {
     opts = opts || {};
     const base = (opts.base || "").replace(/\/?$/, "/");
     const country = opts.country || "DE";
-    const when = opts.date ? new Date(opts.date) : new Date();
+    const when = opts.year ? new Date(Number(opts.year), 6, 1) : opts.date ? toDate(opts.date) : new Date();
     const get = async (path) => {
       const res = await fetch(base + path, { cache: "no-cache" });
       if (!res.ok) throw new Error(`Couldn't load ${path} (HTTP ${res.status}).`);
@@ -326,5 +381,5 @@
     return rates;
   }
 
-  return { VERSION, CATEGORIES, calculate, grossForNet, findTaxClass, loadRates, incomeTax: tariff };
+  return { VERSION, CATEGORIES, calculate, grossForNet, findTaxClass, loadRates, incomeTax: tariff, payPeriod, openPayPeriods };
 });

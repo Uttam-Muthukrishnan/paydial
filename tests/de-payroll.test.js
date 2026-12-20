@@ -97,4 +97,32 @@ check("bad input is refused clearly", () => {
   assert.throws(() => calc({ gross: 1000, category: "boss" }), /Unknown category/);
 });
 
+check("pay periods: calendar month, paid on the last day", () => {
+  const p = G.payPeriod("2026-12-20", { periodEnd: 0, payDay: 0 });
+  assert.strictEqual(p.start, "2026-12-01"); assert.strictEqual(p.end, "2026-12-31");
+  assert.strictEqual(p.payday, "2026-12-31"); assert.strictEqual(p.taxYear, 2026);
+  // 28 Feb 2026 is a Saturday, so pay moves to Friday 27 Feb.
+  assert.strictEqual(G.payPeriod("2026-02-10", {}).payday, "2026-02-27");
+  assert.strictEqual(G.payPeriod("2026-02-10", { weekendEarlier: false }).payday, "2026-02-28");
+});
+check("pay periods: 16th to 15th, paid on the 20th", () => {
+  const a = G.payPeriod("2026-12-10", { periodEnd: 15, payDay: 20 });
+  assert.deepStrictEqual([a.start, a.end, a.payday], ["2026-11-16", "2026-12-15", "2026-12-18"]); // 20 Dec is a Sunday
+  const b = G.payPeriod("2026-12-16", { periodEnd: 15, payDay: 20 });
+  assert.deepStrictEqual([b.start, b.end, b.taxYear], ["2026-12-16", "2027-01-15", 2027]);
+});
+check("pay periods: calendar month, paid on the 15th of the next month", () => {
+  const open = G.openPayPeriods("2027-01-05", { periodEnd: 0, payDay: 15 });
+  assert.strictEqual(open.length, 2);
+  assert.deepStrictEqual([open[0].start, open[0].end, open[0].payday, open[0].current], ["2026-12-01", "2026-12-31", "2027-01-15", false]);
+  assert.deepStrictEqual([open[1].start, open[1].payday, open[1].current], ["2027-01-01", "2027-02-15", true]);
+  assert.strictEqual(G.openPayPeriods("2027-01-16", { periodEnd: 0, payDay: 15 }).length, 1);
+});
+check("pay periods: short months and year end", () => {
+  const p = G.payPeriod("2027-02-28", { periodEnd: 0, payDay: 31 });
+  assert.deepStrictEqual([p.start, p.end, p.payday], ["2027-02-01", "2027-02-28", "2027-02-26"]); // 28 Feb 2027 is a Sunday
+  const q = G.payPeriod("2026-12-31", { periodEnd: 28, payDay: 5 });
+  assert.deepStrictEqual([q.start, q.end, q.payday], ["2026-12-29", "2027-01-28", "2027-02-05"]);
+});
+
 console.log(`${passed} checks passed${process.exitCode ? ", some failed" : ""}.`);

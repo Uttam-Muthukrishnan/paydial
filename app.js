@@ -67,7 +67,7 @@
   const cacheKey = () => `punchcard.cache.${user.id}`;
   const outboxKey = () => `punchcard.outbox.${user.id}`;
   const taxKey = () => `punchcard.tax.${user ? user.id : "anon"}`;
-  let rates = null, ratesTried = false, monthGross = 0; // tax and net pay, see below
+  const ratesByYear = {}; // tax rates per year, see "paydays, tax and net pay" below
   const saveCache = () => store.set(cacheKey(), { settings, shifts, jobs });
   const saveOutbox = () => store.set(outboxKey(), outbox);
   // Changes the server refused. Kept (never silently thrown away) until you retry or discard them.
@@ -1213,8 +1213,7 @@
     countTo($("#sumDays"), Object.keys(byDay).length, intLabel, 700);
     countTo($("#sumOff"), Math.max(0, elapsed - workedSoFar), intLabel, 700);
     renderByJob(list);
-    monthGross = totalPay;
-    queueMicrotask(renderNet);
+    queueMicrotask(renderPaydays);
 
     // Only rebuild the list when its contents changed, so a background sync doesn't make it flicker.
     const sig = settings.currency + JSON.stringify(list.map((s) => [s.id, s.jobId, s.date, s.start, s.end, s.breakMin, s.rate, s.note]))
@@ -1518,78 +1517,264 @@
     }, { passive: true });
   })();
 
-  /* ---------------- tax and net pay (Germany) ----------------
+  /* ---------------- paydays, tax and net pay (Germany) ----------------
+     Each job has its own pay period and payday (e.g. "16th to 15th, paid on the 20th").
+     The Paydays panel shows, per job and per payday, what you've earned so far and what it
+     leaves after tax and insurance. It updates live while you're clocked in.
      The maths lives in api/v1/de-payroll.js, an independent library other apps can use too.
-     Rates come from api/v1/de/<year>.json, fetched fresh each time, so publishing a new
-     rates file updates every copy of the app. The last good copy is kept for offline use.
-     Your tax details stay on this device only (they are never sent to the server). */
-  const TAX_DEFAULTS = { category: "parttime", mode: "gross", amount: "", useMonth: true, taxClass: 1, state: "BE", age: 25, children: 0, extraRate: "", church: false };
+     Rates come from api/v1/de/<year>.json, fetched fresh, so publishing a new rates file updates
+     every copy of the app. The last good copy of each year is kept for offline use.
+     Your tax details and pay schedules stay on this device only (never sent to the server). */
+  const TAX_DEFAULTS = {
+    german: null, taxClass: 1, state: "BE", age: 25, children: 0, extraRate: "", church: false,
+    mainJob: null, jobs: {}, // jobId -> { category, periodEnd, payDay }
+    category: "parttime", mode: "gross", amount: "", second: false, // "Try an amount"
+  };
+  const JOB_DEFAULTS = { category: "parttime", periodEnd: 0, payDay: 0 };
   const taxDialog = $("#taxDialog");
   const tf = $("#taxForm");
-  // (rates, ratesTried, monthGross and taxKey are declared near the top, so render() can use them early.)
+  const ROMAN = ["I", "II", "III", "IV", "V", "VI"];
   const euro = (n) => new Intl.NumberFormat(undefined, { style: "currency", currency: "EUR" }).format(n);
   const pct = (n) => `${(Math.round(n * 1000) / 10).toLocaleString()}%`;
-  const taxProfile = () => Object.assign({}, TAX_DEFAULTS, store.get(taxKey()) || {});
+  const ord = (n) => `${n}${n % 10 === 1 && n !== 11 ? "st" : n % 10 === 2 && n !== 12 ? "nd" : n % 10 === 3 && n !== 13 ? "rd" : "th"}`;
+  const isoDate = (s) => { const [y, m, d] = s.split("-").map(Number); return new Date(y, m - 1, d); };
+  const shortDate = (s) => isoDate(s).toLocaleDateString(undefined, { day: "numeric", month: "short" });
+  const payDate = (s) => isoDate(s).toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short" });
+
+  function taxProfile() {
+    const p = Object.assign({}, TAX_DEFAULTS, store.get(taxKey()) || {});
+    p.jobs = Object.assign({}, p.jobs);
+    if (p.german === null) p.german = !settings || !settings.currency || settings.currency === "EUR";
+    const list = activeJobs();
+    if (!list.some((j) => j.id === p.mainJob)) p.mainJob = list.length ? list[0].id : null;
+    return p;
+  }
+  const jobSetup = (p, id) => Object.assign({}, JOB_DEFAULTS, { category: p.category === "minijob" ? "parttime" : JOB_DEFAULTS.category }, p.jobs[id] || {});
+
   const apiBase = () => {
     const s = document.querySelector('script[src$="de-payroll.js"]');
     return s ? s.src.replace(/[^/]*$/, "") : "api/v1/";
   };
 
-  async function loadTaxRates() {
+  // Rates for a tax year: from the network, else the copy saved on this device.
+  async function ratesFor(year) {
+    if (ratesByYear[year]) return ratesByYear[year];
     if (!window.GermanPayroll) throw new Error("The tax calculator didn't load. Reload the page and try again.");
+    let saved = store.get("punchcard.taxRates") || {};
+    if (saved.incomeTax) saved = { [saved.year]: saved }; // older single-year format
     try {
-      rates = await GermanPayroll.loadRates({ base: apiBase() });
-      store.set("punchcard.taxRates", rates);
+      const r = await GermanPayroll.loadRates({ base: apiBase(), year });
+      saved[year] = r; store.set("punchcard.taxRates", saved);
+      ratesByYear[year] = r;
     } catch (e) {
-      const saved = store.get("punchcard.taxRates");
-      if (!saved) throw e;
-      rates = saved; rates.offline = true;
+      const copy = saved[year] || Object.values(saved).filter((r) => r.year <= year).sort((a, b) => b.year - a.year)[0];
+      if (!copy) throw e;
+      ratesByYear[year] = Object.assign({}, copy, { offline: true });
     }
-    return rates;
+    return ratesByYear[year];
   }
 
-  function taxInput(p, gross) {
+  function taxInput(p, category, gross, second) {
     const extra = parseFloat(String(p.extraRate).replace(",", "."));
     return {
-      category: p.category, gross, taxClass: Number(p.taxClass), state: p.state, church: !!p.church,
+      category, gross, taxClass: second && category !== "minijob" ? 6 : Number(p.taxClass), state: p.state, church: !!p.church,
       age: Number(p.age) || 25, children: Number(p.children) || 0,
       healthAdditionalRate: Number.isFinite(extra) ? extra / 100 : undefined,
     };
   }
 
-  // The figure under the month totals: what this month's pay leaves after tax and insurance.
-  async function renderNet() {
-    const el = $("#sumNet"), note = $("#sumNetNote");
-    if (!el) return;
-    if (!rates && !ratesTried) { ratesTried = true; try { await loadTaxRates(); } catch {} }
-    if (!rates || !window.GermanPayroll) { el.textContent = "–"; note.textContent = "Open Tax & net pay to work it out"; return; }
-    const p = taxProfile();
-    if (!monthGross) { el.textContent = euro(0); note.textContent = "Nothing earned this month yet"; return; }
-    try {
-      const r = GermanPayroll.calculate(taxInput(p, monthGross), rates);
-      el.textContent = euro(r.monthly.net);
-      const cur = settings && settings.currency && settings.currency !== "EUR" ? ` Treats your ${settings.currency} pay as euros.` : "";
-      const rules = { minijob: "minijob rules", midi: "midijob rules", student: "working student", apprentice: "apprentice", regular: categoryName(r.input.category).toLowerCase() }[r.appliedRules];
-      note.textContent = `Class ${["I", "II", "III", "IV", "V", "VI"][r.input.taxClass - 1]}, ${rules}.${cur}`;
-    } catch { el.textContent = "–"; note.textContent = "Open Tax & net pay to check your details"; }
+  /* ----- what each payday brings ----- */
+  // Everything earned per job and pay period, including the shift running right now.
+  function payItems(now = new Date()) {
+    if (!window.GermanPayroll || !settings) return [];
+    const p = taxProfile(), today = ymd(now), items = [];
+    const list = activeJobs();
+    const sole = list.length === 1 ? list[0] : null;
+    const jobsShown = [...list];
+    const active = settings.active_start ? { start: new Date(settings.active_start), jobId: settings.active_job_id || (sole && sole.id) } : null;
+    // Archived jobs still get paid for shifts that haven't been paid yet.
+    jobs.filter((j) => j.archived).forEach((j) => jobsShown.push(j));
+    jobsShown.forEach((job) => {
+      const setup = jobSetup(p, job.id);
+      const periods = GermanPayroll.openPayPeriods(today, setup);
+      periods.forEach((per) => {
+        const own = (s) => s.jobId === job.id || (!s.jobId && sole && sole.id === job.id);
+        const inPer = shifts.filter((s) => own(s) && s.date >= per.start && s.date <= per.end);
+        let gross = inPer.reduce((a, s) => a + shiftPay(s), 0), hours = inPer.reduce((a, s) => a + shiftHours(s), 0), live = false;
+        if (active && active.jobId === job.id) {
+          const d = ymd(active.start);
+          if (d >= per.start && d <= per.end) {
+            const h = Math.max(0, (now - active.start) / 3600000);
+            gross += h * (Number(job.rate) || 0); hours += h; live = true;
+          }
+        }
+        gross = Math.round(gross * 100) / 100;
+        if (job.archived && !gross) return;
+        if (!per.current && !gross) return;
+        items.push({ job, setup, per, gross, hours, live, shifts: inPer.length, main: p.mainJob === job.id });
+      });
+    });
+    return items.sort((a, b) => a.per.payday.localeCompare(b.per.payday) || a.job.sort - b.job.sort);
   }
 
-  const categoryName = (c) => ({ employee: "Full-time employee", parttime: "Part-time employee", minijob: "Minijob", student: "Working student", apprentice: "Apprentice" })[c] || c;
+  function netFor(item, p, rates) {
+    if (!rates || !p.german) return null;
+    try {
+      return GermanPayroll.calculate(taxInput(p, item.setup.category, item.gross, !item.main), rates);
+    } catch { return null; }
+  }
 
-  function fillTaxForm(p) {
-    tf.category.value = p.category; tf.mode.value = p.mode; tf.taxClass.value = String(p.taxClass);
-    tf.state.value = p.state; tf.age.value = p.age; tf.children.value = p.children; tf.church.checked = !!p.church;
-    tf.extraRate.value = p.extraRate === "" ? (rates ? (rates.socialInsurance.health.averageAdditionalRate * 100).toFixed(2) : "") : p.extraRate;
-    tf.amount.value = p.useMonth && p.mode === "gross" ? (Math.round(monthGross * 100) / 100 || "") : p.amount;
+  // Two minijobs at once are fine only while together they stay under the limit.
+  function minijobWarning(rows) {
+    const mini = rows.filter((r) => r.per.current && r.result && r.result.appliedRules === "minijob");
+    const limit = mini.length ? ratesByYear[mini[0].per.taxYear].minijob.limitMonthly : 0;
+    const total = mini.reduce((a, r) => a + r.gross, 0);
+    return mini.length > 1 && total > limit
+      ? ` Your minijobs together are over ${money(limit)} this month, so they may count as insurable jobs. Check with your employers.`
+      : "";
+  }
+
+  let paydaySig = "", lastPayRender = 0;
+  async function renderPaydays() {
+    const listEl = $("#paydayList");
+    if (!listEl || !settings) return;
+    lastPayRender = Date.now();
+    const p = taxProfile();
+    const items = payItems();
+    const years = [...new Set(items.map((i) => i.per.taxYear))];
+    if (p.german && window.GermanPayroll) {
+      await Promise.all(years.map((y) => ratesFor(y).catch(() => null)));
+    }
+    const rows = items.map((it) => {
+      const rates = ratesByYear[it.per.taxYear];
+      return Object.assign(it, { result: netFor(it, p, rates) });
+    });
+    const sig = JSON.stringify(rows.map((r) => [r.job.id, r.job.name, r.job.color, r.per.payday, r.gross, r.live, r.result && r.result.monthly.net, r.main, r.setup.category]));
+    if (sig === paydaySig) return;
+    paydaySig = sig;
+    const todayD = isoDate(ymd(new Date()));
+    listEl.textContent = "";
+    rows.forEach((r) => {
+      const li = document.createElement("li");
+      li.className = "payday" + (r.live ? " live" : "") + (r.per.current ? "" : " due");
+      li.style.setProperty("--c", jobColor(r.job));
+      const days = Math.round((isoDate(r.per.payday) - todayD) / 86400000);
+      const when = days === 0 ? "Today" : days === 1 ? "Tomorrow" : days < 0 ? "Paid" : `In ${days} days`;
+      li.innerHTML =
+        '<div class="pd-when"><b></b><span></span></div>' +
+        '<div class="pd-what"><span class="pd-job"><i aria-hidden="true"></i><span></span></span><span class="pd-period"></span></div>' +
+        '<div class="pd-money"><b></b><span></span></div>';
+      const [whenB, whenS] = li.querySelectorAll(".pd-when > *");
+      whenB.textContent = payDate(r.per.payday); whenS.textContent = when;
+      $(".pd-job > span", li).textContent = r.job.name + (r.job.archived ? " (removed)" : "");
+      const span = `${shortDate(r.per.start)} – ${shortDate(r.per.end)}`;
+      $(".pd-period", li).textContent = r.per.current
+        ? `${span}, so far${r.live ? ", incl. this shift" : ""}`
+        : `${span}, finished`;
+      const [moneyB, moneyS] = li.querySelectorAll(".pd-money > *");
+      if (r.result) {
+        moneyB.textContent = money(r.result.monthly.net);
+        moneyS.textContent = `of ${money(r.gross)} gross`;
+        li.title = `${r.main ? `Main job, class ${ROMAN[r.result.input.taxClass - 1]}` : r.result.appliedRules === "minijob" ? "Minijob" : "Second job, class VI"}. Tax ${money(r.result.monthly.taxes)}, insurance ${money(r.result.monthly.insurance)}.`;
+      } else {
+        moneyB.textContent = money(r.gross);
+        moneyS.textContent = p.german ? "gross (rates not loaded)" : "gross";
+      }
+      listEl.append(li);
+    });
+    $("#paydayEmpty").hidden = rows.length > 0;
+    const note = $("#paydayNote");
+    const anyLive = rows.some((r) => r.live);
+    note.textContent = !p.german ? "Gross pay. Turn on German tax and insurance in Tax & pay setup to see take-home pay."
+      : (anyLive ? "Updating live while you're on shift. " : "") +
+        "Take-home estimates after tax and insurance." +
+        (settings.currency && settings.currency !== "EUR" ? ` Your ${settings.currency} amounts are treated as euros.` : "") +
+        minijobWarning(rows);
+  }
+
+  /* ----- the setup dialog ----- */
+  function periodOptions(sel, value) {
+    sel.textContent = "";
+    sel.add(new Option("1st to last day of the month", "0"));
+    for (let n = 1; n <= 28; n++) sel.add(new Option(`${ord(n + 1)} to ${ord(n)}`, String(n)));
+    sel.value = String(value);
+  }
+  function paydayOptions(sel, value) {
+    sel.textContent = "";
+    sel.add(new Option("Last day of the month", "0"));
+    for (let n = 1; n <= 31; n++) sel.add(new Option(`The ${ord(n)}`, String(n)));
+    sel.value = String(value);
+  }
+
+  function renderJobSetup(p) {
+    const box = $("#taxJobs");
+    box.textContent = "";
+    const list = activeJobs();
+    if (!list.length) { box.innerHTML = '<p class="small-print">Add a job in Settings first.</p>'; return; }
+    list.forEach((job) => {
+      const s = jobSetup(p, job.id);
+      const fs = document.createElement("fieldset");
+      fs.className = "tax-job"; fs.dataset.id = job.id;
+      fs.style.setProperty("--c", jobColor(job));
+      fs.innerHTML =
+        '<legend><i aria-hidden="true"></i><span></span></legend>' +
+        '<label>Kind of job <select data-k="category">' +
+        '<option value="employee">Full-time employee</option><option value="parttime">Part-time employee</option>' +
+        '<option value="minijob">Minijob</option><option value="student">Working student (Werkstudent)</option>' +
+        '<option value="apprentice">Apprentice (Azubi)</option></select></label>' +
+        '<div class="row2"><label>Pay period <select data-k="periodEnd"></select></label>' +
+        '<label>Paid on <select data-k="payDay"></select></label></div>' +
+        '<label class="check main-pick"><input type="radio" name="mainJob"> My main job</label>' +
+        '<p class="small-print tax-job-next"></p>';
+      $("legend span", fs).textContent = job.name;
+      $('[data-k="category"]', fs).value = s.category;
+      periodOptions($('[data-k="periodEnd"]', fs), s.periodEnd);
+      paydayOptions($('[data-k="payDay"]', fs), s.payDay);
+      const radio = $('input[name="mainJob"]', fs);
+      radio.value = job.id; radio.checked = p.mainJob === job.id;
+      $(".main-pick", fs).hidden = list.length < 2;
+      box.append(fs);
+    });
+    describeJobs();
+  }
+
+  function describeJobs() {
+    const today = ymd(new Date());
+    tf.querySelectorAll(".tax-job").forEach((fs) => {
+      const s = { periodEnd: $('[data-k="periodEnd"]', fs).value, payDay: $('[data-k="payDay"]', fs).value };
+      const per = GermanPayroll.payPeriod(today, s);
+      $(".tax-job-next", fs).textContent = `Now: ${shortDate(per.start)} – ${shortDate(per.end)}, paid ${payDate(per.payday)}.`;
+    });
   }
 
   function readTaxForm() {
-    return {
-      category: tf.category.value, mode: tf.mode.value, amount: tf.amount.value,
-      useMonth: tf.mode.value === "gross" && Math.abs((parseFloat(tf.amount.value) || 0) - Math.round(monthGross * 100) / 100) < 0.005 && monthGross > 0,
-      taxClass: Number(tf.taxClass.value), state: tf.state.value, age: tf.age.value, children: tf.children.value,
-      extraRate: tf.extraRate.value, church: tf.church.checked,
-    };
+    const p = taxProfile();
+    const jobsMap = Object.assign({}, p.jobs);
+    let main = p.mainJob;
+    tf.querySelectorAll(".tax-job").forEach((fs) => {
+      jobsMap[fs.dataset.id] = {
+        category: $('[data-k="category"]', fs).value,
+        periodEnd: Number($('[data-k="periodEnd"]', fs).value),
+        payDay: Number($('[data-k="payDay"]', fs).value),
+      };
+      if ($('input[name="mainJob"]', fs).checked) main = fs.dataset.id;
+    });
+    return Object.assign(p, {
+      german: tf.german.checked, taxClass: Number(tf.taxClass.value), state: tf.state.value,
+      age: tf.age.value, children: tf.children.value, extraRate: tf.extraRate.value, church: tf.church.checked,
+      mainJob: main, jobs: jobsMap,
+      category: tf.category.value, mode: tf.mode.value, amount: tf.amount.value, second: tf.second.checked,
+    });
+  }
+
+  function fillTaxForm(p, rates) {
+    tf.german.checked = !!p.german;
+    tf.taxClass.value = String(Math.min(5, p.taxClass));
+    tf.state.value = p.state; tf.age.value = p.age; tf.children.value = p.children; tf.church.checked = !!p.church;
+    tf.extraRate.value = p.extraRate === "" && rates ? (rates.socialInsurance.health.averageAdditionalRate * 100).toFixed(2) : p.extraRate;
+    tf.category.value = p.category; tf.mode.value = p.mode; tf.amount.value = p.amount; tf.second.checked = !!p.second;
+    $("#taxPersonal").hidden = !p.german;
+    renderJobSetup(p);
   }
 
   function row(label, value, cls) {
@@ -1604,15 +1789,19 @@
     msg.textContent = "";
     const net = tf.mode.value === "net";
     $("#taxAmountLabel").textContent = net ? "Net wanted a month (€)" : "Gross a month (€)";
-    if (!rates) return;
     const p = readTaxForm();
     store.set(taxKey(), p);
+    paydaySig = ""; renderPaydays(); // the panel behind the dialog follows every change
+    $("#taxPersonal").hidden = !p.german;
+    const rates = ratesByYear[new Date().getFullYear()] || Object.values(ratesByYear)[0];
+    if (!rates) return;
     const amount = parseFloat(String(p.amount).replace(",", "."));
     if (!Number.isFinite(amount) || amount <= 0) { out.hidden = true; return; }
     if (amount > 100000) { out.hidden = true; msg.textContent = "Enter a monthly amount up to 100,000 €."; return; }
     let r;
     try {
-      r = net ? GermanPayroll.grossForNet(amount, taxInput(p, 0), rates) : GermanPayroll.calculate(taxInput(p, amount), rates);
+      const input = taxInput(p, p.category, net ? 0 : amount, p.second);
+      r = net ? GermanPayroll.grossForNet(amount, input, rates) : GermanPayroll.calculate(input, rates);
     } catch (e) { out.hidden = true; msg.textContent = e.message; return; }
     const m = r.monthly;
     $("#taxNetLabel").textContent = net ? "Gross needed a month" : "Net a month";
@@ -1628,7 +1817,7 @@
     const dl = $("#taxRows"); dl.textContent = "";
     const add = (l, v, c) => dl.append(...row(l, v, c));
     add("Gross pay (brutto)", euro(m.gross), "strong");
-    add("Wage tax (Lohnsteuer)", `− ${euro(m.wageTax)}`, "tax");
+    add(`Wage tax (Lohnsteuer), class ${ROMAN[r.input.taxClass - 1]}`, `− ${euro(m.wageTax)}`, "tax");
     if (m.solidarity) add("Solidarity surcharge", `− ${euro(m.solidarity)}`, "tax");
     if (r.input.church) add(`Church tax (${pct(r.details.churchRate)})`, `− ${euro(m.church)}`, "tax");
     add("Pension insurance", `− ${euro(m.pension)}`, "ins");
@@ -1647,37 +1836,44 @@
 
   function finder() {
     const f = {
-      secondJob: tf.fSecond.checked, married: tf.fMarried.checked, partnerWorks: tf.fPartnerWorks.checked,
+      married: tf.fMarried.checked, partnerWorks: tf.fPartnerWorks.checked,
       yourShare: Number(tf.fShare.value), singleParent: tf.fSingleParent.checked,
     };
-    const show = (sel, on) => { const el = tf.querySelector(`[data-if="${sel}"]`); el.hidden = !on; };
-    show("married", f.married && !f.secondJob);
-    show("partner", f.married && f.partnerWorks && !f.secondJob);
-    show("single", !f.married && !f.secondJob);
+    const show = (sel, on) => { tf.querySelector(`[data-if="${sel}"]`).hidden = !on; };
+    show("married", f.married);
+    show("partner", f.married && f.partnerWorks);
+    show("single", !f.married);
     const r = GermanPayroll.findTaxClass(f);
-    const roman = ["I", "II", "III", "IV", "V", "VI"];
-    $("#taxFinderResult").textContent = `Class ${roman[r.taxClass - 1]}${r.partnerClass ? ` (your partner: ${roman[r.partnerClass - 1]})` : ""}. ${r.why}`;
+    $("#taxFinderResult").textContent = `Class ${ROMAN[r.taxClass - 1]}${r.partnerClass ? ` (your partner: ${ROMAN[r.partnerClass - 1]})` : ""}. ${r.why}`;
     $("#taxFinderUse").dataset.cls = r.taxClass;
   }
 
   $("#taxBtn").addEventListener("click", async () => {
     $("#taxMsg").textContent = "";
     $("#taxResult").hidden = true;
+    if (!window.GermanPayroll) { toast("The tax calculator didn't load. Reload the page and try again."); return; }
+    const p = taxProfile();
+    fillTaxForm(p, null);
+    finder();
     taxDialog.showModal();
     const info = $("#taxRatesInfo");
     info.textContent = "Loading this year's rates…";
+    let rates;
     try {
-      await loadTaxRates();
-    } catch (e) {
+      rates = await ratesFor(new Date().getFullYear());
+    } catch {
       info.textContent = "";
       $("#taxMsg").textContent = navigator.onLine ? "Couldn't load the tax rates. Check your connection and try again." : "You're offline and the tax rates haven't been saved on this device yet. Connect once and try again.";
       return;
     }
     const sel = tf.state;
-    if (!sel.options.length) {
+    if (sel.options.length !== Object.keys(rates.states).length) {
+      sel.textContent = "";
       Object.entries(rates.states).sort((a, b) => a[1].localeCompare(b[1], "de")).forEach(([code, name]) => sel.add(new Option(name, code)));
     }
-    const updated = new Date(rates.updated + "T00:00:00").toLocaleDateString(undefined, { day: "numeric", month: "long", year: "numeric" });
+    tf.state.value = p.state;
+    if (p.extraRate === "") tf.extraRate.value = (rates.socialInsurance.health.averageAdditionalRate * 100).toFixed(2);
+    const updated = isoDate(rates.updated).toLocaleDateString(undefined, { day: "numeric", month: "long", year: "numeric" });
     info.textContent = `${rates.year} rates, updated ${updated}.` +
       (rates.offline ? " Couldn't reach the server, so this is the copy saved on this device." : "") +
       (rates.exactYear === false ? ` The ${new Date().getFullYear()} rates aren't published yet, so these are the latest available.` : "");
@@ -1687,30 +1883,35 @@
       a.href = s.url; a.textContent = s.name; a.target = "_blank"; a.rel = "noopener noreferrer";
       src.append(a, i < rates.sources.length - 1 ? ", " : ".");
     });
-    fillTaxForm(taxProfile());
-    finder();
     calcTax();
   });
 
   tf.addEventListener("input", (e) => {
-    if (e.target.name && e.target.name.startsWith("f")) { finder(); return; }
-    if (e.target.name === "mode") tf.amount.value = "";
+    const n = e.target.name || "";
+    if (/^f[A-Z]/.test(n)) { finder(); return; }
+    if (n === "mode") tf.amount.value = "";
+    if (e.target.dataset.k) describeJobs();
     calcTax();
   });
-  tf.addEventListener("change", (e) => { if (e.target.name && e.target.name.startsWith("f")) finder(); });
+  tf.addEventListener("change", (e) => {
+    const n = e.target.name || "";
+    if (/^f[A-Z]/.test(n)) { finder(); return; }
+    if (n === "mainJob" || e.target.dataset.k) { describeJobs(); calcTax(); }
+  });
   tf.addEventListener("submit", (e) => e.preventDefault());
-  $("#taxUseMonth").addEventListener("click", () => {
-    tf.mode.value = "gross";
-    tf.amount.value = Math.round(monthGross * 100) / 100 || "";
-    calcTax();
-    if (!monthGross) $("#taxMsg").textContent = "No earnings logged this month yet.";
-  });
   $("#taxFinderUse").addEventListener("click", (e) => {
     tf.taxClass.value = e.currentTarget.dataset.cls || "1";
     $("#taxFinder").open = false;
     calcTax();
   });
-  taxDialog.addEventListener("close", () => renderNet());
+  taxDialog.addEventListener("close", () => { paydaySig = ""; renderPaydays(); });
+  // Keep the panel current while on shift, and roll over at midnight.
+  setInterval(() => {
+    if (!settings || document.hidden) return;
+    const stale = Date.now() - lastPayRender > (settings.active_start ? 10000 : 300000);
+    if (stale) renderPaydays();
+  }, 5000);
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) renderPaydays(); });
 
   /* ---------------- settings ---------------- */
   const settingsDialog = $("#settingsDialog");

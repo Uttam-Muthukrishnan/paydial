@@ -149,11 +149,32 @@ same result as `calculate`.
 
 Returns `{ taxClass, partnerClass?, why }`.
 
-### `loadRates({ base, date, country })`
+### `loadRates({ base, date, year, country })`
 
-Fetches `index.json` from `base` and the right rates file for `date` (default:
+Fetches `index.json` from `base` and the right rates file for `year` or `date` (default:
 today). The result has `exactYear: false` when that year's file isn't published
 yet and the latest is used instead.
+
+### `payPeriod(date, schedule)` and `openPayPeriods(date, schedule)`
+
+Each job can have its own pay period and payday. `schedule` is:
+
+| Field | Meaning |
+|---|---|
+| `periodEnd` | Day the pay period ends: `0` for the last day of the month (calendar month), or `1`–`28` (e.g. `15` for "16th to 15th"). |
+| `payDay` | Day of the month you're paid: `0` for the last day, or `1`–`31` (moved to the month's last day in shorter months). The first such day on or after the period's end. |
+| `weekendEarlier` | Default `true`: a payday on Saturday or Sunday moves to the Friday before. |
+
+`payPeriod` returns the period containing `date`:
+`{ start, end, payday, taxYear }` (dates as `YYYY-MM-DD`; `taxYear` is the year the period ends, whose rates apply).
+
+`openPayPeriods` returns every period not paid yet on `date`: finished periods whose payday is still to come, then the current one (`current: true`).
+
+```js
+GermanPayroll.openPayPeriods("2027-01-05", { periodEnd: 0, payDay: 15 });
+// [ { start: "2026-12-01", end: "2026-12-31", payday: "2027-01-15", current: false, ... },
+//   { start: "2027-01-01", end: "2027-01-31", payday: "2027-02-15", current: true, ... } ]
+```
 
 ### `incomeTax(taxableIncome, rates)`
 

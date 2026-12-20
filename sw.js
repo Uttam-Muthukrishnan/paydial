@@ -3,7 +3,7 @@
 // Supabase API calls are never cached: the app's outbox handles offline saving.
 // The preview copy (…/punchcard-preview/) gets its own cache names, so the two never clear each other's.
 const FAMILY = self.registration.scope.includes("/punchcard-preview/") ? "punchcard-preview-v" : "punchcard-v";
-const CACHE = FAMILY + "20";
+const CACHE = FAMILY + "21";
 const SHELL = [
   "./", "index.html", "style.css", "app.js", "config.js", "manifest.webmanifest",
   "icons/icon-192.png", "icons/icon-512.png", "icons/apple-touch-icon.png",

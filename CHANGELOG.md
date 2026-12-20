@@ -5,7 +5,9 @@ Notable changes to Punchcard. Dates are UTC.
 ## Unreleased (preview)
 
 ### Features
-- Tax & net pay screen for Germany: take-home estimate under the month totals, gross to net and net to gross, job categories (full-time, part-time, minijob, midijob, working student, apprentice), tax classes I to VI with a class finder, all 16 states, church tax, children and health fund rate
+- Paydays panel: each job has its own pay period and payday (e.g. 16th to 15th, paid on the 20th); shows per payday what you have earned and the take-home after tax and insurance, live while clocked in, including finished periods not yet paid
+- Main job uses your tax class, other jobs class VI (minijobs stay tax-free), with a warning when minijobs together pass the limit
+- Tax & pay setup for Germany: gross to net and net to gross, job categories (full-time, part-time, minijob, midijob, working student, apprentice), tax classes I to VI with a class finder, all 16 states, church tax, children and health fund rate
 - Independent German payroll API (`api/v1/`): a dependency-free calculator and yearly rates files that apps load at runtime, so publishing a new year updates every app
 - Automated checks of the calculator against known 2026 results, and a reminder workflow when next year's rates are due
 

@@ -544,17 +544,8 @@ body::after {
 }
 
 /* ---------- Tax and net pay (Germany) ---------- */
-.net-strip {
-  grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; gap: 12px;
-  padding: 14px 16px; border-top: 1px solid var(--line);
-}
-.net-figure { display: grid; gap: 4px; min-width: 0; }
-.net-figure b { font: 700 20px/1.1 var(--display); font-variant-numeric: tabular-nums; }
-.net-figure .small-print { font-size: 12px; }
-.net-strip .btn { flex-shrink: 0; white-space: nowrap; }
 
 .tax-sheet { width: min(560px, calc(100vw - 24px)); }
-.tax-use-month { justify-self: start; margin-top: -8px; }
 label.check {
   display: flex; align-items: center; gap: 10px; min-height: 44px;
   font: 400 14px/1.35 var(--mono); letter-spacing: 0; text-transform: none; color: var(--fg); cursor: pointer;
@@ -590,10 +581,39 @@ label.check input { width: 20px; min-height: 0; height: 20px; flex-shrink: 0; pa
 .tax-sources a { color: var(--muted); }
 .tax-sources a:hover { color: var(--acid); }
 .tax-sources:empty { display: none; }
-@media (max-width: 360px) {
-  .net-strip { flex-wrap: wrap; }
-  .net-strip .btn { width: 100%; }
-}
 @media (max-width: 560px) {
   .tax-sheet { width: 100vw; }
+}
+
+/* ---------- Paydays ---------- */
+.paydays { padding: 16px 16px 12px; }
+.payday-list { list-style: none; margin: 0; padding: 0; }
+.payday {
+  display: grid; grid-template-columns: 118px minmax(0, 1fr) auto; align-items: center; gap: 12px;
+  padding: 12px 0; border-top: 1px solid var(--line);
+}
+.pd-when { display: grid; gap: 3px; }
+.pd-when b { font: 700 13px/1.2 var(--display); text-transform: uppercase; letter-spacing: .02em; white-space: nowrap; }
+.pd-when span, .pd-period, .pd-money span { font-size: 12px; color: var(--muted); }
+.pd-what { display: grid; gap: 3px; min-width: 0; }
+.pd-job { display: inline-flex; align-items: center; gap: 8px; min-width: 0; font-size: 14px; color: var(--fg); }
+.pd-job span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pd-job i { width: 8px; height: 8px; flex-shrink: 0; background: var(--c, var(--acid)); }
+.pd-money { display: grid; gap: 3px; text-align: right; }
+.pd-money b { font: 700 18px/1.1 var(--display); color: var(--fg); font-variant-numeric: tabular-nums; }
+.payday.due .pd-when b { color: var(--acid); }
+.payday.live .pd-job i { animation: glow 1.8s ease-in-out infinite; }
+.payday.live .pd-money b { color: var(--acid); }
+.payday-note { margin-top: 8px; font-size: 12px; }
+.payday-note:empty { display: none; }
+
+/* Tax & pay setup: one block per job */
+.tax-job { display: grid; gap: 12px; margin: 0; padding: 12px 14px 14px; border: 1px solid var(--line); border-left: 2px solid var(--c, var(--acid)); min-width: 0; }
+.tax-job legend { display: inline-flex; align-items: center; gap: 8px; padding: 0 6px; font: 700 13px/1.2 var(--display); text-transform: uppercase; letter-spacing: .02em; }
+.tax-job legend i { width: 8px; height: 8px; background: var(--c, var(--acid)); }
+.tax-job .small-print { font-size: 12px; }
+.tax-jobs { display: grid; gap: 12px; }
+@media (max-width: 400px) {
+  .payday { grid-template-columns: minmax(0, 1fr) auto; }
+  .pd-when { grid-column: 1 / -1; display: flex; gap: 8px; align-items: baseline; }
 }

@@ -56,15 +56,23 @@ Tap the shift in the list, or the day on the dial and then the shift. Change any
 
 Also in Settings: your name and currency, **Export this month (CSV)**, password change, and the security options below.
 
-## Tax and net pay (Germany)
+## Paydays, tax and net pay (Germany)
 
-Under the month totals, **Take-home estimate** shows what this month's pay leaves after tax and insurance. Tap **Tax & net pay** to:
+Every job can pay on its own schedule, so the **Paydays** panel shows, for each job:
 
-- Pick your job: full-time, part-time, minijob, working student or apprentice. The right rules (minijob, midijob range) are applied automatically for the amount.
-- Work from gross to net, or enter the net you want to see the gross you need.
-- Set your tax class, state, age, children, church tax and your health fund's extra rate. Not sure of your class? Open **Not sure about your tax class?** and answer a few questions.
+- **When** you're paid next, and how many days away it is.
+- **Which period** the money is for (for example 16 Nov – 15 Dec), and whether that period is finished or still running.
+- **How much:** the take-home pay after tax and insurance, and the gross it comes from.
 
-Your tax details stay on this device and are removed when you sign out. The figures are estimates for planning, using the current year's official rules, which the app downloads each time so they stay up to date.
+It updates live: while you're clocked in, the running shift is added every few seconds. A finished period stays in the list until its payday, so on 3 January you still see December's pay that arrives on the 15th.
+
+Tap **Tax & pay setup** to:
+
+- **About you:** your tax class (with a short questionnaire if you're not sure), state, age, children, church tax and your health fund's extra rate. Turn off **Work out German tax and insurance** if you're not paid in Germany; you'll then see gross pay only.
+- **Your jobs:** for each job, the kind of job (full-time, part-time, minijob, working student or apprentice), its **pay period** (for example "1st to last day of the month" or "16th to 15th") and the day it **pays** (for example the 15th, or the last day of the month). With two or more jobs, pick your **main job**: it uses your tax class, and the others are taxed in class VI, except minijobs. A payday on a weekend is shown on the Friday before, as most employers pay early.
+- **Try an amount:** any gross pay to net, or the net you want to the gross you'd need.
+
+Your tax details and pay schedules stay on this device and are removed when you sign out. The figures are estimates for planning, using the official rules for the year each period belongs to, which the app downloads so they stay up to date.
 
 ## Security options
 
