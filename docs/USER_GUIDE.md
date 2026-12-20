@@ -72,7 +72,7 @@ Tap **Tax & pay setup** to:
 - **Your jobs:** for each job, the kind of job (full-time, part-time, minijob, working student or apprentice), its **pay period** (for example "1st to last day of the month" or "16th to 15th") and the day it **pays** (for example the 15th, or the last day of the month). With two or more jobs, pick your **main job**: it uses your tax class, and the others are taxed in class VI, except minijobs. A payday on a weekend is shown on the Friday before, as most employers pay early.
 - **Try an amount:** any gross pay to net, or the net you want to the gross you'd need.
 
-Your tax details and pay schedules stay on this device and are removed when you sign out. The figures are estimates for planning, using the official rules for the year each period belongs to, which the app downloads so they stay up to date.
+Pay schedules (pay period, payday, kind of job, main job) are saved with your jobs, so every device shows the same paydays. Your personal tax details (tax class, state, age, children, church tax) stay on this device only and are removed when you sign out. The figures are estimates for planning, using the official rules for the year each period belongs to, which the app downloads so they stay up to date.
 
 ## Security options
 

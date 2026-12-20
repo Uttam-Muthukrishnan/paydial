@@ -122,13 +122,25 @@
     id: r.id, jobId: r.job_id || null, date: r.date, start: String(r.start_time).slice(0, 5), end: String(r.end_time).slice(0, 5),
     breakMin: Number(r.break_min) || 0, rate: Number(r.rate) || 0, note: r.note || "",
   });
-  const jobToRow = (j) => ({
-    id: j.id, user_id: user.id, name: j.name, rate: Number(j.rate) || 0, color: Number(j.color) || 0,
-    archived: !!j.archived, sort: Number(j.sort) || 0, updated_at: new Date().toISOString(),
-  });
-  const jobFromRow = (r) => ({
+  // Pay schedule columns (supabase.sql section 7) are optional: until they exist the schedule
+  // stays on this device, and rows are sent without them so nothing is refused.
+  const payColumns = () => jobs.some((j) => j.payDay !== undefined);
+  const jobToRow = (j) => {
+    const row = {
+      id: j.id, user_id: user.id, name: j.name, rate: Number(j.rate) || 0, color: Number(j.color) || 0,
+      archived: !!j.archived, sort: Number(j.sort) || 0, updated_at: new Date().toISOString(),
+    };
+    const pay = Object.assign({}, jobById(j.id) || {}, j); // the job editor doesn't carry the schedule
+    if (payColumns() && pay.payDay !== undefined) {
+      Object.assign(row, { pay_kind: pay.payKind, pay_period_end: pay.payPeriodEnd, pay_day: pay.payDay, pay_main: !!pay.payMain });
+    }
+    return row;
+  };
+  const jobFromRow = (r) => Object.assign({
     id: r.id, name: r.name || "", rate: Number(r.rate) || 0, color: Number(r.color) || 0, archived: !!r.archived, sort: Number(r.sort) || 0,
-  });
+  }, "pay_day" in r ? {
+    payKind: r.pay_kind || "parttime", payPeriodEnd: Number(r.pay_period_end) || 0, payDay: Number(r.pay_day) || 0, payMain: !!r.pay_main,
+  } : {});
 
   /* ---------------- jobs ---------------- */
   // Twelve colours that stay apart from each other on the black background.
@@ -1546,10 +1558,50 @@
     p.jobs = Object.assign({}, p.jobs);
     if (p.german === null) p.german = !settings || !settings.currency || settings.currency === "EUR";
     const list = activeJobs();
+    // Synced schedules (on your account) win over the copy on this device.
+    if (payColumns()) {
+      list.forEach((j) => { if (j.payDay !== undefined) p.jobs[j.id] = { category: j.payKind, periodEnd: j.payPeriodEnd, payDay: j.payDay }; });
+      const main = list.find((j) => j.payMain);
+      if (main) p.mainJob = main.id;
+    }
     if (!list.some((j) => j.id === p.mainJob)) p.mainJob = list.length ? list[0].id : null;
     return p;
   }
-  const jobSetup = (p, id) => Object.assign({}, JOB_DEFAULTS, { category: p.category === "minijob" ? "parttime" : JOB_DEFAULTS.category }, p.jobs[id] || {});
+  const jobSetup = (p, id) => {
+    const j = jobById(id);
+    if (j && j.payDay !== undefined && !p.jobs[id]) return { category: j.payKind, periodEnd: j.payPeriodEnd, payDay: j.payDay };
+    return Object.assign({}, JOB_DEFAULTS, p.jobs[id] || {});
+  };
+
+  // Send changed schedules to your account, so every device shows the same paydays.
+  function syncPaySetup(p) {
+    if (!payColumns()) return;
+    const ops = [];
+    activeJobs().forEach((j) => {
+      const s = Object.assign({}, JOB_DEFAULTS, p.jobs[j.id] || {});
+      const want = { payKind: s.category, payPeriodEnd: Number(s.periodEnd) || 0, payDay: Number(s.payDay) || 0, payMain: p.mainJob === j.id };
+      if (j.payKind !== want.payKind || j.payPeriodEnd !== want.payPeriodEnd || j.payDay !== want.payDay || j.payMain !== want.payMain) {
+        ops.push({ table: "jobs", op: "upsert", row: jobToRow(Object.assign({}, j, want)) });
+      }
+    });
+    if (ops.length) queue(...ops);
+  }
+  // First time the columns appear: move schedules set up on this device to your account, once.
+  function adoptLocalPaySetup() {
+    if (!payColumns() || !user) return;
+    const saved = store.get(taxKey());
+    if (!saved || saved.paySynced || !saved.jobs || !Object.keys(saved.jobs).length) return;
+    const p = Object.assign({}, TAX_DEFAULTS, saved);
+    const list = activeJobs();
+    if (!list.some((j) => j.id === p.mainJob)) p.mainJob = list.length ? list[0].id : null;
+    // Only jobs the server still has on its defaults take the device's schedule.
+    const fresh = (j) => j.payKind === "parttime" && !j.payPeriodEnd && !j.payDay && !j.payMain;
+    p.jobs = Object.fromEntries(Object.entries(p.jobs).filter(([id]) => { const j = jobById(id); return j && fresh(j); }));
+    store.set(taxKey(), Object.assign({}, saved, { paySynced: true, jobs: {} })); // your account holds them now
+    const merged = Object.assign({}, p, { jobs: Object.assign({}, ...list.map((j) => ({ [j.id]: { category: j.payKind, periodEnd: j.payPeriodEnd, payDay: j.payDay } })), p.jobs) });
+    if (list.some((j) => j.payMain)) merged.mainJob = list.find((j) => j.payMain).id;
+    syncPaySetup(merged);
+  }
 
   const apiBase = () => {
     const s = document.querySelector('script[src$="de-payroll.js"]');
@@ -1634,10 +1686,11 @@
       : "";
   }
 
-  let paydaySig = "", lastPayRender = 0;
+  let paydaySig = "", lastPayRender = 0, adoptedFor = null;
   async function renderPaydays() {
     const listEl = $("#paydayList");
     if (!listEl || !settings) return;
+    if (user && adoptedFor !== user.id && payColumns() && !outbox.length) { adoptedFor = user.id; adoptLocalPaySetup(); }
     lastPayRender = Date.now();
     const p = taxProfile();
     const items = payItems();
@@ -1790,7 +1843,8 @@
     const net = tf.mode.value === "net";
     $("#taxAmountLabel").textContent = net ? "Net wanted a month (€)" : "Gross a month (€)";
     const p = readTaxForm();
-    store.set(taxKey(), p);
+    store.set(taxKey(), payColumns() ? Object.assign({}, p, { jobs: {}, paySynced: true }) : p);
+    syncPaySetup(p);
     paydaySig = ""; renderPaydays(); // the panel behind the dialog follows every change
     $("#taxPersonal").hidden = !p.german;
     const rates = ratesByYear[new Date().getFullYear()] || Object.values(ratesByYear)[0];

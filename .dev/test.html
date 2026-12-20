@@ -16,6 +16,7 @@
 //   mock.rejectTable = "settings"  every write to that table is refused (like the old broken trigger)
 //   mock.expired = true      getSession returns no session (token expired)
 //   mock.recovery = true     next boot behaves like a password-reset link
+//   mock.payColumns = true   the jobs table has the pay schedule columns (supabase.sql section 7)
 window.PUNCHCARD_CONFIG = { supabaseUrl: "https://mock.supabase.co", supabaseAnonKey: "mock" };
 const flags = JSON.parse(localStorage.getItem("mockflags") || "{}");
 window.mock = new Proxy(flags, { set(t, k, v) { t[k] = v; localStorage.setItem("mockflags", JSON.stringify(t)); return true; } });
@@ -213,12 +214,15 @@ window.supabase = { createClient: () => ({
           return { error: { message: "new row violates row-level security policy", code: "42501" } };
         }
         const d = DB();
+        // Without section 7 of supabase.sql the jobs table has no pay_* columns, like PostgREST says.
+        if (t === "jobs" && !mock.payColumns && Object.keys(row).some((k) => k.startsWith("pay_"))) return { error: { message: "Could not find the 'pay_day' column of 'jobs' in the schema cache", code: "PGRST204" } };
         // Like the check_own_job trigger: a shift or clock-in must point at one of your own jobs.
         const jid = row.job_id || row.active_job_id;
         if (jid && !d.jobs.some((j) => j.id === jid && j.user_id === row.user_id)) return { error: { message: "That job belongs to another account", code: "P0001" } };
         const i = d[t].findIndex((r) => r[pk(t)] === row[pk(t)]);
         if (i >= 0) d[t][i] = { ...d[t][i], ...row };
-        else d[t].push(t === "settings" ? { name: "", rate: 0, currency: "USD", active_start: null, active_job_id: null, ...row } : row);
+        else d[t].push(t === "settings" ? { name: "", rate: 0, currency: "USD", active_start: null, active_job_id: null, ...row }
+          : t === "jobs" && mock.payColumns ? { pay_kind: "parttime", pay_period_end: 0, pay_day: 0, pay_main: false, ...row } : row);
         saveDB(d); mockLog.push(`upsert ${t}`); return { error: null };
       },
       // update(patch).eq(col, v).select(): changes existing rows only; returns the rows it changed.
