@@ -34,7 +34,7 @@ jobs:
           for f in index.html style.css app.js config.js sw.js manifest.webmanifest icons/icon-192.png icons/icon-512.png icons/apple-touch-icon.png; do
             test -f "$f" || { echo "::error::missing $f"; exit 1; }
           done
-          grep -q 'punchcard-v[0-9]' sw.js || { echo "::error::sw.js has no cache version"; exit 1; }
+          grep -qE 'punchcard-v[0-9]|FAMILY \+ "[0-9]+"' sw.js || { echo "::error::sw.js has no cache version"; exit 1; }
 
       - name: Security policy is still in place
         run: |

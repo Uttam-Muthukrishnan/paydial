@@ -269,7 +269,7 @@ flowchart LR
     HC -- fail --> Mail["GitHub emails the owner"]
 ```
 
-Bump `CACHE` in `sw.js` (`punchcard-vNN`) whenever app files change, so installed apps drop the old offline copy.
+Bump the number in `CACHE = FAMILY + "NN"` in `sw.js` whenever app files change, so installed apps drop the old offline copy.
 
 ## 9. Design decisions
 

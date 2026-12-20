@@ -534,3 +534,11 @@ body::after {
   .topbar .btn.ghost { padding: 0 6px; font-size: 10px; letter-spacing: .04em; }
   .brand { font-size: 12px; gap: 6px; }
 }
+
+/* Preview copy only: a strip at the top so it can't be mistaken for the live app. */
+.preview-banner {
+  position: sticky; top: 0; z-index: 50;
+  padding: 6px 12px; text-align: center;
+  font: 500 11px/1.4 var(--mono); letter-spacing: .08em; text-transform: uppercase;
+  background: #4fd1e8; color: #050506;
+}

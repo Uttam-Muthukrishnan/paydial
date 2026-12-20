@@ -47,11 +47,23 @@
   let tickTimer = null;
 
   /* ---------------- local storage ---------------- */
+  // The preview copy (…/punchcard-preview/) shares the website's address with the live app,
+  // so it keeps its own saved data under different names and never touches the live app's.
+  const PREVIEW = /\/punchcard-preview\//.test(location.pathname);
+  const sk = (k) => (PREVIEW ? k.replace(/^punchcard\./, "punchcard-preview.") : k);
   const store = {
-    get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } },
-    set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} },
-    del(k) { try { localStorage.removeItem(k); } catch {} },
+    get(k) { try { return JSON.parse(localStorage.getItem(sk(k))); } catch { return null; } },
+    set(k, v) { try { localStorage.setItem(sk(k), JSON.stringify(v)); } catch {} },
+    del(k) { try { localStorage.removeItem(sk(k)); } catch {} },
   };
+  if (PREVIEW) {
+    document.title = "Punchcard (preview)";
+    const b = document.createElement("div");
+    b.className = "preview-banner";
+    b.setAttribute("role", "note");
+    b.textContent = "Preview: changes being tested. The live app is not affected.";
+    document.body.prepend(b);
+  }
   const cacheKey = () => `punchcard.cache.${user.id}`;
   const outboxKey = () => `punchcard.outbox.${user.id}`;
   const saveCache = () => store.set(cacheKey(), { settings, shifts, jobs });
@@ -1811,7 +1823,8 @@
     if (!window.supabase) { showScreen("loadFailed"); return; }
 
     sb = window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseAnonKey, {
-      auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true },
+      auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true,
+        ...(PREVIEW ? { storageKey: "punchcard-preview-auth" } : {}) },
     });
     sb.auth.onAuthStateChange((event, session) => {
       if (event === "PASSWORD_RECOVERY") { recovering = true; showScreen("newPassForm"); return; }

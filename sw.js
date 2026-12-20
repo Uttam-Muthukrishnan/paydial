@@ -1,7 +1,9 @@
 ﻿// Punchcard service worker: lets the app open with no signal.
 // App files: network first (so updates arrive), cached copy when offline.
 // Supabase API calls are never cached: the app's outbox handles offline saving.
-const CACHE = "punchcard-v18";
+// The preview copy (…/punchcard-preview/) gets its own cache names, so the two never clear each other's.
+const FAMILY = self.registration.scope.includes("/punchcard-preview/") ? "punchcard-preview-v" : "punchcard-v";
+const CACHE = FAMILY + "19";
 const SHELL = [
   "./", "index.html", "style.css", "app.js", "config.js", "manifest.webmanifest",
   "icons/icon-192.png", "icons/icon-512.png", "icons/apple-touch-icon.png",
@@ -22,7 +24,7 @@ self.addEventListener("install", (e) => {
 self.addEventListener("activate", (e) => {
   e.waitUntil((async () => {
     const keys = await caches.keys();
-    await Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k)));
+    await Promise.all(keys.filter((k) => k.startsWith(FAMILY) && k !== CACHE).map((k) => caches.delete(k)));
     await self.clients.claim();
   })());
 });
