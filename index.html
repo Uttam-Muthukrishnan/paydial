@@ -7,8 +7,8 @@
        only talk to Supabase (plus the anonymous leaked-password check). -->
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://api.pwnedpasswords.com https://cdn.jsdelivr.net https://fonts.googleapis.com https://fonts.gstatic.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; upgrade-insecure-requests">
   <meta name="referrer" content="no-referrer">
-  <title>Punchcard</title>
-  <meta name="description" content="A private shift tracker: hours, pay and days worked, synced across your devices.">
+  <title>Paydial</title>
+  <meta name="description" content="Track shifts, pay and paydays, and see your take-home pay after German tax and insurance. Private and synced across your devices.">
   <meta name="theme-color" content="#050506">
   <meta name="color-scheme" content="dark">
 
@@ -16,7 +16,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-title" content="Punchcard">
+  <meta name="apple-mobile-web-app-title" content="Paydial">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
   <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
@@ -41,15 +41,15 @@
         <rect x="84" y="84" width="32" height="32" class="ld-core"/>
         <circle cx="100" cy="100" r="7" class="ld-hole"/>
       </svg>
-      <h1 class="wordmark">Punchcard</h1>
-      <p class="tag">Shift tracker · hours · pay</p>
+      <h1 class="wordmark">Paydial</h1>
+      <p class="tag">Shifts · pay · paydays</p>
 
       <div id="notConfigured" class="stack" hidden>
         <p class="lead">Almost there. Add your Supabase project URL and key to <b>config.js</b>, then reload. The README walks you through it.</p>
       </div>
 
       <div id="loadFailed" class="stack" hidden>
-        <p class="lead">Punchcard couldn't load. Check your internet connection, then try again.</p>
+        <p class="lead">Paydial couldn't load. Check your internet connection, then try again.</p>
         <button class="btn primary" type="button" id="retryBtn">Try again</button>
       </div>
 
@@ -79,7 +79,7 @@
 
       <!-- Two-step sign-in: the 6-digit code from an authenticator app -->
       <form id="mfaForm" class="stack" hidden novalidate>
-        <p class="lead">Two-step sign-in is on. Open your authenticator app and enter the 6-digit code for Punchcard.</p>
+        <p class="lead">Two-step sign-in is on. Open your authenticator app and enter the 6-digit code for Paydial.</p>
         <label>Authenticator code <input name="code" class="code-input" required autocomplete="one-time-code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocapitalize="off"></label>
         <p class="error" role="alert"></p>
         <button class="btn primary" type="submit">Verify</button>
@@ -131,7 +131,7 @@
 
       <!-- Shown once to accounts made before jobs existed -->
       <form id="jobsForm" class="stack" hidden novalidate>
-        <p class="lead">Punchcard now tracks more than one job. Add each part-time job you work, like a warehouse and a restaurant. Your existing shifts go under the first job, and you can move any of them later.</p>
+        <p class="lead">Paydial now tracks more than one job. Add each part-time job you work, like a warehouse and a restaurant. Your existing shifts go under the first job, and you can move any of them later.</p>
         <div class="job-editor" data-editor></div>
         <button class="link add-job" type="button" data-add-job>+ Add another job</button>
         <p class="error" role="alert"></p>
@@ -144,7 +144,7 @@
   <!-- The app -->
   <div id="app" class="app" hidden>
     <header class="topbar">
-      <span class="brand"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 2h12l4 4v16H4z"/><circle cx="12" cy="13" r="3.2"/></svg>Punchcard</span>
+      <span class="brand"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 1-8.5 6"/><rect x="8.5" y="8.5" width="7" height="7"/><circle cx="12" cy="12" r="1.6"/></svg>Paydial</span>
       <div class="topbar-actions">
         <span class="sync" id="syncPill" data-state="ok" title="Sync status"><i></i><span>Synced</span></span>
         <button class="btn ghost" id="settingsBtn" type="button">Settings</button>
@@ -161,7 +161,7 @@
     </div>
 
     <div class="install-tip" id="installTip" hidden>
-      <p>Add Punchcard to your Home Screen: tap <b>Share</b> <svg aria-label="Share" viewBox="0 0 24 24" width="16" height="16"><path d="M12 3v12M7 8l5-5 5 5M5 12v8h14v-8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg> then <b>Add to Home Screen</b>.</p>
+      <p>Add Paydial to your Home Screen: tap <b>Share</b> <svg aria-label="Share" viewBox="0 0 24 24" width="16" height="16"><path d="M12 3v12M7 8l5-5 5 5M5 12v8h14v-8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg> then <b>Add to Home Screen</b>.</p>
       <button class="btn ghost" type="button" id="installTipClose">Got it</button>
     </div>
 
@@ -216,7 +216,7 @@
             <h3>Paydays</h3>
             <button class="btn ghost small" id="taxBtn" type="button">Tax &amp; pay setup</button>
           </div>
-          <ol class="payday-list" id="paydayList" aria-live="polite"></ol>
+          <ol class="payday-list" id="paydayList"></ol>
           <p class="empty" id="paydayEmpty" hidden>Nothing to be paid yet. Log a shift or clock in, and what you've earned shows here by payday.</p>
           <p class="small-print payday-note" id="paydayNote"></p>
         </section>
@@ -315,15 +315,15 @@
             <button class="btn ghost small" type="button" id="taxFinderUse">Use this class</button>
           </div>
         </details>
-
         <div class="row2 keep">
           <label>Age <input name="age" type="number" inputmode="numeric" min="14" max="99" step="1"></label>
-          <label>Children <input name="children" type="number" inputmode="numeric" min="0" max="20" step="1"></label>
+          <label>Children (any age) <input name="children" type="number" inputmode="numeric" min="0" max="20" step="1"></label>
         </div>
         <div class="row2 keep">
+          <label>Of them under 25 <input name="under25" type="number" inputmode="numeric" min="0" max="20" step="1" placeholder="All"></label>
           <label>Health fund extra rate (%) <input name="extraRate" type="number" inputmode="decimal" min="0" max="9.99" step="0.01"></label>
-          <label class="check tax-church"><input type="checkbox" name="church"> I pay church tax</label>
         </div>
+        <label class="check"><input type="checkbox" name="church"> I pay church tax</label>
       </div>
 
       <h4>Your jobs</h4>
@@ -451,13 +451,13 @@
     <form id="mfaEnrollForm" class="stack" method="dialog" novalidate>
       <h3>Turn on two-step sign-in</h3>
       <p class="small-print">1. In an authenticator app (the iPhone Passwords app, Google Authenticator, Microsoft Authenticator or 1Password), scan this code. On this phone, tap <b>Open in authenticator</b> or copy the key instead.</p>
-      <div class="qr-wrap"><img id="mfaQr" class="qr" alt="QR code to add Punchcard to your authenticator app" width="176" height="176"></div>
+      <div class="qr-wrap"><img id="mfaQr" class="qr" alt="QR code to add Paydial to your authenticator app" width="176" height="176"></div>
       <div class="secret"><code id="mfaSecret"></code></div>
       <div class="btn-row">
         <a class="btn ghost small" id="mfaUri" href="#">Open in authenticator</a>
         <button class="btn ghost small" type="button" id="copySecretBtn">Copy key</button>
       </div>
-      <p class="small-print">2. Enter the 6-digit code the app shows for Punchcard.</p>
+      <p class="small-print">2. Enter the 6-digit code the app shows for Paydial.</p>
       <label>Code <input name="code" class="code-input" required autocomplete="one-time-code" inputmode="numeric" maxlength="6" autocapitalize="off"></label>
       <p class="error" role="alert"></p>
       <div class="sheet-actions">
@@ -472,7 +472,7 @@
   <div id="appLock" class="app-lock" hidden>
     <div class="app-lock-panel panel" role="dialog" aria-modal="true" aria-labelledby="appLockTitle">
       <svg class="lock-icon" viewBox="0 0 48 48" aria-hidden="true"><rect x="9" y="21" width="30" height="22"/><path d="M15 21v-6a9 9 0 0 1 18 0v6"/><rect x="22" y="29" width="4" height="7"/></svg>
-      <h2 id="appLockTitle">Punchcard is locked</h2>
+      <h2 id="appLockTitle">Paydial is locked</h2>
       <p class="small-print">Unlock with Face ID, Touch ID or your device passcode.</p>
       <button class="btn primary big" type="button" id="unlockBtn">Unlock</button>
       <p class="error" role="alert" id="unlockMsg"></p>

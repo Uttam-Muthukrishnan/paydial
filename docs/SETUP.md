@@ -60,13 +60,13 @@ Supabase's built-in email only reaches members of your Supabase team and sends v
 
 ### Custom SMTP (Gmail example)
 
-1. In your Google account, turn on **2-Step Verification**, then create an **App password** at `myaccount.google.com/apppasswords` (name it *Punchcard*). Copy the 16 letters.
+1. In your Google account, turn on **2-Step Verification**, then create an **App password** at `myaccount.google.com/apppasswords` (name it *Paydial*). Copy the 16 letters.
 2. Supabase: **Authentication → Emails → SMTP Settings → Enable custom SMTP**:
 
    | Field | Value |
    |---|---|
    | Sender email | your Gmail address |
-   | Sender name | `Punchcard` |
+   | Sender name | `Paydial` |
    | Host | `smtp.gmail.com` |
    | Port | `465` |
    | Username | your Gmail address |
@@ -79,10 +79,10 @@ Supabase's built-in email only reaches members of your Supabase team and sends v
 **Authentication → Emails → Templates.** The app asks for a code, so the emails must contain `{{ .Token }}` (Supabase's default templates send a link instead). Minimal versions:
 
 <details>
-<summary><b>Confirm sign up</b>, subject: <i>Your Punchcard code</i></summary>
+<summary><b>Confirm sign up</b>, subject: <i>Your Paydial code</i></summary>
 
 ```html
-<h2>Welcome to Punchcard</h2>
+<h2>Welcome to Paydial</h2>
 <p>Enter this code in the app to confirm your account:</p>
 <h1 style="letter-spacing:6px">{{ .Token }}</h1>
 <p>It expires in 10 minutes. If you didn't sign up, ignore this email.</p>
@@ -90,10 +90,10 @@ Supabase's built-in email only reaches members of your Supabase team and sends v
 </details>
 
 <details>
-<summary><b>Reset password</b>, subject: <i>Your Punchcard password code</i></summary>
+<summary><b>Reset password</b>, subject: <i>Your Paydial password code</i></summary>
 
 ```html
-<h2>Reset your Punchcard password</h2>
+<h2>Reset your Paydial password</h2>
 <p>Enter this code in the app to set a new password:</p>
 <h1 style="letter-spacing:6px">{{ .Token }}</h1>
 <p>It expires in 10 minutes. If you didn't ask for this, ignore this email.</p>

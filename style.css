@@ -406,7 +406,7 @@ body::after {
 
 /* Idle life */
 .sync i { animation: breathe 3s ease-in-out infinite; }
-.brand svg circle { animation: glow 2.4s ease-in-out infinite; }
+.brand svg circle { animation: glow 2.4s ease-in-out infinite; fill: var(--acid); stroke: none; }
 .seg { transform-origin: 200px 200px; transition: transform .25s var(--out); }
 .seg:hover { transform: scale(1.025); }
 .seg.today .base { animation: today 2.4s ease-in-out infinite; }

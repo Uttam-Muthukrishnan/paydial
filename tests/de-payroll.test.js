@@ -125,4 +125,44 @@ check("pay periods: short months and year end", () => {
   assert.deepStrictEqual([q.start, q.end, q.payday], ["2026-12-29", "2027-01-28", "2027-02-05"]);
 });
 
+check("care insurance: children over 25 end the surcharge but give no discount", () => {
+  assert.strictEqual(calc({ gross: 3500, children: 3, childrenUnder25: 0 }).monthly.care, 63);   // 1.8%
+  assert.strictEqual(calc({ gross: 3500, children: 3, childrenUnder25: 2 }).monthly.care, 54.25); // 1.8% - 0.25%
+});
+check("class V and VI thresholds (2026 flowchart)", () => {
+  assert.deepStrictEqual([R.wageTax.class56.w1, R.wageTax.class56.w2, R.wageTax.class56.w3], [14071, 34939, 222260]);
+  const a = calc({ gross: 6000, taxClass: 5 }).yearly.wageTax, b = calc({ gross: 6000, taxClass: 1 }).yearly.wageTax;
+  assert.ok(a > b, "class V pays more than class I");
+});
+check("notes say what applies, and nothing misleading", () => {
+  assert.ok(!calc({ gross: 400, taxClass: 6 }).notes.some((n) => /class VI/.test(n)), "no class VI note on a minijob");
+  assert.ok(calc({ gross: 3000, taxClass: 2 }).notes.some((n) => /class II needs a child/.test(n)));
+});
+check("monthly figures add up", () => {
+  [800, 1500, 3500, 7000, 12000].forEach((g) => [1, 3, 5, 6].forEach((c) => {
+    const m = calc({ gross: g, taxClass: c, church: true }).monthly;
+    near(m.gross - m.taxes - m.insurance, m.net, 0.011, `net at ${g} class ${c}`);
+    assert.ok(m.net > 0 && m.net <= m.gross, `net within gross at ${g} class ${c}`);
+  }));
+});
+check("more gross never means less net (regular jobs, class I)", () => {
+  let prev = -1;
+  for (let g = 2001; g <= 15000; g += 37) {
+    const n = calc({ gross: g }).monthly.net;
+    assert.ok(n >= prev - 0.01, `net fell at ${g}: ${prev} -> ${n}`);
+    prev = n;
+  }
+});
+
+check("paydays skip nationwide public holidays", () => {
+  const pay = (date, s) => G.payPeriod(date, s).payday;
+  assert.strictEqual(pay("2026-12-10", { periodEnd: 15, payDay: 1 }), "2026-12-31");  // Fri 1 Jan 2027 (New Year) -> Thu 31 Dec
+  assert.strictEqual(pay("2026-03-10", { periodEnd: 0, payDay: 3 }), "2026-04-02");   // Fri 3 Apr 2026 (Good Friday) -> Thu 2 Apr
+  assert.strictEqual(pay("2026-11-10", { periodEnd: 0, payDay: 25 }), "2026-12-24");  // Fri 25 Dec -> Thu 24 Dec
+  assert.strictEqual(pay("2026-09-10", { periodEnd: 0, payDay: 3 }), "2026-10-02");   // Sat 3 Oct -> Fri 2 Oct
+  assert.strictEqual(pay("2026-04-10", { periodEnd: 0, payDay: 1 }), "2026-04-30");   // Fri 1 May -> Thu 30 Apr
+  assert.strictEqual(pay("2026-04-10", { periodEnd: 0, payDay: 25 }), "2026-05-22");   // Mon 25 May (Whit Monday) -> Fri 22 May
+  assert.strictEqual(pay("2026-04-10", { periodEnd: 0, payDay: 25, weekendEarlier: false }), "2026-05-25");
+});
+
 console.log(`${passed} checks passed${process.exitCode ? ", some failed" : ""}.`);

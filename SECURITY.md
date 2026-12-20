@@ -8,7 +8,7 @@ Supported version: the code on `main`, which is what the live site runs.
 
 ## Security model
 
-Punchcard is a static site that talks to Supabase directly, so **the database is the security boundary**, not the app.
+Paydial is a static site that talks to Supabase directly, so **the database is the security boundary**, not the app.
 
 | Threat | Protection |
 |---|---|

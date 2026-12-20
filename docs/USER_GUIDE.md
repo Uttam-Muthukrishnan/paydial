@@ -1,13 +1,13 @@
 # User guide
 
-Everything you can do in Punchcard, in the order you'll need it.
+Everything you can do in Paydial, in the order you'll need it.
 
 **Open the app:** https://uttam-muthukrishnan.github.io/punchcard/
 
 ## Getting started
 
 1. Tap **Create an account**. Enter your email and a password (8+ characters, letters and numbers). Passwords that have appeared in known data leaks are refused.
-2. Check your email for **"Your Punchcard code is ready to clock in"**. Look in spam the first time and mark it *Not spam*. Type the 6-digit code into the app.
+2. Check your email for **"Your Paydial code is ready to clock in"**. Look in spam the first time and mark it *Not spam*. Type the 6-digit code into the app.
 3. Add your **name**, your **currency**, and **every part-time job** you work, each with its hourly pay. Tap **+ Add another job** for more. Tap **Start tracking**.
 
 ## Install it like an app
@@ -99,5 +99,5 @@ If the server ever refuses a change, a red bar appears: **Try again** sends it a
 | "That code is wrong or has expired" | Codes last 10 minutes. Request a new one. |
 | Stuck on the setup page | Fill in name, currency and jobs and tap **Start tracking**. Wrong account? Tap **Not you? Sign out**. |
 | "That account no longer exists" | The account was deleted. Create a new one. |
-| Lost your authenticator app | Ask the person who runs this Punchcard to remove your two-step factor in Supabase (**Authentication → Users**). |
+| Lost your authenticator app | Ask the person who runs this Paydial to remove your two-step factor in Supabase (**Authentication → Users**). |
 | Installed app shows an old version | Close it fully and reopen it. On a laptop press **Ctrl + Shift + R**. |

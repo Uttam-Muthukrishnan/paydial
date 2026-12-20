@@ -2,7 +2,10 @@
 
 Notable changes to Punchcard. Dates are UTC.
 
-## Unreleased (preview)
+## Unreleased (preview): Paydial
+
+### Renamed
+- The new app is called Paydial. Internal names (`PUNCHCARD_CONFIG`, `punchcard.` storage keys) stay, so existing data and settings carry over. Sign-in emails still come from the shared Supabase sender "PunchCard".
 
 ### Features
 - Paydays panel: each job has its own pay period and payday (e.g. 16th to 15th, paid on the 20th); shows per payday what you have earned and the take-home after tax and insurance, live while clocked in, including finished periods not yet paid

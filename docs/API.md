@@ -6,8 +6,8 @@ It covers wage tax (Lohnsteuer), solidarity surcharge, church tax, and the
 employee's pension, unemployment, health and long-term care insurance, for
 every common kind of job.
 
-Punchcard uses it for the **Tax & net pay** screen, but it doesn't depend on
-Punchcard. Any website, app or script can use it.
+Paydial uses it for the **Tax & net pay** screen, but it doesn't depend on
+Paydial. Any website, app or script can use it.
 
 > Results are estimates for planning. They follow the official 2026 rules and
 > match published 2026 wage tax check values, but
@@ -46,7 +46,7 @@ flowchart LR
 - A new year's file can be published early: apps keep using the current year
   until 1 January, then switch over by themselves.
 - If a year's file is missing, apps use the latest one and say so.
-- Offline, Punchcard uses the copy it saved last time and says so.
+- Offline, Paydial uses the copy it saved last time and says so.
 - The [rates workflow](../.github/workflows/rates.yml) runs twice a month. From
   1 December it fails, and GitHub emails the owner, until next year's file
   exists. That way the yearly change isn't forgotten.
@@ -163,7 +163,7 @@ Each job can have its own pay period and payday. `schedule` is:
 |---|---|
 | `periodEnd` | Day the pay period ends: `0` for the last day of the month (calendar month), or `1`–`28` (e.g. `15` for "16th to 15th"). |
 | `payDay` | Day of the month you're paid: `0` for the last day, or `1`–`31` (moved to the month's last day in shorter months). The first such day on or after the period's end. |
-| `weekendEarlier` | Default `true`: a payday on Saturday or Sunday moves to the Friday before. |
+| `weekendEarlier` | Default `true`: a payday on a weekend or a nationwide public holiday (New Year, Good Friday, Easter Monday, 1 May, Ascension, Whit Monday, 3 October, Christmas) moves to the working day before. State-only holidays are not counted. |
 
 `payPeriod` returns the period containing `date`:
 `{ start, end, payday, taxYear }` (dates as `YYYY-MM-DD`; `taxYear` is the year the period ends, whose rates apply).

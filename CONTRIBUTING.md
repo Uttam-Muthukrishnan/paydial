@@ -1,6 +1,6 @@
 # Contributing
 
-Thanks for helping improve Punchcard. It's a small project, so the process is light.
+Thanks for helping improve Paydial. It's a small project, so the process is light.
 
 ## Reporting bugs and ideas
 

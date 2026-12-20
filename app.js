@@ -1,4 +1,5 @@
-﻿/* Punchcard — shift tracker synced through Supabase.
+﻿/* Paydial — shift, pay and payday tracker synced through Supabase. (Grew out of Punchcard; internal names such as
+   PUNCHCARD_CONFIG and the "punchcard." storage keys are kept so existing data and settings carry over.)
  *
  * How saving works:
  *  - Every change shows on screen immediately and goes into an "outbox"
@@ -22,7 +23,7 @@
 
   // Refuse to run inside another site's frame (stops "clickjacking" tricks).
   if (window.top !== window.self) {
-    document.body.textContent = "Open Punchcard directly at its own address.";
+    document.body.textContent = "Open Paydial directly at its own address.";
     try { window.top.location = window.self.location.href; } catch {}
     return;
   }
@@ -57,7 +58,7 @@
     del(k) { try { localStorage.removeItem(sk(k)); } catch {} },
   };
   if (PREVIEW) {
-    document.title = "Punchcard (preview)";
+    document.title = "Paydial (preview)";
     const b = document.createElement("div");
     b.className = "preview-banner";
     b.setAttribute("role", "note");
@@ -333,7 +334,7 @@
     if (!(await needsMfa())) return false;
     if (user && !mfaThen) { // not already asking
       const u = user;
-      showMfa(async () => { await startSession(u); }, "Enter the 6-digit code from your authenticator app to keep using Punchcard.");
+      showMfa(async () => { await startSession(u); }, "Enter the 6-digit code from your authenticator app to keep using Paydial.");
     }
     return true;
   }
@@ -435,7 +436,7 @@
     if (!/[A-Za-z]/.test(pw) || !/\d/.test(pw)) return "Use both letters and numbers in your password.";
     const local = (email || "").split("@")[0].toLowerCase();
     if (local.length >= 4 && pw.toLowerCase().includes(local)) return "Don't put your email name in your password.";
-    if (/^(password|qwerty|letmein|welcome|punchcard)\d*$/i.test(pw)) return "That password is too easy to guess. Pick another.";
+    if (/^(password|qwerty|letmein|welcome|punchcard|paydial)\d*$/i.test(pw)) return "That password is too easy to guess. Pick another.";
     if (pw2 !== undefined && pw !== pw2) return "The two passwords don't match.";
     return "";
   }
@@ -1536,9 +1537,10 @@
      The maths lives in api/v1/de-payroll.js, an independent library other apps can use too.
      Rates come from api/v1/de/<year>.json, fetched fresh, so publishing a new rates file updates
      every copy of the app. The last good copy of each year is kept for offline use.
-     Your tax details and pay schedules stay on this device only (never sent to the server). */
+     Personal tax details stay on this device only. Pay schedules sync with your jobs once the
+     database has the columns from supabase.sql section 7; until then they stay on this device. */
   const TAX_DEFAULTS = {
-    german: null, taxClass: 1, state: "BE", age: 25, children: 0, extraRate: "", church: false,
+    german: null, taxClass: 1, state: "BE", age: 25, children: 0, under25: "", extraRate: "", church: false,
     mainJob: null, jobs: {}, // jobId -> { category, periodEnd, payDay }
     category: "parttime", mode: "gross", amount: "", second: false, // "Try an amount"
   };
@@ -1630,7 +1632,7 @@
     const extra = parseFloat(String(p.extraRate).replace(",", "."));
     return {
       category, gross, taxClass: second && category !== "minijob" ? 6 : Number(p.taxClass), state: p.state, church: !!p.church,
-      age: Number(p.age) || 25, children: Number(p.children) || 0,
+      age: Number(p.age) || 25, children: Number(p.children) || 0, childrenUnder25: p.under25 === "" || p.under25 == null ? undefined : Number(p.under25),
       healthAdditionalRate: Number.isFinite(extra) ? extra / 100 : undefined,
     };
   }
@@ -1676,6 +1678,12 @@
     } catch { return null; }
   }
 
+  // A period ending next year uses the newest published rates until that year's are out.
+  function earlyRatesNote(rows) {
+    const early = [...new Set(rows.filter((r) => r.result && r.result.year < r.per.taxYear).map((r) => r.per.taxYear))];
+    return early.length ? ` Pay for ${early.join(", ")} uses the ${rows.find((r) => r.result).result.year} rates until the new ones are published.` : "";
+  }
+
   // Two minijobs at once are fine only while together they stay under the limit.
   function minijobWarning(rows) {
     const mini = rows.filter((r) => r.per.current && r.result && r.result.appliedRules === "minijob");
@@ -1686,17 +1694,19 @@
       : "";
   }
 
-  let paydaySig = "", lastPayRender = 0, adoptedFor = null;
+  let paydaySig = "", lastPayRender = 0, adoptedFor = null, payRun = 0;
   async function renderPaydays() {
     const listEl = $("#paydayList");
     if (!listEl || !settings) return;
     if (user && adoptedFor !== user.id && payColumns() && !outbox.length) { adoptedFor = user.id; adoptLocalPaySetup(); }
     lastPayRender = Date.now();
+    const run = ++payRun;
     const p = taxProfile();
     const items = payItems();
     const years = [...new Set(items.map((i) => i.per.taxYear))];
     if (p.german && window.GermanPayroll) {
       await Promise.all(years.map((y) => ratesFor(y).catch(() => null)));
+      if (run !== payRun || !settings) return; // a newer refresh started, or you signed out meanwhile
     }
     const rows = items.map((it) => {
       const rates = ratesByYear[it.per.taxYear];
@@ -1742,7 +1752,7 @@
       : (anyLive ? "Updating live while you're on shift. " : "") +
         "Take-home estimates after tax and insurance." +
         (settings.currency && settings.currency !== "EUR" ? ` Your ${settings.currency} amounts are treated as euros.` : "") +
-        minijobWarning(rows);
+        minijobWarning(rows) + earlyRatesNote(rows);
   }
 
   /* ----- the setup dialog ----- */
@@ -1813,7 +1823,7 @@
       if ($('input[name="mainJob"]', fs).checked) main = fs.dataset.id;
     });
     return Object.assign(p, {
-      german: tf.german.checked, taxClass: Number(tf.taxClass.value), state: tf.state.value,
+      german: tf.german.checked, taxClass: Number(tf.taxClass.value), state: tf.state.value || p.state, under25: tf.under25.value,
       age: tf.age.value, children: tf.children.value, extraRate: tf.extraRate.value, church: tf.church.checked,
       mainJob: main, jobs: jobsMap,
       category: tf.category.value, mode: tf.mode.value, amount: tf.amount.value, second: tf.second.checked,
@@ -1823,7 +1833,7 @@
   function fillTaxForm(p, rates) {
     tf.german.checked = !!p.german;
     tf.taxClass.value = String(Math.min(5, p.taxClass));
-    tf.state.value = p.state; tf.age.value = p.age; tf.children.value = p.children; tf.church.checked = !!p.church;
+    tf.state.value = p.state; tf.age.value = p.age; tf.children.value = p.children; tf.under25.value = p.under25; tf.church.checked = !!p.church;
     tf.extraRate.value = p.extraRate === "" && rates ? (rates.socialInsurance.health.averageAdditionalRate * 100).toFixed(2) : p.extraRate;
     tf.category.value = p.category; tf.mode.value = p.mode; tf.amount.value = p.amount; tf.second.checked = !!p.second;
     $("#taxPersonal").hidden = !p.german;
@@ -2047,7 +2057,7 @@
         catch {
           settingsDialog.close();
           const u = user;
-          showMfa(() => startSession(u), "That authenticator code wasn't right. Enter the code showing now to keep using Punchcard.");
+          showMfa(() => startSession(u), "That authenticator code wasn't right. Enter the code showing now to keep using Paydial.");
           fail("That authenticator code wasn't right.");
         }
       }
@@ -2100,7 +2110,7 @@
     for (const x of (list && list.all) || []) {
       if (x.status !== "verified") await sb.auth.mfa.unenroll({ factorId: x.id }).catch(() => {});
     }
-    const { data, error } = await sb.auth.mfa.enroll({ factorType: "totp", friendlyName: `Punchcard ${new Date().toISOString().slice(0, 16)}`, issuer: "Punchcard" });
+    const { data, error } = await sb.auth.mfa.enroll({ factorType: "totp", friendlyName: `Paydial ${new Date().toISOString().slice(0, 16)}`, issuer: "Paydial" });
     if (error) fail(friendlyAuthError(error));
     enrolling = data.id;
     $("#mfaQr").src = data.totp.qr_code;
@@ -2183,8 +2193,8 @@
     let cred;
     try {
       cred = await navigator.credentials.create({ publicKey: {
-        rp: { name: "Punchcard" },
-        user: { id: rand(16), name: user.email, displayName: "Punchcard app lock" },
+        rp: { name: "Paydial" },
+        user: { id: rand(16), name: user.email, displayName: "Paydial app lock" },
         challenge: rand(32), timeout: 60000, attestation: "none",
         pubKeyCredParams: [{ type: "public-key", alg: -7 }, { type: "public-key", alg: -257 }],
         authenticatorSelection: { authenticatorAttachment: "platform", userVerification: "required", residentKey: "discouraged" },
@@ -2192,7 +2202,7 @@
     } catch { fail("App lock wasn't turned on. Try again and confirm with Face ID, Touch ID or your passcode."); }
     store.set(lockKey(), { id: b64(cred.rawId) });
     renderSecurity();
-    toast("App lock is on. You'll unlock Punchcard when you come back to it.");
+    toast("App lock is on. You'll unlock Paydial when you come back to it.");
   }));
   // Background: blur the app (so the app switcher can't show your shifts) and lock after a minute away.
   let hiddenAt = 0;

@@ -6,7 +6,7 @@
  * jobs, part-time midijobs, minijobs, working students and apprentices, plus a
  * tax class finder.
  *
- * Independent of Punchcard: no dependencies, works in browsers and Node.js.
+ * Independent of Paydial: no dependencies, works in browsers and Node.js.
  * All yearly figures come from a rates file (api/v1/de/<year>.json), so a new
  * year only needs a new file, not new code.
  *
@@ -63,8 +63,9 @@
     let rate = c.rate / 2;
     if (p.state === "SN") rate += c.saxonyEmployeeExtra;
     if (p.children === 0 && p.age >= c.childlessSurchargeFromAge) rate += c.childlessSurcharge;
-    if (p.children >= c.discountFromChild) {
-      rate -= c.discountPerChild * (Math.min(p.children, c.discountMaxChildren) - 1);
+    // The discount counts only children under 25; the surcharge is dropped for any child, of any age.
+    if (p.childrenUnder25 >= c.discountFromChild) {
+      rate -= c.discountPerChild * (Math.min(p.childrenUnder25, c.discountMaxChildren) - 1);
     }
     return Math.max(0, rate);
   }
@@ -180,7 +181,7 @@
   function normalise(input, rates) {
     const p = Object.assign({
       category: "employee", gross: 0, taxClass: 1, state: "BE", church: false,
-      age: 25, children: 0, childAllowanceCounter: null,
+      age: 25, children: 0, childrenUnder25: null, childAllowanceCounter: null,
       healthAdditionalRate: rates.socialInsurance.health.averageAdditionalRate,
       minijobPensionOptOut: false,
     }, input || {});
@@ -188,9 +189,10 @@
     p.taxClass = Math.min(6, Math.max(1, parseInt(p.taxClass, 10) || 1));
     p.children = Math.max(0, parseInt(p.children, 10) || 0);
     p.age = Math.max(14, Math.min(99, parseInt(p.age, 10) || 25));
+    p.childrenUnder25 = p.childrenUnder25 == null || p.childrenUnder25 === "" ? p.children : Math.min(p.children, Math.max(0, parseInt(p.childrenUnder25, 10) || 0));
     if (!CATEGORIES.includes(p.category)) throw new Error(`Unknown category "${p.category}". Use one of: ${CATEGORIES.join(", ")}.`);
     if (!rates.states[p.state]) throw new Error(`Unknown state "${p.state}". Use a two-letter code such as BE or BY.`);
-    if (p.childAllowanceCounter == null) p.childAllowanceCounter = p.children * ([3, 4, 5].includes(p.taxClass) ? 1 : 0.5);
+    if (p.childAllowanceCounter == null) p.childAllowanceCounter = p.childrenUnder25 * ([3, 4, 5].includes(p.taxClass) ? 1 : 0.5);
     p.healthAdditionalRate = Number(p.healthAdditionalRate);
     if (!(p.healthAdditionalRate >= 0 && p.healthAdditionalRate < 0.1)) p.healthAdditionalRate = rates.socialInsurance.health.averageAdditionalRate;
     return p;
@@ -235,7 +237,8 @@
     let tax = { wageTax: 0, solidarity: 0, church: 0, churchRate: 0, taxableYearly: 0, provisionYearly: 0, allowancesYearly: 0 };
     if (kind === "minijob") notes.push(`Minijob pay is normally tax-free for you: the employer pays a ${rates.minijob.employerFlatTax * 100}% flat tax.`);
     else tax = wageTax(p, rates, sv, kind);
-    if (p.taxClass === 6) notes.push("Tax class VI applies to a second job, so no tax-free allowance is used here.");
+    if (p.taxClass === 6 && kind !== "minijob") notes.push("Tax class VI applies to a second job, so no tax-free allowance is used here.");
+    if (p.taxClass === 2 && p.children === 0 && kind !== "minijob") notes.push("Tax class II needs a child who lives with you. Add your children, or use class I.");
 
     const insurance = r2(sv.pension + sv.unemployment + sv.health + sv.care);
     const taxes = r2(tax.wageTax + tax.solidarity + tax.church);
@@ -328,6 +331,23 @@
     };
   }
   // The pay period that contains a date.
+  // Easter Sunday (Gregorian calendar, anonymous algorithm).
+  function easter(y) {
+    const a = y % 19, b = Math.floor(y / 100), c = y % 100, d = Math.floor(b / 4), e = b % 4;
+    const f = Math.floor((b + 8) / 25), g = Math.floor((b - f + 1) / 3), h = (19 * a + b - d - g + 15) % 30;
+    const i = Math.floor(c / 4), k = c % 4, l = (32 + 2 * e + 2 * i - h - k) % 7, m = Math.floor((a + 11 * h + 22 * l) / 451);
+    const month = Math.floor((h + l - 7 * m + 114) / 31), day = ((h + l - 7 * m + 114) % 31) + 1;
+    return new Date(y, month - 1, day);
+  }
+  // Public holidays in every German state (bank holidays for salary payments).
+  // State-only holidays (e.g. Epiphany in Bavaria) aren't counted.
+  function isPublicHoliday(d) {
+    const y = d.getFullYear(), md = `${d.getMonth() + 1}-${d.getDate()}`;
+    if (["1-1", "5-1", "10-3", "12-25", "12-26"].includes(md)) return true;
+    const e = easter(y), off = Math.round((new Date(y, d.getMonth(), d.getDate()) - e) / 86400000);
+    return [-2, 1, 39, 50].includes(off); // Good Friday, Easter Monday, Ascension, Whit Monday
+  }
+
   function payPeriod(date, schedule) {
     const s = normSchedule(schedule), d = toDate(date);
     let end = dayIn(d.getFullYear(), d.getMonth(), s.periodEnd);
@@ -337,9 +357,10 @@
     let pay = dayIn(end.getFullYear(), end.getMonth(), s.payDay);
     if (pay < end) pay = dayIn(end.getFullYear(), end.getMonth() + 1, s.payDay);
     if (s.weekendEarlier) {
-      const wd = pay.getDay();
-      if (wd === 6) pay = new Date(pay.getFullYear(), pay.getMonth(), pay.getDate() - 1);
-      if (wd === 0) pay = new Date(pay.getFullYear(), pay.getMonth(), pay.getDate() - 2);
+      // Banks don't pay out on weekends or nationwide public holidays: move to the working day before.
+      while (pay.getDay() === 0 || pay.getDay() === 6 || isPublicHoliday(pay)) {
+        pay = new Date(pay.getFullYear(), pay.getMonth(), pay.getDate() - 1);
+      }
     }
     return { start: iso(start), end: iso(end), payday: iso(pay), taxYear: end.getFullYear() };
   }

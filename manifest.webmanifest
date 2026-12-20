@@ -1,7 +1,7 @@
 ﻿{
-  "name": "Punchcard",
-  "short_name": "Punchcard",
-  "description": "Track your shifts, hours and pay.",
+  "name": "Paydial",
+  "short_name": "Paydial",
+  "description": "Track your shifts, pay and paydays, and see your take-home pay after German tax and insurance.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

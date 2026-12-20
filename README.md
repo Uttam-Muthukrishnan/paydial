@@ -1,11 +1,11 @@
 <div align="center">
 
-<img src="icons/icon-192.png" width="88" height="88" alt="Punchcard app icon">
+<img src="icons/icon-192.png" width="88" height="88" alt="Paydial app icon">
 
-# Punchcard
+# Paydial
 
-**A part-time shift tracker for students who work more than one job.**
-Log shifts, clock in and out, and see your hours and pay for every job, on your phone and laptop at once.
+**Shifts, pay and paydays for people working in Germany: students, minijobbers, part-time and full-time.**
+Log shifts, clock in and out, and see what every payday brings after German tax and insurance, for every job, on your phone and laptop at once.
 
 [**Open the app →**](https://uttam-muthukrishnan.github.io/punchcard/) &nbsp;·&nbsp; [**Install on your phone (iPhone & Android)**](docs/INSTALL.md)
 
@@ -18,23 +18,24 @@ Log shifts, clock in and out, and see your hours and pay for every job, on your 
 </div>
 
 <p align="center">
-  <img src="docs/images/desktop.jpg" width="640" alt="Punchcard on a laptop: the month dial with Warehouse days in yellow and Restaurant days in blue, the clock-in panel, and €847.17 earned this month split by job.">
+  <img src="docs/images/desktop.jpg" width="640" alt="Paydial on a laptop: the month dial with Warehouse days in yellow and Restaurant days in blue, the clock-in panel, and €847.17 earned this month split by job.">
   &nbsp;
-  <img src="docs/images/phone.jpg" width="190" alt="Punchcard on a phone: the same month dial, the Clock in button with a Warehouse or Restaurant choice, and the monthly total.">
+  <img src="docs/images/phone.jpg" width="190" alt="Paydial on a phone: the same month dial, the Clock in button with a Warehouse or Restaurant choice, and the monthly total.">
 </p>
 
 <sub>Screenshots use made-up demo data.</sub>
 
 ---
 
-## Why Punchcard
+## Why Paydial
 
-Plenty of students work two part-time jobs, sometimes on the same day: a warehouse shift in the morning, a restaurant shift in the evening. Each pays a different rate, and payslips arrive weeks later. Punchcard keeps a running record you can trust:
+Plenty of students work two part-time jobs, sometimes on the same day: a warehouse shift in the morning, a restaurant shift in the evening. Each pays a different rate, and payslips arrive weeks later. Paydial keeps a running record you can trust:
 
 - **Every job, its own pay.** List your jobs once (Warehouse €15.33/h, Restaurant €13.90/h). Each shift belongs to one job and uses that job's rate.
 - **Clock in from anywhere.** Start the timer on your phone at work; it shows on your laptop at home too.
 - **See the month at a glance.** A dial with one segment per day. Worked days fill up, longer days fill more, and a day with two jobs fills in both colours.
 - **Know what you've earned.** Totals for the month and per job, ready to check against your payslip or export to a spreadsheet.
+- **Know what reaches your bank account.** Each job keeps its own pay period and payday. Paydial shows the take-home pay for every payday after wage tax, solidarity surcharge, church tax and social insurance, live while you work.
 
 ## Features
 
@@ -53,12 +54,12 @@ Plenty of students work two part-time jobs, sometimes on the same day: a warehou
 
 ## How it works
 
-Punchcard is a static web app (HTML, CSS and plain JavaScript, with no build step) hosted on **GitHub Pages**. It talks directly to a **Supabase** project for sign-in, the database and live updates. Row-level security in the database means each account can only ever read or change its own rows.
+Paydial is a static web app (HTML, CSS and plain JavaScript, with no build step) hosted on **GitHub Pages**. It talks directly to a **Supabase** project for sign-in, the database and live updates. Row-level security in the database means each account can only ever read or change its own rows.
 
 ```mermaid
 flowchart LR
     subgraph Device["Your phone or laptop"]
-        UI["Punchcard app<br/>index.html · style.css · app.js"]
+        UI["Paydial app<br/>index.html · style.css · app.js"]
         LS[("Local copy + outbox<br/>localStorage")]
         SW["Service worker<br/>sw.js (offline shell)"]
         UI <--> LS
@@ -107,7 +108,7 @@ No App Store or Play Store needed. Each person installs it on their own phone fr
 | **2** | Tap **Share** (square with ↑) | Tap **⋮** (top right) |
 | **3** | **Add to Home Screen** | **Install app** (or **Add to Home screen**) |
 | **4** | **Add** | **Install** |
-| **5** | Open Punchcard from the Home Screen icon | Open Punchcard from the Home Screen or app drawer |
+| **5** | Open Paydial from the Home Screen icon | Open Paydial from the Home Screen or app drawer |
 
 It opens full screen with its own icon, works without signal, stays signed in, and syncs with your laptop. Step-by-step help, desktop install and troubleshooting: **[docs/INSTALL.md](docs/INSTALL.md)**.
 

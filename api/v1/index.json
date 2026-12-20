@@ -1,5 +1,5 @@
 {
-  "name": "Punchcard German payroll API",
+  "name": "Paydial German payroll API",
   "version": "1",
   "updated": "2026-12-20",
   "library": "de-payroll.js",

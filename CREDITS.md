@@ -1,6 +1,6 @@
 # Credits and third-party notices
 
-Punchcard is © 2026 Uttam Muthukrishnan and released under the [MIT License](LICENSE). It builds on the following work.
+Paydial is © 2026 Uttam Muthukrishnan and released under the [MIT License](LICENSE). It builds on the following work.
 
 ## Loaded by the app
 

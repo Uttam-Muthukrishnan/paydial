@@ -1,6 +1,6 @@
 # Operations
 
-How Punchcard stays online, what to watch, and what to do when something breaks.
+How Paydial stays online, what to watch, and what to do when something breaks.
 
 ## What keeps it running
 
@@ -40,7 +40,7 @@ A run fails only if something is still down after the retries (and the restore).
 
 With the 6-hour ping the project shouldn't ever pause. To cover it anyway (say, after a Supabase-side pause):
 
-1. Supabase: **Account → Access Tokens → Generate new token**, named *Punchcard uptime*.
+1. Supabase: **Account → Access Tokens → Generate new token**, named *Paydial uptime*.
 2. GitHub repo: **Settings → Secrets and variables → Actions → New repository secret**, name `SUPABASE_ACCESS_TOKEN`, paste the token.
 
 The token is stored encrypted by GitHub and only used by this workflow to read the project's status and call **restore**. Never paste it anywhere else.
