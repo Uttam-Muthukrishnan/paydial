@@ -66,6 +66,8 @@
   }
   const cacheKey = () => `punchcard.cache.${user.id}`;
   const outboxKey = () => `punchcard.outbox.${user.id}`;
+  const taxKey = () => `punchcard.tax.${user ? user.id : "anon"}`;
+  let rates = null, ratesTried = false, monthGross = 0; // tax and net pay, see below
   const saveCache = () => store.set(cacheKey(), { settings, shifts, jobs });
   const saveOutbox = () => store.set(outboxKey(), outbox);
   // Changes the server refused. Kept (never silently thrown away) until you retry or discard them.
@@ -840,7 +842,7 @@
   }
 
   function clearLocal() {
-    if (user) { store.del(cacheKey()); store.del(outboxKey()); store.del(failedKey()); }
+    if (user) { store.del(cacheKey()); store.del(outboxKey()); store.del(failedKey()); store.del(taxKey()); }
     store.del("punchcard.lastUser");
     if (channel) { try { sb.removeChannel(channel); } catch {} channel = null; }
     user = null; settings = null; shifts = []; jobs = []; outbox = []; failed = []; authed = false; mfaOn = false;
@@ -1211,6 +1213,8 @@
     countTo($("#sumDays"), Object.keys(byDay).length, intLabel, 700);
     countTo($("#sumOff"), Math.max(0, elapsed - workedSoFar), intLabel, 700);
     renderByJob(list);
+    monthGross = totalPay;
+    queueMicrotask(renderNet);
 
     // Only rebuild the list when its contents changed, so a background sync doesn't make it flicker.
     const sig = settings.currency + JSON.stringify(list.map((s) => [s.id, s.jobId, s.date, s.start, s.end, s.breakMin, s.rate, s.note]))
@@ -1513,6 +1517,200 @@
       if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.5) goMonth(dx < 0 ? 1 : -1);
     }, { passive: true });
   })();
+
+  /* ---------------- tax and net pay (Germany) ----------------
+     The maths lives in api/v1/de-payroll.js, an independent library other apps can use too.
+     Rates come from api/v1/de/<year>.json, fetched fresh each time, so publishing a new
+     rates file updates every copy of the app. The last good copy is kept for offline use.
+     Your tax details stay on this device only (they are never sent to the server). */
+  const TAX_DEFAULTS = { category: "parttime", mode: "gross", amount: "", useMonth: true, taxClass: 1, state: "BE", age: 25, children: 0, extraRate: "", church: false };
+  const taxDialog = $("#taxDialog");
+  const tf = $("#taxForm");
+  // (rates, ratesTried, monthGross and taxKey are declared near the top, so render() can use them early.)
+  const euro = (n) => new Intl.NumberFormat(undefined, { style: "currency", currency: "EUR" }).format(n);
+  const pct = (n) => `${(Math.round(n * 1000) / 10).toLocaleString()}%`;
+  const taxProfile = () => Object.assign({}, TAX_DEFAULTS, store.get(taxKey()) || {});
+  const apiBase = () => {
+    const s = document.querySelector('script[src$="de-payroll.js"]');
+    return s ? s.src.replace(/[^/]*$/, "") : "api/v1/";
+  };
+
+  async function loadTaxRates() {
+    if (!window.GermanPayroll) throw new Error("The tax calculator didn't load. Reload the page and try again.");
+    try {
+      rates = await GermanPayroll.loadRates({ base: apiBase() });
+      store.set("punchcard.taxRates", rates);
+    } catch (e) {
+      const saved = store.get("punchcard.taxRates");
+      if (!saved) throw e;
+      rates = saved; rates.offline = true;
+    }
+    return rates;
+  }
+
+  function taxInput(p, gross) {
+    const extra = parseFloat(String(p.extraRate).replace(",", "."));
+    return {
+      category: p.category, gross, taxClass: Number(p.taxClass), state: p.state, church: !!p.church,
+      age: Number(p.age) || 25, children: Number(p.children) || 0,
+      healthAdditionalRate: Number.isFinite(extra) ? extra / 100 : undefined,
+    };
+  }
+
+  // The figure under the month totals: what this month's pay leaves after tax and insurance.
+  async function renderNet() {
+    const el = $("#sumNet"), note = $("#sumNetNote");
+    if (!el) return;
+    if (!rates && !ratesTried) { ratesTried = true; try { await loadTaxRates(); } catch {} }
+    if (!rates || !window.GermanPayroll) { el.textContent = "–"; note.textContent = "Open Tax & net pay to work it out"; return; }
+    const p = taxProfile();
+    if (!monthGross) { el.textContent = euro(0); note.textContent = "Nothing earned this month yet"; return; }
+    try {
+      const r = GermanPayroll.calculate(taxInput(p, monthGross), rates);
+      el.textContent = euro(r.monthly.net);
+      const cur = settings && settings.currency && settings.currency !== "EUR" ? ` Treats your ${settings.currency} pay as euros.` : "";
+      const rules = { minijob: "minijob rules", midi: "midijob rules", student: "working student", apprentice: "apprentice", regular: categoryName(r.input.category).toLowerCase() }[r.appliedRules];
+      note.textContent = `Class ${["I", "II", "III", "IV", "V", "VI"][r.input.taxClass - 1]}, ${rules}.${cur}`;
+    } catch { el.textContent = "–"; note.textContent = "Open Tax & net pay to check your details"; }
+  }
+
+  const categoryName = (c) => ({ employee: "Full-time employee", parttime: "Part-time employee", minijob: "Minijob", student: "Working student", apprentice: "Apprentice" })[c] || c;
+
+  function fillTaxForm(p) {
+    tf.category.value = p.category; tf.mode.value = p.mode; tf.taxClass.value = String(p.taxClass);
+    tf.state.value = p.state; tf.age.value = p.age; tf.children.value = p.children; tf.church.checked = !!p.church;
+    tf.extraRate.value = p.extraRate === "" ? (rates ? (rates.socialInsurance.health.averageAdditionalRate * 100).toFixed(2) : "") : p.extraRate;
+    tf.amount.value = p.useMonth && p.mode === "gross" ? (Math.round(monthGross * 100) / 100 || "") : p.amount;
+  }
+
+  function readTaxForm() {
+    return {
+      category: tf.category.value, mode: tf.mode.value, amount: tf.amount.value,
+      useMonth: tf.mode.value === "gross" && Math.abs((parseFloat(tf.amount.value) || 0) - Math.round(monthGross * 100) / 100) < 0.005 && monthGross > 0,
+      taxClass: Number(tf.taxClass.value), state: tf.state.value, age: tf.age.value, children: tf.children.value,
+      extraRate: tf.extraRate.value, church: tf.church.checked,
+    };
+  }
+
+  function row(label, value, cls) {
+    const dt = document.createElement("dt"), dd = document.createElement("dd");
+    dt.textContent = label; dd.textContent = value;
+    if (cls) { dt.className = cls; dd.className = cls; }
+    return [dt, dd];
+  }
+
+  function calcTax() {
+    const msg = $("#taxMsg"), out = $("#taxResult");
+    msg.textContent = "";
+    const net = tf.mode.value === "net";
+    $("#taxAmountLabel").textContent = net ? "Net wanted a month (€)" : "Gross a month (€)";
+    if (!rates) return;
+    const p = readTaxForm();
+    store.set(taxKey(), p);
+    const amount = parseFloat(String(p.amount).replace(",", "."));
+    if (!Number.isFinite(amount) || amount <= 0) { out.hidden = true; return; }
+    if (amount > 100000) { out.hidden = true; msg.textContent = "Enter a monthly amount up to 100,000 €."; return; }
+    let r;
+    try {
+      r = net ? GermanPayroll.grossForNet(amount, taxInput(p, 0), rates) : GermanPayroll.calculate(taxInput(p, amount), rates);
+    } catch (e) { out.hidden = true; msg.textContent = e.message; return; }
+    const m = r.monthly;
+    $("#taxNetLabel").textContent = net ? "Gross needed a month" : "Net a month";
+    $("#taxNet").textContent = euro(net ? m.gross : m.net);
+    $("#taxRatio").textContent = net
+      ? `Gives ${euro(m.net)} net. You keep ${pct(r.netRatio)} of your gross.`
+      : `You keep ${pct(r.netRatio)} of your gross. ${euro(m.net * 12)} a year.`;
+    const bar = $("#taxBar");
+    const share = (v) => (m.gross ? Math.max(0, v / m.gross) : 0);
+    bar.style.setProperty("--net", share(m.net));
+    bar.style.setProperty("--tax", share(m.taxes));
+    bar.style.setProperty("--ins", share(m.insurance));
+    const dl = $("#taxRows"); dl.textContent = "";
+    const add = (l, v, c) => dl.append(...row(l, v, c));
+    add("Gross pay (brutto)", euro(m.gross), "strong");
+    add("Wage tax (Lohnsteuer)", `− ${euro(m.wageTax)}`, "tax");
+    if (m.solidarity) add("Solidarity surcharge", `− ${euro(m.solidarity)}`, "tax");
+    if (r.input.church) add(`Church tax (${pct(r.details.churchRate)})`, `− ${euro(m.church)}`, "tax");
+    add("Pension insurance", `− ${euro(m.pension)}`, "ins");
+    if (r.appliedRules !== "minijob" && r.appliedRules !== "student") {
+      add("Unemployment insurance", `− ${euro(m.unemployment)}`, "ins");
+      add("Health insurance", `− ${euro(m.health)}`, "ins");
+      add("Long-term care insurance", `− ${euro(m.care)}`, "ins");
+    }
+    add("Net pay (netto)", euro(m.net), "strong net");
+    add("Your employer also pays", euro(m.employerContributions), "muted");
+    const notes = $("#taxNotes"); notes.textContent = "";
+    r.notes.forEach((n) => { const li = document.createElement("li"); li.textContent = n; notes.append(li); });
+    $("#taxDisclaimer").textContent = `An estimate for planning, using the official ${rates.year} rules. A payslip can differ by a few euros, for example with one-off payments or allowances on your tax record.`;
+    out.hidden = false;
+  }
+
+  function finder() {
+    const f = {
+      secondJob: tf.fSecond.checked, married: tf.fMarried.checked, partnerWorks: tf.fPartnerWorks.checked,
+      yourShare: Number(tf.fShare.value), singleParent: tf.fSingleParent.checked,
+    };
+    const show = (sel, on) => { const el = tf.querySelector(`[data-if="${sel}"]`); el.hidden = !on; };
+    show("married", f.married && !f.secondJob);
+    show("partner", f.married && f.partnerWorks && !f.secondJob);
+    show("single", !f.married && !f.secondJob);
+    const r = GermanPayroll.findTaxClass(f);
+    const roman = ["I", "II", "III", "IV", "V", "VI"];
+    $("#taxFinderResult").textContent = `Class ${roman[r.taxClass - 1]}${r.partnerClass ? ` (your partner: ${roman[r.partnerClass - 1]})` : ""}. ${r.why}`;
+    $("#taxFinderUse").dataset.cls = r.taxClass;
+  }
+
+  $("#taxBtn").addEventListener("click", async () => {
+    $("#taxMsg").textContent = "";
+    $("#taxResult").hidden = true;
+    taxDialog.showModal();
+    const info = $("#taxRatesInfo");
+    info.textContent = "Loading this year's rates…";
+    try {
+      await loadTaxRates();
+    } catch (e) {
+      info.textContent = "";
+      $("#taxMsg").textContent = navigator.onLine ? "Couldn't load the tax rates. Check your connection and try again." : "You're offline and the tax rates haven't been saved on this device yet. Connect once and try again.";
+      return;
+    }
+    const sel = tf.state;
+    if (!sel.options.length) {
+      Object.entries(rates.states).sort((a, b) => a[1].localeCompare(b[1], "de")).forEach(([code, name]) => sel.add(new Option(name, code)));
+    }
+    const updated = new Date(rates.updated + "T00:00:00").toLocaleDateString(undefined, { day: "numeric", month: "long", year: "numeric" });
+    info.textContent = `${rates.year} rates, updated ${updated}.` +
+      (rates.offline ? " Couldn't reach the server, so this is the copy saved on this device." : "") +
+      (rates.exactYear === false ? ` The ${new Date().getFullYear()} rates aren't published yet, so these are the latest available.` : "");
+    const src = $("#taxSources"); src.textContent = "Sources: ";
+    rates.sources.forEach((s, i) => {
+      const a = document.createElement("a");
+      a.href = s.url; a.textContent = s.name; a.target = "_blank"; a.rel = "noopener noreferrer";
+      src.append(a, i < rates.sources.length - 1 ? ", " : ".");
+    });
+    fillTaxForm(taxProfile());
+    finder();
+    calcTax();
+  });
+
+  tf.addEventListener("input", (e) => {
+    if (e.target.name && e.target.name.startsWith("f")) { finder(); return; }
+    if (e.target.name === "mode") tf.amount.value = "";
+    calcTax();
+  });
+  tf.addEventListener("change", (e) => { if (e.target.name && e.target.name.startsWith("f")) finder(); });
+  tf.addEventListener("submit", (e) => e.preventDefault());
+  $("#taxUseMonth").addEventListener("click", () => {
+    tf.mode.value = "gross";
+    tf.amount.value = Math.round(monthGross * 100) / 100 || "";
+    calcTax();
+    if (!monthGross) $("#taxMsg").textContent = "No earnings logged this month yet.";
+  });
+  $("#taxFinderUse").addEventListener("click", (e) => {
+    tf.taxClass.value = e.currentTarget.dataset.cls || "1";
+    $("#taxFinder").open = false;
+    calcTax();
+  });
+  taxDialog.addEventListener("close", () => renderNet());
 
   /* ---------------- settings ---------------- */
   const settingsDialog = $("#settingsDialog");

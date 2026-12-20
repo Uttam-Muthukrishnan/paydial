@@ -209,6 +209,10 @@
           <div class="stat"><span class="label">Days worked</span><b id="sumDays">0</b></div>
           <div class="stat"><span class="label">Days off</span><b id="sumOff">0</b></div>
           <div class="by-job" id="byJob" hidden></div>
+          <div class="net-strip">
+            <div class="net-figure"><span class="label">Take-home estimate</span><b id="sumNet">&ndash;</b><span class="small-print" id="sumNetNote">Germany, after tax and insurance</span></div>
+            <button class="btn ghost small" id="taxBtn" type="button">Tax &amp; net pay</button>
+          </div>
         </section>
 
         <section class="log panel">
@@ -262,6 +266,96 @@
         <button class="btn primary" type="button" id="dayAddBtn">Add another shift</button>
       </div>
     </div>
+  </dialog>
+
+  <!-- Tax and net pay dialog (Germany) -->
+  <dialog id="taxDialog" class="sheet tax-sheet">
+    <form id="taxForm" class="stack" method="dialog" novalidate>
+      <h3>Tax &amp; net pay</h3>
+      <p class="small-print" id="taxRatesInfo">Loading this year's rates&hellip;</p>
+
+      <label>Your job
+        <select name="category">
+          <option value="employee">Full-time employee</option>
+          <option value="parttime">Part-time employee</option>
+          <option value="minijob">Minijob</option>
+          <option value="student">Working student (Werkstudent)</option>
+          <option value="apprentice">Apprentice (Azubi)</option>
+        </select>
+      </label>
+
+      <div class="row2 keep">
+        <label>Work it out from
+          <select name="mode">
+            <option value="gross">Gross pay (brutto)</option>
+            <option value="net">Net pay I want (netto)</option>
+          </select>
+        </label>
+        <label><span id="taxAmountLabel">Gross a month (&euro;)</span>
+          <input name="amount" type="number" inputmode="decimal" min="0" max="100000" step="0.01">
+        </label>
+      </div>
+      <button class="link tax-use-month" type="button" id="taxUseMonth">Use this month's Punchcard earnings</button>
+
+      <div class="row2 keep">
+        <label>Tax class
+          <select name="taxClass">
+            <option value="1">I: single</option>
+            <option value="2">II: single parent</option>
+            <option value="3">III: married, earns more</option>
+            <option value="4">IV: married, similar pay</option>
+            <option value="5">V: married, earns less</option>
+            <option value="6">VI: second job</option>
+          </select>
+        </label>
+        <label>State
+          <select name="state" id="taxState"></select>
+        </label>
+      </div>
+
+      <details class="tax-finder" id="taxFinder">
+        <summary>Not sure about your tax class?</summary>
+        <div class="stack">
+          <label class="check"><input type="checkbox" name="fSecond"> This is a second job, next to my main job</label>
+          <label class="check"><input type="checkbox" name="fMarried"> I'm married or in a civil partnership</label>
+          <label class="check" data-if="married"><input type="checkbox" name="fPartnerWorks"> My partner earns money too</label>
+          <label data-if="partner">My share of our combined pay
+            <select name="fShare">
+              <option value="0.7">More than about 60%</option>
+              <option value="0.5" selected>About half</option>
+              <option value="0.3">Less than about 40%</option>
+            </select>
+          </label>
+          <label class="check" data-if="single"><input type="checkbox" name="fSingleParent"> A child lives with me and I raise them alone</label>
+          <p class="preview" id="taxFinderResult" aria-live="polite"></p>
+          <button class="btn ghost small" type="button" id="taxFinderUse">Use this class</button>
+        </div>
+      </details>
+
+      <div class="row2 keep">
+        <label>Age <input name="age" type="number" inputmode="numeric" min="14" max="99" step="1"></label>
+        <label>Children <input name="children" type="number" inputmode="numeric" min="0" max="20" step="1"></label>
+      </div>
+      <div class="row2 keep">
+        <label>Health fund extra rate (%) <input name="extraRate" type="number" inputmode="decimal" min="0" max="9.99" step="0.01"></label>
+        <label class="check tax-church"><input type="checkbox" name="church"> I pay church tax</label>
+      </div>
+
+      <section class="tax-result" id="taxResult" aria-live="polite" hidden>
+        <div class="tax-net"><span class="label" id="taxNetLabel">Net a month</span><b id="taxNet"></b><span class="small-print" id="taxRatio"></span></div>
+        <div class="tax-bar" id="taxBar" aria-hidden="true"><i class="b-net"></i><i class="b-tax"></i><i class="b-ins"></i></div>
+        <dl class="tax-rows" id="taxRows"></dl>
+        <ul class="tax-notes" id="taxNotes"></ul>
+        <p class="small-print" id="taxDisclaimer"></p>
+      </section>
+      <p class="error" id="taxMsg" role="alert"></p>
+      <p class="small-print tax-sources" id="taxSources"></p>
+
+      <div class="sheet-actions">
+        <span class="spacer"></span>
+        <button class="btn ghost" type="button" data-close>Close</button>
+      </div>
+    </form>
   </dialog>
 
   <!-- Settings dialog -->
@@ -379,6 +473,7 @@
   <!-- integrity: the browser refuses this file if the CDN copy is ever changed -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js" integrity="sha256-hZaWX+kY5lZgChtWjToWj1wNPSKmAIhrtvRKZVXbAec=" crossorigin="anonymous"></script>
   <script src="config.js"></script>
+  <script src="api/v1/de-payroll.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

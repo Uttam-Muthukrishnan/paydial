@@ -44,6 +44,7 @@ Plenty of students work two part-time jobs, sometimes on the same day: a warehou
 | **Clock in / out** | One tap, choosing the job. The running timer syncs across devices. Clock out to save the shift, or discard a mistaken clock-in. |
 | **Multiple jobs** | Unlimited part-time jobs, each with a name, hourly pay and colour. Removing a job keeps its past shifts, tagged *(removed)*. |
 | **Month view** | The dial, monthly totals (pay, hours, shifts, days worked, days off), a per-job breakdown and the shift list. Swipe or use ← → to change month. |
+| **Tax & net pay (Germany)** | See what your pay leaves after tax and insurance: full-time, part-time, minijob, midijob, working student or apprentice, any tax class and state. Works from gross to net or net to gross, with a tax class finder. Rates update themselves from the [German payroll API](docs/API.md), which any app can use. |
 | **Export** | Download any month as CSV for Excel or Google Sheets, including a Job column and a total row. |
 | **Works offline** | Changes save on the device straight away and upload when the connection returns. Nothing is lost if the server refuses a change: it stays on the device with *Try again* / *Discard*. |
 | **Install as an app** | Add to the Home Screen on iPhone or Android, or install from Chrome or Edge on a laptop. It opens full-screen and stays signed in. |

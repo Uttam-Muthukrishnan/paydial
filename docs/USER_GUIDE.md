@@ -56,6 +56,16 @@ Tap the shift in the list, or the day on the dial and then the shift. Change any
 
 Also in Settings: your name and currency, **Export this month (CSV)**, password change, and the security options below.
 
+## Tax and net pay (Germany)
+
+Under the month totals, **Take-home estimate** shows what this month's pay leaves after tax and insurance. Tap **Tax & net pay** to:
+
+- Pick your job: full-time, part-time, minijob, working student or apprentice. The right rules (minijob, midijob range) are applied automatically for the amount.
+- Work from gross to net, or enter the net you want to see the gross you need.
+- Set your tax class, state, age, children, church tax and your health fund's extra rate. Not sure of your class? Open **Not sure about your tax class?** and answer a few questions.
+
+Your tax details stay on this device and are removed when you sign out. The figures are estimates for planning, using the current year's official rules, which the app downloads each time so they stay up to date.
+
 ## Security options
 
 | Option | What it does |

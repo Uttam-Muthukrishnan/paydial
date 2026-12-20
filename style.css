@@ -542,3 +542,58 @@ body::after {
   font: 500 11px/1.4 var(--mono); letter-spacing: .08em; text-transform: uppercase;
   background: #4fd1e8; color: #050506;
 }
+
+/* ---------- Tax and net pay (Germany) ---------- */
+.net-strip {
+  grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 14px 16px; border-top: 1px solid var(--line);
+}
+.net-figure { display: grid; gap: 4px; min-width: 0; }
+.net-figure b { font: 700 20px/1.1 var(--display); font-variant-numeric: tabular-nums; }
+.net-figure .small-print { font-size: 12px; }
+.net-strip .btn { flex-shrink: 0; white-space: nowrap; }
+
+.tax-sheet { width: min(560px, calc(100vw - 24px)); }
+.tax-use-month { justify-self: start; margin-top: -8px; }
+label.check {
+  display: flex; align-items: center; gap: 10px; min-height: 44px;
+  font: 400 14px/1.35 var(--mono); letter-spacing: 0; text-transform: none; color: var(--fg); cursor: pointer;
+}
+label.check input { width: 20px; min-height: 0; height: 20px; flex-shrink: 0; padding: 0; accent-color: var(--acid); }
+.tax-church { align-self: end; }
+.tax-finder { border: 1px dashed var(--line-2); padding: 0 14px; }
+.tax-finder[open] { padding-bottom: 14px; }
+.tax-finder summary { cursor: pointer; padding: 12px 0; font: 500 12px/1.3 var(--mono); letter-spacing: .08em; color: var(--acid); }
+.tax-finder .btn { justify-self: start; }
+
+.tax-result { display: grid; gap: 14px; padding-top: 16px; border-top: 1px solid var(--line); }
+.tax-net { display: grid; gap: 6px; }
+.tax-net b { font: 800 clamp(30px, 7vw, 42px)/1 var(--display); color: var(--acid); font-variant-numeric: tabular-nums; }
+.tax-bar { display: flex; height: 10px; gap: 2px; }
+.tax-bar i { display: block; min-width: 0; transition: flex-grow .5s var(--out); }
+.tax-bar .b-net { flex: var(--net, 1) 1 0; background: var(--acid); }
+.tax-bar .b-tax { flex: var(--tax, 0) 1 0; background: var(--danger); }
+.tax-bar .b-ins { flex: var(--ins, 0) 1 0; background: var(--muted); }
+.tax-rows { display: grid; grid-template-columns: minmax(0, 1fr) auto; margin: 0; font-size: 14px; }
+.tax-rows dt, .tax-rows dd { margin: 0; padding: 8px 0; border-top: 1px dashed var(--line); font-variant-numeric: tabular-nums; }
+.tax-rows dd { text-align: right; padding-left: 12px; }
+.tax-rows dt { color: var(--muted); }
+.tax-rows .tax::before, .tax-rows .ins::before { content: ""; display: inline-block; width: 8px; height: 8px; margin-right: 8px; vertical-align: 1px; }
+.tax-rows dd.tax::before, .tax-rows dd.ins::before { display: none; }
+.tax-rows dt.tax::before { background: var(--danger); }
+.tax-rows dt.ins::before { background: var(--muted); }
+.tax-rows .strong { color: var(--fg); font-weight: 700; }
+.tax-rows .net { color: var(--acid); border-top: 1px solid var(--line-2); }
+.tax-rows .muted { color: var(--faint); font-size: 13px; }
+.tax-notes { margin: 0; padding-left: 18px; display: grid; gap: 6px; font-size: 13px; color: var(--fg); }
+.tax-notes:empty { display: none; }
+.tax-sources a { color: var(--muted); }
+.tax-sources a:hover { color: var(--acid); }
+.tax-sources:empty { display: none; }
+@media (max-width: 360px) {
+  .net-strip { flex-wrap: wrap; }
+  .net-strip .btn { width: 100%; }
+}
+@media (max-width: 560px) {
+  .tax-sheet { width: 100vw; }
+}

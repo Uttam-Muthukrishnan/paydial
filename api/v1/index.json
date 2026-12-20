@@ -1,0 +1,13 @@
+{
+  "name": "Punchcard German payroll API",
+  "version": "1",
+  "updated": "2026-12-20",
+  "library": "de-payroll.js",
+  "countries": {
+    "DE": {
+      "years": { "2026": "de/2026.json" },
+      "latest": 2026
+    }
+  },
+  "docs": "https://github.com/Uttam-Muthukrishnan/punchcard/blob/main/docs/API.md"
+}
