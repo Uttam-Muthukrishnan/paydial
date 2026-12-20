@@ -1,8 +1,11 @@
 # Changelog
 
-Notable changes to Punchcard. Dates are UTC.
+Notable changes to Paydial (and, before the split, Punchcard). Dates are UTC.
 
-## Unreleased (preview): Paydial
+## Unreleased: Paydial
+
+### Own repository
+- Paydial now has its own repository and site (github.com/Uttam-Muthukrishnan/paydial, uttam-muthukrishnan.github.io/paydial). Punchcard stays as it is. On one device the two keep their sign-in, saved data and offline files apart.
 
 ### Renamed
 - The new app is called Paydial. Internal names (`PUNCHCARD_CONFIG`, `punchcard.` storage keys) stay, so existing data and settings carry over. Sign-in emails still come from the shared Supabase sender "PunchCard".
@@ -17,7 +20,7 @@ Notable changes to Punchcard. Dates are UTC.
 
 ## 1.0.0 (2026-12-11)
 
-First public release, live at https://uttam-muthukrishnan.github.io/punchcard/.
+First public release, live at https://uttam-muthukrishnan.github.io/paydial/.
 
 ### Features
 - Month dial of worked days, filling by hours and split by job colour

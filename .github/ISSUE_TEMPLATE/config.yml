@@ -1,8 +1,8 @@
 blank_issues_enabled: false
 contact_links:
   - name: Security problem
-    url: https://github.com/Uttam-Muthukrishnan/punchcard/security/advisories/new
+    url: https://github.com/Uttam-Muthukrishnan/paydial/security/advisories/new
     about: Report privately so it can be fixed before anyone misuses it.
   - name: How to use Punchcard
-    url: https://github.com/Uttam-Muthukrishnan/punchcard/blob/main/docs/USER_GUIDE.md
+    url: https://github.com/Uttam-Muthukrishnan/paydial/blob/main/docs/USER_GUIDE.md
     about: The user guide answers most questions about accounts, jobs and syncing.

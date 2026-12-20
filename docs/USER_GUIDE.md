@@ -2,7 +2,7 @@
 
 Everything you can do in Paydial, in the order you'll need it.
 
-**Open the app:** https://uttam-muthukrishnan.github.io/punchcard/
+**Open the app:** https://uttam-muthukrishnan.github.io/paydial/
 
 ## Getting started
 

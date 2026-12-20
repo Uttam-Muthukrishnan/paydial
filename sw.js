@@ -1,8 +1,9 @@
 ﻿// Paydial service worker: lets the app open with no signal.
 // App files: network first (so updates arrive), cached copy when offline.
 // Supabase API calls are never cached: the app's outbox handles offline saving.
-// The preview copy (…/punchcard-preview/) gets its own cache names, so the two never clear each other's.
-const FAMILY = self.registration.scope.includes("/punchcard-preview/") ? "punchcard-preview-v" : "punchcard-v";
+// Paydial, its preview and Punchcard each get their own cache names, so they never clear each other's.
+const SCOPE = self.registration.scope;
+const FAMILY = SCOPE.includes("/punchcard-preview/") ? "punchcard-preview-v" : SCOPE.includes("/paydial/") ? "paydial-v" : "punchcard-v";
 const CACHE = FAMILY + "23";
 const SHELL = [
   "./", "index.html", "style.css", "app.js", "config.js", "manifest.webmanifest",

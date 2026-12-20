@@ -2,7 +2,7 @@
 
 Paydial installs straight from the website. There's no App Store or Play Store download: you add it to your Home Screen and it works like any other app, with its own icon, full screen and no browser bar. It opens without signal and keeps you signed in.
 
-**App link:** https://uttam-muthukrishnan.github.io/punchcard/
+**App link:** https://uttam-muthukrishnan.github.io/paydial/
 
 Everyone uses the same link on their own phone and creates their own account. Each person only ever sees their own shifts.
 
@@ -20,7 +20,7 @@ Everyone uses the same link on their own phone and creates their own account. Ea
 
 Use **Safari**. On iPhone, only Safari can add Paydial as an app; Chrome and other browsers there can't.
 
-1. Open **Safari** and go to **https://uttam-muthukrishnan.github.io/punchcard/**
+1. Open **Safari** and go to **https://uttam-muthukrishnan.github.io/paydial/**
 2. Tap the **Share** button (a square with an arrow pointing up). It's at the bottom of the screen on iPhone and at the top on iPad.
 3. Scroll down the list and tap **Add to Home Screen**.
    *Not there?* Scroll to the bottom, tap **Edit Actions…**, and add **Add to Home Screen**.
@@ -35,7 +35,7 @@ Works on iOS and iPadOS 15.4 or newer.
 
 Use **Chrome** (Samsung Internet and Edge also work).
 
-1. Open **Chrome** and go to **https://uttam-muthukrishnan.github.io/punchcard/**
+1. Open **Chrome** and go to **https://uttam-muthukrishnan.github.io/paydial/**
 2. If a banner says **Install app** or **Add Paydial to Home screen**, tap it. Otherwise:
 3. Tap the **⋮** menu (top right), then **Install app**. On older versions it's **Add to Home screen**, then **Install**.
 4. Confirm with **Install**. Paydial appears on your Home Screen and in your app drawer.

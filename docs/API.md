@@ -26,7 +26,7 @@ They're served from GitHub Pages, which allows requests from any website (CORS `
 
 | | Base URL |
 |---|---|
-| Live (after approval) | `https://uttam-muthukrishnan.github.io/punchcard/api/v1/` |
+| Live | `https://uttam-muthukrishnan.github.io/paydial/api/v1/` |
 | Preview | `https://uttam-muthukrishnan.github.io/punchcard-preview/api/v1/` |
 
 ## How it updates itself
@@ -70,11 +70,11 @@ Any category up to €603 a month (except apprentices) uses minijob rules.
 ## Use it in a web page
 
 ```html
-<script src="https://uttam-muthukrishnan.github.io/punchcard/api/v1/de-payroll.js"></script>
+<script src="https://uttam-muthukrishnan.github.io/paydial/api/v1/de-payroll.js"></script>
 <script>
   (async () => {
     const rates = await GermanPayroll.loadRates({
-      base: "https://uttam-muthukrishnan.github.io/punchcard/api/v1/",
+      base: "https://uttam-muthukrishnan.github.io/paydial/api/v1/",
     });
     const r = GermanPayroll.calculate({
       category: "employee", gross: 3500, taxClass: 1, state: "BE", age: 30,

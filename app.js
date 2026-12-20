@@ -48,10 +48,11 @@
   let tickTimer = null;
 
   /* ---------------- local storage ---------------- */
-  // The preview copy (…/punchcard-preview/) shares the website's address with the live app,
-  // so it keeps its own saved data under different names and never touches the live app's.
-  const PREVIEW = /\/punchcard-preview\//.test(location.pathname);
-  const sk = (k) => (PREVIEW ? k.replace(/^punchcard\./, "punchcard-preview.") : k);
+  // Paydial (…/paydial/), its preview (…/punchcard-preview/) and Punchcard (…/punchcard/) share one
+  // website address, so each keeps its own saved data under its own names and never touches the others'.
+  const NS = /\/punchcard-preview\//.test(location.pathname) ? "punchcard-preview" : /\/paydial\//.test(location.pathname) ? "paydial" : "punchcard";
+  const PREVIEW = NS === "punchcard-preview";
+  const sk = (k) => (NS === "punchcard" ? k : k.replace(/^punchcard\./, NS + "."));
   const store = {
     get(k) { try { return JSON.parse(localStorage.getItem(sk(k))); } catch { return null; } },
     set(k, v) { try { localStorage.setItem(sk(k), JSON.stringify(v)); } catch {} },
@@ -2287,7 +2288,7 @@
 
     sb = window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseAnonKey, {
       auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true,
-        ...(PREVIEW ? { storageKey: "punchcard-preview-auth" } : {}) },
+        ...(NS !== "punchcard" ? { storageKey: NS + "-auth" } : {}) },
     });
     sb.auth.onAuthStateChange((event, session) => {
       if (event === "PASSWORD_RECOVERY") { recovering = true; showScreen("newPassForm"); return; }

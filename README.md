@@ -7,10 +7,10 @@
 **Shifts, pay and paydays for people working in Germany: students, minijobbers, part-time and full-time.**
 Log shifts, clock in and out, and see what every payday brings after German tax and insurance, for every job, on your phone and laptop at once.
 
-[**Open the app →**](https://uttam-muthukrishnan.github.io/punchcard/) &nbsp;·&nbsp; [**Install on your phone (iPhone & Android)**](docs/INSTALL.md)
+[**Open the app →**](https://uttam-muthukrishnan.github.io/paydial/) &nbsp;·&nbsp; [**Install on your phone (iPhone & Android)**](docs/INSTALL.md)
 
-[![Uptime and keep-alive](https://github.com/Uttam-Muthukrishnan/punchcard/actions/workflows/uptime.yml/badge.svg)](https://github.com/Uttam-Muthukrishnan/punchcard/actions/workflows/uptime.yml)
-[![Checks](https://github.com/Uttam-Muthukrishnan/punchcard/actions/workflows/checks.yml/badge.svg)](https://github.com/Uttam-Muthukrishnan/punchcard/actions/workflows/checks.yml)
+[![Uptime and keep-alive](https://github.com/Uttam-Muthukrishnan/paydial/actions/workflows/uptime.yml/badge.svg)](https://github.com/Uttam-Muthukrishnan/paydial/actions/workflows/uptime.yml)
+[![Checks](https://github.com/Uttam-Muthukrishnan/paydial/actions/workflows/checks.yml/badge.svg)](https://github.com/Uttam-Muthukrishnan/paydial/actions/workflows/checks.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-d8f032.svg)](LICENSE)
 ![Installable PWA](https://img.shields.io/badge/PWA-installable-4fd1e8.svg)
 ![No build step](https://img.shields.io/badge/build-none-lightgrey.svg)
@@ -104,7 +104,7 @@ No App Store or Play Store needed. Each person installs it on their own phone fr
 | | iPhone / iPad | Android |
 |---|---|---|
 | **Browser** | Safari (required) | Chrome |
-| **1** | Open https://uttam-muthukrishnan.github.io/punchcard/ | Open https://uttam-muthukrishnan.github.io/punchcard/ |
+| **1** | Open https://uttam-muthukrishnan.github.io/paydial/ | Open https://uttam-muthukrishnan.github.io/paydial/ |
 | **2** | Tap **Share** (square with ↑) | Tap **⋮** (top right) |
 | **3** | **Add to Home Screen** | **Install app** (or **Add to Home screen**) |
 | **4** | **Add** | **Install** |
@@ -135,7 +135,7 @@ Step-by-step instructions: **[docs/SETUP.md](docs/SETUP.md)**.
 ## Project structure
 
 ```
-punchcard/
+paydial/
 ├── index.html             App markup and security policy (CSP)
 ├── style.css              All styling and motion
 ├── app.js                 App logic: auth, sync, outbox, dial, shifts, jobs, settings

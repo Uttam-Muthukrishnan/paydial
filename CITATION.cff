@@ -6,8 +6,8 @@ authors:
   - given-names: Uttam
     family-names: Muthukrishnan
     alias: Uttam-Muthukrishnan
-repository-code: "https://github.com/Uttam-Muthukrishnan/punchcard"
-url: "https://uttam-muthukrishnan.github.io/punchcard/"
+repository-code: "https://github.com/Uttam-Muthukrishnan/paydial"
+url: "https://uttam-muthukrishnan.github.io/paydial/"
 abstract: >-
   Paydial is an installable, offline-capable web app for logging part-time
   shifts across several jobs, each with its own hourly pay. It shows a month as

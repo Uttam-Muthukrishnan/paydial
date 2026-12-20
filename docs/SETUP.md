@@ -52,7 +52,7 @@ window.PUNCHCARD_CONFIG = {
 
 ## 5. Point Supabase at the site
 
-**Authentication → URL Configuration → Site URL**: set it to your Pages address, e.g. `https://<your-username>.github.io/punchcard/`.
+**Authentication → URL Configuration → Site URL**: set it to your Pages address, e.g. `https://<your-username>.github.io/paydial/`.
 
 ## 6. Email: sender and code templates
 
