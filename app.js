@@ -13,7 +13,7 @@
 (() => {
   "use strict";
 
-  const CURRENCIES = ["INR", "USD", "GBP", "EUR", "AUD", "CAD", "NZD", "SGD", "AED"];
+  const CURRENCIES = ["EUR", "USD", "GBP", "INR", "CHF", "PLN", "AUD", "CAD", "NZD", "SGD", "AED"];
   const PAGE = 1000;           // Supabase returns at most 1000 rows per request
   const LONG_SHIFT_H = 14;     // warn above this many hours
   const cfg = window.PUNCHCARD_CONFIG || {};
@@ -58,6 +58,26 @@
     set(k, v) { try { localStorage.setItem(sk(k), JSON.stringify(v)); } catch {} },
     del(k) { try { localStorage.removeItem(sk(k)); } catch {} },
   };
+
+  // Show / hide on every password field, so people can check what they typed.
+  document.querySelectorAll('input[type="password"]').forEach((inp) => {
+    const btn = document.createElement("button");
+    btn.type = "button"; btn.className = "pw-toggle"; btn.textContent = "Show";
+    btn.setAttribute("aria-label", "Show password"); btn.setAttribute("aria-pressed", "false");
+    btn.addEventListener("click", () => {
+      const show = inp.type === "password";
+      inp.type = show ? "text" : "password";
+      btn.textContent = show ? "Hide" : "Show";
+      btn.setAttribute("aria-label", show ? "Hide password" : "Show password");
+      btn.setAttribute("aria-pressed", String(show));
+      inp.focus();
+    });
+    const wrap = document.createElement("span");
+    wrap.className = "pw-wrap";
+    inp.replaceWith(wrap); wrap.append(inp, btn);
+    // Hide it again whenever the form is sent or reset, so it's never left showing.
+    if (inp.form) ["submit", "reset"].forEach((ev) => inp.form.addEventListener(ev, () => { if (inp.type === "text") btn.click(); }));
+  });
   if (PREVIEW) {
     document.title = "Paydial (preview)";
     const b = document.createElement("div");
@@ -361,14 +381,14 @@
     });
   }
 
-  // A sensible first guess from the browser's region; it's only a default on the setup screen.
+  // Paydial is made for work in Germany, so euros come first; other currencies stay available.
   function guessCurrency() {
     const loc = Intl.NumberFormat().resolvedOptions().locale || navigator.language || "";
     const region = (loc.split("-")[1] || "").toUpperCase();
     const map = { IN: "INR", GB: "GBP", US: "USD", CA: "CAD", AU: "AUD", CH: "CHF", JP: "JPY", SE: "SEK", NO: "NOK", DK: "DKK", PL: "PLN" };
     const euro = ["DE", "AT", "FR", "IT", "ES", "NL", "BE", "IE", "PT", "FI", "GR", "LU", "SK", "SI", "EE", "LV", "LT", "MT", "CY", "HR"];
-    const c = map[region] || (euro.includes(region) ? "EUR" : "USD");
-    return CURRENCIES.includes(c) ? c : "USD";
+    const c = euro.includes(region) || !map[region] || region === "US" ? "EUR" : map[region];
+    return CURRENCIES.includes(c) ? c : "EUR";
   }
 
   function showScreen(id, lead) {
@@ -603,7 +623,7 @@
         showScreen("signInForm", `${email} already has an account, so no code was sent. Sign in with its password, or tap “Forgot password?” to set a new one.`);
         return;
       }
-      showVerify(email, "signup", `We've sent a code to ${email}. Enter it to finish creating your account. If you already have an account, sign in instead.`);
+      showVerify(email, "signup", `Enter the code we sent to ${email}. (Already have an account? Sign in instead.)`);
     });
   });
 
@@ -624,7 +644,7 @@
   const MAX_CODE_TRIES = 5;
   function showVerify(email, mode, lead) {
     // Codes come from a personal mail server, so mail apps often file them away: say where to look.
-    lead += " It can take a minute. Not in your inbox? Check Spam, Junk and Promotions for an email from PunchCard, and use the newest one.";
+    lead += " Not there after a minute? Check Spam and Promotions, and use the newest email.";
     verifying = { email, mode };
     codeFails = 0;
     vf.code.value = ""; vf.password.value = ""; vf.password2.value = "";
@@ -722,8 +742,8 @@
     row.dataset.id = j.id || "";
     row.dataset.color = color;
     row.innerHTML = `<span class="swatch" aria-hidden="true"></span>
-      <input class="job-name" aria-label="Job name" placeholder="${rows.length ? "e.g. Restaurant" : "e.g. Warehouse"}" maxlength="40" autocomplete="off" enterkeyhint="next">
-      <input class="job-rate" aria-label="Hourly pay" placeholder="Pay / hour" type="number" min="0" max="100000" step="0.01" inputmode="decimal">
+      <input class="job-name" aria-label="Job name" placeholder="${rows.length ? "e.g. Café" : "e.g. Shop"}" maxlength="40" autocomplete="off" enterkeyhint="next">
+      <input class="job-rate" aria-label="Hourly pay" placeholder="Per hour" type="number" min="0" max="100000" step="0.01" inputmode="decimal">
       <button type="button" class="btn icon job-del" aria-label="Remove this job">×</button>`;
     $(".swatch", row).style.setProperty("--c", JOB_COLORS[color % JOB_COLORS.length]);
     $(".job-name", row).value = j.name || "";
@@ -1739,7 +1759,7 @@
       if (r.result) {
         moneyB.textContent = money(r.result.monthly.net);
         moneyS.textContent = `of ${money(r.gross)} gross`;
-        li.title = `${r.main ? `Main job, class ${ROMAN[r.result.input.taxClass - 1]}` : r.result.appliedRules === "minijob" ? "Minijob" : "Second job, class VI"}. Tax ${money(r.result.monthly.taxes)}, insurance ${money(r.result.monthly.insurance)}.`;
+        li.title = `${r.result.appliedRules === "minijob" ? "Minijob rules (up to €603 a month)" : r.main ? `Main job, class ${ROMAN[r.result.input.taxClass - 1]}` : "Second job, class VI"}. Tax ${money(r.result.monthly.taxes)}, insurance ${money(r.result.monthly.insurance)}.`;
       } else {
         moneyB.textContent = money(r.gross);
         moneyS.textContent = p.german ? "gross (rates not loaded)" : "gross";
@@ -1759,7 +1779,7 @@
   /* ----- the setup dialog ----- */
   function periodOptions(sel, value) {
     sel.textContent = "";
-    sel.add(new Option("1st to last day of the month", "0"));
+    sel.add(new Option("1st to end of month", "0"));
     for (let n = 1; n <= 28; n++) sel.add(new Option(`${ord(n + 1)} to ${ord(n)}`, String(n)));
     sel.value = String(value);
   }
@@ -1784,7 +1804,7 @@
         '<legend><i aria-hidden="true"></i><span></span></legend>' +
         '<label>Kind of job <select data-k="category">' +
         '<option value="employee">Full-time employee</option><option value="parttime">Part-time employee</option>' +
-        '<option value="minijob">Minijob</option><option value="student">Working student (Werkstudent)</option>' +
+        '<option value="minijob">Minijob</option><option value="student">Working student</option>' +
         '<option value="apprentice">Apprentice (Azubi)</option></select></label>' +
         '<div class="row2"><label>Pay period <select data-k="periodEnd"></select></label>' +
         '<label>Paid on <select data-k="payDay"></select></label></div>' +
@@ -1802,12 +1822,22 @@
     describeJobs();
   }
 
+  // "Of them under 25" only matters with children.
+  function syncUnder25() {
+    const none = !(Number(tf.children.value) > 0);
+    tf.under25.disabled = none;
+    if (none) tf.under25.value = "";
+    tf.under25.max = tf.children.value || 0;
+  }
+
   function describeJobs() {
     const today = ymd(new Date());
     tf.querySelectorAll(".tax-job").forEach((fs) => {
       const s = { periodEnd: $('[data-k="periodEnd"]', fs).value, payDay: $('[data-k="payDay"]', fs).value };
       const per = GermanPayroll.payPeriod(today, s);
-      $(".tax-job-next", fs).textContent = `Now: ${shortDate(per.start)} – ${shortDate(per.end)}, paid ${payDate(per.payday)}.`;
+      const due = GermanPayroll.payPeriod(today, Object.assign({}, s, { weekendEarlier: false })).payday;
+      const moved = due !== per.payday ? ` (the ${ord(isoDate(due).getDate())} is a weekend or public holiday, so it comes the working day before)` : "";
+      $(".tax-job-next", fs).textContent = `Now: ${shortDate(per.start)} – ${shortDate(per.end)}, paid ${payDate(per.payday)}${moved}.`;
     });
   }
 
@@ -1838,6 +1868,7 @@
     tf.extraRate.value = p.extraRate === "" && rates ? (rates.socialInsurance.health.averageAdditionalRate * 100).toFixed(2) : p.extraRate;
     tf.category.value = p.category; tf.mode.value = p.mode; tf.amount.value = p.amount; tf.second.checked = !!p.second;
     $("#taxPersonal").hidden = !p.german;
+    syncUnder25();
     renderJobSetup(p);
   }
 
@@ -1956,6 +1987,7 @@
     if (/^f[A-Z]/.test(n)) { finder(); return; }
     if (n === "mode") tf.amount.value = "";
     if (e.target.dataset.k) describeJobs();
+    if (n === "children") syncUnder25();
     calcTax();
   });
   tf.addEventListener("change", (e) => {

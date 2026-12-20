@@ -271,7 +271,7 @@ input[type="date"], input[type="time"] { -webkit-appearance: none; appearance: n
 /* ---------- Jobs ---------- */
 .swatch, .chip i, .shift-job i, .by-job i { display: inline-block; flex-shrink: 0; width: 10px; height: 10px; background: var(--c, var(--acid)); }
 .job-editor { display: grid; gap: 8px; }
-.job-row { display: grid; grid-template-columns: 10px minmax(0, 1fr) 104px 40px; align-items: center; gap: 8px; animation: rise .35s var(--out); }
+.job-row { display: grid; grid-template-columns: 10px minmax(0, 1fr) 86px 40px; align-items: center; gap: 8px; animation: rise .35s var(--out); }
 .job-row input { min-height: 42px; }
 .job-row .job-del { width: 40px; min-height: 42px; color: var(--muted); font-size: 18px; }
 .job-row .job-del:hover { color: var(--danger); }
@@ -617,3 +617,10 @@ label.check input { width: 20px; min-height: 0; height: 20px; flex-shrink: 0; pa
   .payday { grid-template-columns: minmax(0, 1fr) auto; }
   .pd-when { grid-column: 1 / -1; display: flex; gap: 8px; align-items: baseline; }
 }
+
+/* Show / hide password */
+.pw-wrap { position: relative; display: block; }
+.pw-wrap input { width: 100%; padding-right: 64px; }
+.pw-toggle { position: absolute; right: 4px; top: 50%; transform: translateY(-50%); min-height: 34px; padding: 0 10px; background: none; border: 0; color: var(--muted); font: 600 12px/1 var(--mono, inherit); cursor: pointer; border-radius: 6px; }
+.pw-toggle:hover, .pw-toggle[aria-pressed="true"] { color: var(--acid); }
+.pw-toggle:focus-visible { outline: 2px solid var(--acid); outline-offset: 1px; }
