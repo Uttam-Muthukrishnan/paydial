@@ -6,6 +6,8 @@ Please **don't open a public issue** for a security problem. Use GitHub's privat
 
 Supported version: the code on `main`, which is what the live site runs.
 
+Full concept, mapped to GDPR, TDDDG, BFSG and OWASP MASVS: [docs/SECURITY-CONCEPT.md](docs/SECURITY-CONCEPT.md). Machine-readable contact: [`.well-known/security.txt`](.well-known/security.txt).
+
 ## Security model
 
 Paydial is a static site that talks to Supabase directly, so **the database is the security boundary**, not the app.
@@ -23,6 +25,10 @@ Paydial is a static site that talks to Supabase directly, so **the database is t
 | Clickjacking | The app refuses to run inside another site's frame and breaks out of it (GitHub Pages can't send a `frame-ancestors` header). |
 | Spreadsheet formula injection | CSV cells beginning with `= + - @` are prefixed so they can't run as formulas. |
 | Lost or shared device | Optional app lock (WebAuthn: Face ID, Touch ID, passcode), blur in the app switcher, **Sign out everywhere**, and local data wiped on sign-out. |
+| Someone else signing in with your password | Each device remembers its own sign-ins; a newer sign-in it didn't make shows a notice with **Review security** and **Sign out everywhere**. |
+| Shoulder-surfing, the app switcher | **Hide amounts** blurs every amount. The Android and iOS apps always cover the screen in the app switcher (PrivacyScreen). |
+| Interception on public Wi-Fi | HTTPS only. The Android app refuses plain HTTP and user-installed certificates (network security config). |
+| Stolen phone with the store app | Native Face ID / Touch ID / fingerprint app lock. No cloud backup of the sign-in token. |
 | Sensitive actions on an unlocked device | Password change, two-step changes and account deletion re-check the password (and the TOTP code if enrolled). |
 
 ## What's public, and why that's fine

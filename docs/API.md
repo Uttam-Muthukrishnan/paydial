@@ -27,7 +27,7 @@ They're served from GitHub Pages, which allows requests from any website (CORS `
 | | Base URL |
 |---|---|
 | Live | `https://uttam-muthukrishnan.github.io/paydial/api/v1/` |
-| Preview | `https://uttam-muthukrishnan.github.io/punchcard-preview/api/v1/` |
+| Preview | `https://uttam-muthukrishnan.github.io/paydial-preview/api/v1/` |
 
 ## How it updates itself
 

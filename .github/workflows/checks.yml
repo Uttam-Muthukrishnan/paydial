@@ -17,11 +17,12 @@ jobs:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with:
-          node-version: 20
+          node-version: 22
 
       - name: JavaScript parses
         run: |
           node --check app.js
+          node --check i18n.js
           node --check sw.js
           node --check config.js
           node --check api/v1/de-payroll.js
@@ -32,7 +33,7 @@ jobs:
       - name: Every file the app and service worker load exists
         run: |
           set -e
-          for f in index.html style.css app.js config.js sw.js manifest.webmanifest icons/icon-192.png icons/icon-512.png icons/apple-touch-icon.png api/v1/de-payroll.js api/v1/index.json; do
+          for f in index.html legal.html style.css app.js i18n.js config.js sw.js manifest.webmanifest vendor/supabase.js vendor/fonts/atkinson-next-latin.woff2 vendor/fonts/atkinson-mono-latin.woff2 icons/icon-192.png icons/icon-512.png icons/apple-touch-icon.png api/v1/de-payroll.js api/v1/index.json; do
             test -f "$f" || { echo "::error::missing $f"; exit 1; }
           done
           grep -qE 'punchcard-v[0-9]|FAMILY \+ "[0-9]+"' sw.js || { echo "::error::sw.js has no cache version"; exit 1; }
@@ -44,6 +45,38 @@ jobs:
           if grep -nE 'service_role|sb_secret_' config.js app.js index.html; then
             echo "::error::a secret Supabase key must never be in the site files"; exit 1
           fi
+          # GDPR: no fonts or scripts from other companies (visitor IPs would go to them).
+          if grep -nE 'fonts.googleapis|fonts.gstatic|cdn.jsdelivr|unpkg.com' index.html legal.html style.css; then
+            echo "::error::load fonts and scripts from this site, not from a third party"; exit 1
+          fi
+          grep -q 'legal.html#impressum' index.html || { echo "::error::the Impressum link is missing"; exit 1; }
+          grep -q '^Contact: ' .well-known/security.txt || { echo "::error::security.txt needs a Contact"; exit 1; }
+          exp=$(grep '^Expires: ' .well-known/security.txt | cut -d' ' -f2)
+          [ "$(date -u -d "$exp" +%s)" -gt "$(date -u +%s)" ] || { echo "::error::security.txt has expired: renew Expires"; exit 1; }
+          grep -q 'cleartextTrafficPermitted="false"' android/app/src/main/res/xml/network_security_config.xml || { echo "::error::the Android app must refuse plain HTTP"; exit 1; }
+
+      - name: Android and iOS apps can be built from the website files
+        run: |
+          node --check scripts/build-www.mjs
+          node -e "const c=JSON.parse(require('fs').readFileSync('capacitor.config.json','utf8')); if(c.webDir!=='www') throw new Error('webDir must be www')"
+          node scripts/build-www.mjs
+          test -f www/index.html && test -f www/app.js && test ! -e www/sw.js
+          test -d android/app/src/main && test -f ios/App/App/Info.plist || { echo "::error::the app projects are missing"; exit 1; }
 
       - name: Payroll API gives the known 2026 results
         run: node tests/de-payroll.test.js
+
+  # Uses the app like a person would, in Chrome, against the fake server. Three parts side by side.
+  ui:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - run: node tests/ui.test.mjs ${{ matrix.part }}/3

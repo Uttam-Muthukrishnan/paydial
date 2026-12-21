@@ -4,7 +4,6 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Paydial (mock backend)</title>
-<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="../style.css">
 </head>
 <body>
@@ -61,6 +60,9 @@ window.fetch = async (url, opts) => {
   return realFetch(url, opts);
 };
 
+// mock.signInElsewhere() pretends the account just signed in on another device.
+mock.signInElsewhere = () => { const d = DB(); Object.values(d.users).forEach((u) => { if (session && u.id === session.user.id) u.lastSignIn = new Date().toISOString(); }); saveDB(d); };
+
 // Fake Face ID: mock.bio = true makes the device "support" it; mock.bioFail = true makes it refuse.
 if (mock.bio) {
   window.PublicKeyCredential = window.PublicKeyCredential || function () {};
@@ -80,7 +82,8 @@ window.supabase = { createClient: () => ({
       if (net()) return { data: { user: null }, error: { message: "Failed to fetch" } };
       if (!session) return { data: { user: null }, error: { message: "Auth session missing!", status: 400 } };
       const exists = Object.values(DB().users).some((u) => u.id === session.user.id);
-      return exists ? { data: { user: session.user }, error: null } : { data: { user: null }, error: { message: "User from sub claim in JWT does not exist", status: 403 } };
+      const rec = Object.values(DB().users).find((u) => u.id === session.user.id);
+      return exists ? { data: { user: { ...session.user, last_sign_in_at: rec.lastSignIn || null } }, error: null } : { data: { user: null }, error: { message: "User from sub claim in JWT does not exist", status: 403 } };
     },
     onAuthStateChange: (f) => { listeners.push(f); return { data: { subscription: { unsubscribe() {} } } }; },
     // Like a real project with "Confirm email" on and the code ({{ .Token }}) in the email.
@@ -90,6 +93,7 @@ window.supabase = { createClient: () => ({
       const u = DB().users[email];
       if (!u || u.password !== password) return { data: {}, error: { message: "Invalid login credentials", status: 400 } };
       if (u.confirmed === false) return { data: {}, error: { message: "Email not confirmed", status: 400 } };
+      { const d = DB(); d.users[email].lastSignIn = new Date().toISOString(); saveDB(d); }
       signIn(u, email);
       return { data: { user: session.user, session }, error: null };
     },
@@ -198,7 +202,9 @@ window.supabase = { createClient: () => ({
           let rows = mine();
           if (rng) rows = rows.slice(rng[0], rng[1] + 1);
           mockLog.push(`select ${t}${rng ? ` ${rng}` : ""}`);
-          return Promise.resolve({ data: single ? rows[0] || null : rows, error: null });
+          const answer = { data: single ? rows[0] || null : rows, error: null };
+          // window.mockSlow = 800: the answer is worked out now but arrives later, like a slow connection.
+          return window.mockSlow ? new Promise((r) => setTimeout(() => r(answer), window.mockSlow)) : Promise.resolve(answer);
         };
         const q = {
           order: () => q, range: (a, b) => { rng = [a, b]; return q; },
@@ -244,12 +250,43 @@ window.supabase = { createClient: () => ({
   removeChannel() {},
 }) };
 
+// ?app=1 pretends to be the Android / iPhone app, with fake plugins that log what they're asked to do.
+// Scheduled reminders end up in window.mockNotes; the permission answer comes from ?perm=denied.
+if (/[?&]app=1/.test(location.search)) {
+  window.mockNotes = [];
+  const listeners = {};
+  window.Capacitor = {
+    isNativePlatform: () => true,
+    Plugins: {
+      LocalNotifications: {
+        checkPermissions: async () => ({ display: "prompt" }),
+        requestPermissions: async () => ({ display: /perm=denied/.test(location.search) ? "denied" : "granted" }),
+        getPending: async () => ({ notifications: window.mockNotes.map((n) => ({ id: n.id })) }),
+        cancel: async ({ notifications }) => { const ids = notifications.map((n) => n.id); window.mockNotes = window.mockNotes.filter((n) => !ids.includes(n.id)); },
+        schedule: async ({ notifications }) => { window.mockNotes.push(...notifications); },
+      },
+      App: {
+        addListener: (ev, fn) => { listeners[ev] = fn; },
+        minimizeApp: async () => { mockLog.push("minimize"); },
+        exitApp: async () => {},
+      },
+      StatusBar: { setStyle: async () => {}, setBackgroundColor: async () => {} },
+      Filesystem: { writeFile: async ({ path, data }) => { mockLog.push(`write ${path} ${data.length}`); return { uri: `file:///cache/${path}` }; } },
+      Share: { share: async ({ files }) => { mockLog.push(`share ${files.join()}`); } },
+      Haptics: { impact: async () => {}, notification: async () => {} },
+    },
+  };
+  window.mockAppEvent = (ev) => listeners[ev] && listeners[ev]();
+}
+
 fetch("../index.html").then((r) => r.text()).then((html) => {
   const body = html.slice(html.indexOf("<body>") + 6, html.indexOf("<script"));
   document.body.insertAdjacentHTML("afterbegin", body);
+  const i18n = document.createElement("script"); i18n.src = "../i18n.js";
   const lib = document.createElement("script"); lib.src = "../api/v1/de-payroll.js";
   lib.onload = () => { const s = document.createElement("script"); s.src = "../app.js"; document.body.appendChild(s); };
-  document.body.appendChild(lib);
+  i18n.onload = () => document.body.appendChild(lib);
+  document.body.appendChild(i18n);
 });
 </script>
 </body>

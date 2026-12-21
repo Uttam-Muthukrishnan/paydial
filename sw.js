@@ -1,24 +1,28 @@
 ﻿// Paydial service worker: lets the app open with no signal.
-// App files: network first (so updates arrive), cached copy when offline.
+// App files: straight from this device, so the app opens at once even on a slow connection. Each release has a new
+// number below; its files are fetched together in the background and used from then on, never mixed with old ones.
+// Everything else (tax rates, for example): network first, the saved copy when offline.
 // Supabase API calls are never cached: the app's outbox handles offline saving.
 // Paydial, its preview and Punchcard each get their own cache names, so they never clear each other's.
 const SCOPE = self.registration.scope;
-const FAMILY = SCOPE.includes("/punchcard-preview/") ? "punchcard-preview-v" : SCOPE.includes("/paydial/") ? "paydial-v" : "punchcard-v";
-const CACHE = FAMILY + "23";
+const FAMILY = SCOPE.includes("/paydial-preview/") ? "paydial-preview-v" : SCOPE.includes("/punchcard-preview/") ? "punchcard-preview-v" : SCOPE.includes("/paydial/") ? "paydial-v" : "punchcard-v";
+const CACHE = FAMILY + "28";
 const SHELL = [
   "./", "index.html", "style.css", "app.js", "config.js", "manifest.webmanifest",
   "icons/icon-192.png", "icons/icon-512.png", "icons/apple-touch-icon.png",
   "api/v1/de-payroll.js", "api/v1/index.json", "api/v1/de/2026.json",
+  "i18n.js", "vendor/supabase.js", "vendor/fonts/atkinson-next-latin.woff2", "vendor/fonts/atkinson-mono-latin.woff2",
 ];
 const EXTRA = [ // nice to have offline; a failure here must not stop install
-  "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js",
+  "vendor/fonts/atkinson-next-latin-ext.woff2", "vendor/fonts/atkinson-mono-latin-ext.woff2", "legal.html",
 ];
 
 self.addEventListener("install", (e) => {
   e.waitUntil((async () => {
     const c = await caches.open(CACHE);
-    await c.addAll(SHELL);
-    await Promise.all(EXTRA.map((u) => c.add(u).catch(() => {})));
+    const fresh = (u) => new Request(u, { cache: "reload" }); // past the browser's own cache, which may be older
+    await c.addAll(SHELL.map(fresh));
+    await Promise.all(EXTRA.map((u) => c.add(fresh(u)).catch(() => {})));
     await self.skipWaiting();
   })());
 });
@@ -31,9 +35,11 @@ self.addEventListener("activate", (e) => {
   })());
 });
 
+// Files that belong to a release. Tax rates (.json) are left out: they must be able to change between releases.
+const PINNED = new Set([...SHELL, ...EXTRA].filter((u) => !u.endsWith(".json")).map((u) => new URL(u, SCOPE).pathname));
+
 const cacheable = (url) =>
-  url.origin === self.location.origin || url.hostname === "cdn.jsdelivr.net" ||
-  url.hostname === "fonts.googleapis.com" || url.hostname === "fonts.gstatic.com";
+  url.origin === self.location.origin;
 
 self.addEventListener("fetch", (e) => {
   const req = e.request;
@@ -42,6 +48,10 @@ self.addEventListener("fetch", (e) => {
   if (!cacheable(url)) return; // Supabase and anything else: straight to network
 
   e.respondWith((async () => {
+    if (PINNED.has(url.pathname)) {
+      const hit = await (await caches.open(CACHE)).match(url.pathname, { ignoreSearch: true });
+      if (hit) return hit;
+    }
     try {
       const res = await fetch(req);
       if (res.ok || res.type === "opaque") {

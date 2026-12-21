@@ -1,0 +1,6 @@
+# Paydial: how to report a security problem (RFC 9116)
+Contact: https://github.com/Uttam-Muthukrishnan/paydial/security/advisories/new
+Expires: 2027-12-21T00:00:00.000Z
+Preferred-Languages: de, en
+Policy: https://github.com/Uttam-Muthukrishnan/paydial/blob/main/SECURITY.md
+Canonical: https://uttam-muthukrishnan.github.io/paydial/.well-known/security.txt

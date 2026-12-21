@@ -3,46 +3,55 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <!-- Security: only run this site's code and one exact, pinned Supabase file; no inline code or styles;
-       only talk to Supabase (plus the anonymous leaked-password check). -->
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://api.pwnedpasswords.com https://cdn.jsdelivr.net https://fonts.googleapis.com https://fonts.gstatic.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; upgrade-insecure-requests">
+  <!-- Security and privacy: everything (code, fonts) comes from this site itself, so no visitor data goes to
+       Google or a CDN. No inline code or styles. Connections only to Supabase (EU data processing per the
+       privacy policy) and the anonymous leaked-password check, which only ever sees 5 characters of a hash. -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data: blob:; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://api.pwnedpasswords.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; upgrade-insecure-requests">
   <meta name="referrer" content="no-referrer">
   <title>Paydial</title>
   <meta name="description" content="Track shifts, pay and paydays, and see your take-home pay after German tax and insurance. Private and synced across your devices.">
-  <meta name="theme-color" content="#050506">
-  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#2E0402">
+  <meta name="color-scheme" content="light dark">
 
   <!-- Install as an app (iOS + Android) -->
   <link rel="manifest" href="manifest.webmanifest">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="Paydial">
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
   <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
 
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+  <link rel="preload" href="vendor/fonts/atkinson-next-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <div class="frame" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <!-- Shown at once while the app starts, so there's never a blank page -->
+  <div id="splash" class="splash" role="status" aria-label="Loading Paydial">
+    <svg class="lock-dial" viewBox="0 0 200 200" aria-hidden="true">
+      <rect width="200" height="200" rx="46" class="ld-tile"/>
+      <circle cx="100" cy="100" r="58" class="ld-ring"/>
+      <circle cx="100" cy="100" r="58" class="ld-arc"/>
+      <circle cx="100" cy="100" r="9" class="ld-hole"/>
+    </svg>
+  </div>
+  <noscript><p class="noscript">Paydial braucht JavaScript. · Paydial needs JavaScript.</p></noscript>
 
   <!-- Sign-in / onboarding -->
   <main id="lock" class="lock" hidden>
-    <div class="lock-panel panel">
+    <div class="lock-brand">
       <svg class="lock-dial" viewBox="0 0 200 200" aria-hidden="true">
-        <circle cx="100" cy="100" r="92" class="ld-ticks"/>
-        <circle cx="100" cy="100" r="74" class="ld-ring"/>
-        <circle cx="100" cy="100" r="74" class="ld-arc"/>
-        <circle cx="100" cy="100" r="52" class="ld-ring"/>
-        <circle cx="100" cy="100" r="52" class="ld-arc2"/>
-        <rect x="84" y="84" width="32" height="32" class="ld-core"/>
-        <circle cx="100" cy="100" r="7" class="ld-hole"/>
+        <rect width="200" height="200" rx="46" class="ld-tile"/>
+        <circle cx="100" cy="100" r="58" class="ld-ring"/>
+        <circle cx="100" cy="100" r="58" class="ld-arc"/>
+        <circle cx="100" cy="100" r="9" class="ld-hole"/>
       </svg>
       <h1 class="wordmark">Paydial</h1>
       <p class="tag">Shifts · pay · paydays</p>
+    </div>
+    <div class="lock-panel panel">
 
       <div id="notConfigured" class="stack" hidden>
         <p class="lead">Almost there. Add your Supabase project URL and key to <b>config.js</b>, then reload. The README walks you through it.</p>
@@ -107,7 +116,7 @@
       </form>
 
       <form id="signUpForm" class="stack" hidden>
-        <p class="lead">Create your account. We'll email you a code to confirm it's you. Use the email you were invited with.</p>
+        <p class="lead">Create your free account. We'll email you a code to confirm it's you.</p>
         <label>Email <input name="email" type="email" required autocomplete="username" inputmode="email" autocapitalize="off"></label>
         <label>Password <span class="opt">8+ characters, letters and numbers</span> <input name="password" type="password" required autocomplete="new-password" minlength="8"></label>
         <label>Type it again <input name="password2" type="password" required autocomplete="new-password" minlength="8"></label>
@@ -139,104 +148,157 @@
         <button class="link" type="button" data-signout>Not you? Sign out</button>
       </form>
     </div>
+    <footer class="legal-foot"><span>© 2026 Uttam Muthukrishnan</span><a href="legal.html#impressum">Legal notice</a><a href="legal.html#datenschutz">Privacy</a><span class="lang-switch" role="group" aria-label="Language" translate="no"><button type="button" data-lang="de" lang="de">DE</button><button type="button" data-lang="en" lang="en">EN</button></span></footer>
   </main>
 
   <!-- The app -->
   <div id="app" class="app" hidden>
-    <header class="topbar">
-      <span class="brand"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 1-8.5 6"/><rect x="8.5" y="8.5" width="7" height="7"/><circle cx="12" cy="12" r="1.6"/></svg>Paydial</span>
-      <div class="topbar-actions">
-        <span class="sync" id="syncPill" data-state="ok" title="Sync status"><i></i><span>Synced</span></span>
-        <button class="btn ghost" id="settingsBtn" type="button">Settings</button>
-        <button class="btn ghost" id="topSignOutBtn" type="button">Sign out</button>
+    <header class="hero" id="top">
+      <div class="hero-inner">
+        <div class="topbar">
+          <span class="brand"><svg viewBox="0 0 24 24" aria-hidden="true"><circle class="track" cx="12" cy="12" r="8.5"/><path d="M12 3.5a8.5 8.5 0 1 1-8.5 8.5"/><circle class="dot" cx="12" cy="12" r="1.8"/></svg>Paydial</span>
+          <div class="topbar-actions">
+            <span class="sync" id="syncPill" data-state="ok" title="Sync status"><i></i><span>Synced</span></span>
+            <button class="glass-btn" id="hideAmountsBtn" type="button" aria-pressed="false" aria-label="Hide amounts" title="Hide amounts"><svg class="i-show" viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="3"/></svg><svg class="i-hide" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3l18 18M10.6 5.6A9.7 9.7 0 0 1 12 5.5C18 5.5 21.5 12 21.5 12a17 17 0 0 1-3 3.8M6.6 6.7C4 8.4 2.5 12 2.5 12S6 18.5 12 18.5c1.7 0 3.2-.5 4.5-1.2M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg></button>
+            <button class="glass-btn" id="settingsBtn" type="button" aria-label="Settings" title="Settings"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 13.5a7.6 7.6 0 0 0 0-3l2-1.6-2-3.4-2.4.9a7.6 7.6 0 0 0-2.6-1.5L14 2.5h-4l-.4 2.4A7.6 7.6 0 0 0 7 6.4l-2.4-.9-2 3.4 2 1.6a7.6 7.6 0 0 0 0 3l-2 1.6 2 3.4 2.4-.9a7.6 7.6 0 0 0 2.6 1.5l.4 2.4h4l.4-2.4a7.6 7.6 0 0 0 2.6-1.5l2.4.9 2-3.4Z"/></svg></button>
+            <button class="glass-btn" id="topSignOutBtn" type="button" aria-label="Sign out" title="Sign out"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4M10 16l-4-4 4-4M6 12h10"/></svg></button>
+          </div>
+        </div>
+
+        <div class="hero-grid">
+          <section class="next-pay" id="nextPay" aria-labelledby="npLabel">
+            <span class="np-label" id="npLabel">Next payday</span>
+            <b id="npAmount" class="amount"></b>
+            <p class="np-when" id="npWhen"></p>
+            <button class="btn light" id="npSetup" type="button" hidden>Show my take-home pay</button>
+          </section>
+
+          <div class="card-stack">
+            <section class="clock glass" id="clock" aria-label="Clock">
+              <div class="clock-text">
+                <span class="label" id="clockStatus" aria-live="polite">You're off the clock.</span>
+                <span class="clock-timer" id="clockTimer" role="timer" hidden>0:00:00</span>
+                <span class="clock-earned" id="clockEarned" hidden><b id="clockEarnedSum" role="img"></b> <span>earned so far</span></span>
+                <div class="break-row"><button class="glass-pill" id="breakBtn" type="button" hidden><span>Start break</span></button><small id="breakSum" hidden></small></div>
+                <div class="job-pick" id="clockJobs" role="radiogroup" aria-label="Job to clock in to" hidden></div>
+              </div>
+              <button class="btn light big" id="clockBtn" type="button">Clock in</button>
+            </section>
+          </div>
+        </div>
       </div>
     </header>
 
-    <div class="fail-bar" id="failBar" role="alert" hidden>
-      <p id="failMsg"></p>
-      <div class="fail-actions">
-        <button class="btn" type="button" id="failRetry">Try again</button>
-        <button class="btn ghost" type="button" id="failDiscard">Discard</button>
+    <div class="content">
+      <div class="fail-bar" id="failBar" role="alert" hidden>
+        <p id="failMsg"></p>
+        <div class="fail-actions">
+          <button class="btn" type="button" id="failRetry">Try again</button>
+          <button class="btn ghost" type="button" id="failDiscard">Discard</button>
+        </div>
       </div>
+
+      <div class="alert-bar" id="signInAlert" role="alert" hidden>
+        <p id="signInAlertMsg"></p>
+        <p class="small-print">Not you? Change your password and use Sign out everywhere in Settings.</p>
+        <div class="btn-row">
+          <button class="btn primary small" type="button" id="signInAlertOk">It was me</button>
+          <button class="btn ghost small" type="button" id="signInAlertReview">Review security</button>
+        </div>
+      </div>
+
+      <div class="install-tip" id="installTip" hidden>
+        <p>Add Paydial to your Home Screen: tap <b>Share</b> <svg aria-label="Share" viewBox="0 0 24 24" width="16" height="16"><path d="M12 3v12M7 8l5-5 5 5M5 12v8h14v-8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg> then <b>Add to Home Screen</b>.</p>
+        <button class="btn ghost" type="button" id="installTipClose">Got it</button>
+      </div>
+
+      <div class="quick" role="group" aria-label="Quick actions">
+        <button class="pill" id="addShiftBtn" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>Log a shift</span></button>
+        <button class="pill" id="taxBtn" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M8 8h.01M16 16h.01"/><circle cx="8" cy="8" r="2"/><circle cx="16" cy="16" r="2"/></svg><span>Tax &amp; pay setup</span></button>
+      </div>
+
+      <main class="layout" id="main" tabindex="-1">
+        <section class="dial-panel ember" id="month" aria-labelledby="monthTitle">
+          <div class="month-head">
+            <button class="glass-btn" id="prevMonth" type="button" aria-label="Previous month">‹</button>
+            <h2 class="month-title" id="monthTitle">Month</h2>
+            <button class="glass-btn" id="nextMonth" type="button" aria-label="Next month">›</button>
+            <button class="glass-pill" id="todayBtn" type="button">Today</button>
+          </div>
+
+          <div class="dial" id="dial">
+            <svg viewBox="0 0 400 400" id="dialSvg" role="group" aria-label="Days of the month">
+              <g id="dialTicks"></g>
+              <circle cx="200" cy="200" r="114" class="d-guide"/>
+              <circle cx="200" cy="200" r="176" class="d-guide"/>
+              <g id="dialDays"></g>
+              <g id="dialNeedle" class="d-needle"><line x1="200" y1="116" x2="200" y2="84"/><line x1="200" y1="22" x2="200" y2="10"/><rect x="195.5" y="3.5" width="9" height="9"/></g>
+              <circle cx="200" cy="200" r="82" class="d-core"/>
+            </svg>
+            <div class="dial-center">
+              <span class="dc-label" id="dcLabel">This month</span>
+              <span class="dc-value" id="dcValue">0</span>
+              <span class="dc-sub" id="dcSub">hours</span>
+            </div>
+          </div>
+          <p class="dial-hint">Tap a day to log a shift. Filled days are days you worked: the fuller, the longer.</p>
+          <div class="bubbles" id="byJob" hidden></div>
+        </section>
+
+        <div class="side">
+          <section class="stats panel" aria-label="Month totals">
+            <div class="stat main"><span class="label">Earned this month, before tax</span><b id="sumPay" class="amount">0</b>
+              <div class="goal-bar" id="goalBar" aria-hidden="true" hidden><i></i></div>
+              <div class="goal-row"><span id="goalText"></span><button class="link" type="button" id="goalBtn">Set a goal for the month</button></div>
+            </div>
+            <div class="stat"><span class="label">Hours</span><b id="sumHours">0</b></div>
+            <div class="stat"><span class="label">Shifts</span><b id="sumShifts">0</b></div>
+            <div class="stat"><span class="label">Days worked</span><b id="sumDays">0</b></div>
+            <div class="stat"><span class="label">Days off</span><b id="sumOff">0</b></div>
+          </section>
+
+          <section class="paydays panel" id="paydays" aria-labelledby="paydaysTitle">
+            <div class="log-head"><h3 id="paydaysTitle">Paydays</h3></div>
+            <ol class="payday-list" id="paydayList"></ol>
+            <p class="empty" id="paydayEmpty" hidden>Nothing to be paid yet. Log a shift or clock in, and what you've earned shows here by payday.</p>
+            <p class="small-print payday-note" id="paydayNote"></p>
+          </section>
+
+          <section class="limits panel" id="limits" aria-labelledby="limitsTitle" hidden>
+            <div class="log-head"><h3 id="limitsTitle">Your limits</h3></div>
+            <ul class="limit-list" id="limitList"></ul>
+          </section>
+
+          <section class="trend panel" id="trend" aria-labelledby="trendTitle" hidden>
+            <div class="log-head"><h3 id="trendTitle">Six months at a glance</h3></div>
+            <div class="bars" id="trendBars" role="group" aria-label="Pay per month"></div>
+            <p class="small-print" id="trendNote"></p>
+          </section>
+
+          <section class="log panel" id="shifts" aria-labelledby="logTitle">
+            <div class="log-head"><h3 id="logTitle">Shifts in <span id="logMonth"></span></h3></div>
+            <ol class="shift-list" id="shiftList"></ol>
+            <p class="empty" id="emptyLog" hidden>No shifts this month yet. Clock in when you start, or tap a day on the dial to add one.</p>
+          </section>
+        </div>
+      </main>
+      <footer class="app-foot"><span>© 2026 Uttam Muthukrishnan · Paydial</span><span>Estimates, not tax advice.</span><a href="legal.html#impressum">Legal notice</a><a href="legal.html#datenschutz">Privacy</a><a href="legal.html#sicherheit">Security</a><span class="lang-switch" role="group" aria-label="Language" translate="no"><button type="button" data-lang="de" lang="de">DE</button><button type="button" data-lang="en" lang="en">EN</button></span></footer>
     </div>
 
-    <div class="install-tip" id="installTip" hidden>
-      <p>Add Paydial to your Home Screen: tap <b>Share</b> <svg aria-label="Share" viewBox="0 0 24 24" width="16" height="16"><path d="M12 3v12M7 8l5-5 5 5M5 12v8h14v-8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg> then <b>Add to Home Screen</b>.</p>
-      <button class="btn ghost" type="button" id="installTipClose">Got it</button>
-    </div>
-
-    <main class="layout">
-      <section class="dial-panel panel" aria-labelledby="monthTitle">
-        <div class="month-head">
-          <button class="btn icon" id="prevMonth" type="button" aria-label="Previous month">‹</button>
-          <h2 class="month-title" id="monthTitle">Month</h2>
-          <button class="btn icon" id="nextMonth" type="button" aria-label="Next month">›</button>
-          <button class="btn ghost small" id="todayBtn" type="button">Today</button>
-        </div>
-
-        <div class="dial" id="dial">
-          <svg viewBox="0 0 400 400" id="dialSvg" role="group" aria-label="Days of the month">
-            <g id="dialTicks"></g>
-            <circle cx="200" cy="200" r="114" class="d-guide"/>
-            <circle cx="200" cy="200" r="176" class="d-guide"/>
-            <g id="dialDays"></g>
-            <g id="dialNeedle" class="d-needle"><line x1="200" y1="116" x2="200" y2="84"/><line x1="200" y1="22" x2="200" y2="10"/><rect x="195.5" y="3.5" width="9" height="9"/></g>
-            <circle cx="200" cy="200" r="82" class="d-core"/>
-          </svg>
-          <div class="dial-center" aria-live="polite">
-            <span class="dc-label" id="dcLabel">This month</span>
-            <span class="dc-value" id="dcValue">0</span>
-            <span class="dc-sub" id="dcSub">hours</span>
-          </div>
-        </div>
-        <p class="dial-hint">Tap a day to log a shift. Filled days are days you worked: the fuller, the longer.</p>
-      </section>
-
-      <div class="side">
-        <section class="clock panel" id="clock" aria-live="polite">
-          <div class="clock-text">
-            <span class="label" id="clockStatus">You're off the clock.</span>
-            <span class="clock-timer" id="clockTimer" hidden>0:00:00</span>
-            <div class="job-pick" id="clockJobs" role="radiogroup" aria-label="Job to clock in to" hidden></div>
-          </div>
-          <button class="btn primary big" id="clockBtn" type="button">Clock in</button>
-        </section>
-
-        <section class="stats panel" aria-label="Month totals">
-          <div class="stat main"><span class="label">Earned this month</span><b id="sumPay">0</b></div>
-          <div class="stat"><span class="label">Hours</span><b id="sumHours">0</b></div>
-          <div class="stat"><span class="label">Shifts</span><b id="sumShifts">0</b></div>
-          <div class="stat"><span class="label">Days worked</span><b id="sumDays">0</b></div>
-          <div class="stat"><span class="label">Days off</span><b id="sumOff">0</b></div>
-          <div class="by-job" id="byJob" hidden></div>
-        </section>
-
-        <section class="paydays panel" aria-label="Upcoming paydays">
-          <div class="log-head">
-            <h3>Paydays</h3>
-            <button class="btn ghost small" id="taxBtn" type="button">Tax &amp; pay setup</button>
-          </div>
-          <ol class="payday-list" id="paydayList"></ol>
-          <p class="empty" id="paydayEmpty" hidden>Nothing to be paid yet. Log a shift or clock in, and what you've earned shows here by payday.</p>
-          <p class="small-print payday-note" id="paydayNote"></p>
-        </section>
-
-        <section class="log panel">
-          <div class="log-head">
-            <h3>Shifts in <span id="logMonth"></span></h3>
-            <button class="btn ghost small" id="addShiftBtn" type="button">Log a shift</button>
-          </div>
-          <ol class="shift-list" id="shiftList"></ol>
-          <p class="empty" id="emptyLog" hidden>No shifts this month yet. Clock in when you start, or tap a day on the dial to add one.</p>
-        </section>
-      </div>
-    </main>
+    <nav class="dock" aria-label="Sections">
+      <a href="#top" data-dock="top" aria-label="Overview" title="Overview" aria-current="true"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="18" height="13" rx="3"/><path d="M3 10h18M7 15h4"/></svg></a>
+      <a href="#month" data-dock="month" aria-label="Month" title="Month"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 1-9 9"/><path d="M12 3v9l5 3"/></svg></a>
+      <a href="#paydays" data-dock="paydays" aria-label="Paydays" title="Paydays"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/><circle cx="12" cy="15.5" r="1.6"/></svg></a>
+      <a href="#shifts" data-dock="shifts" aria-label="Shifts" title="Shifts"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h12M8 12h12M8 18h12"/><circle cx="4" cy="6" r="1"/><circle cx="4" cy="12" r="1"/><circle cx="4" cy="18" r="1"/></svg></a>
+      <button type="button" data-dock-settings aria-label="Settings" title="Settings"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 13.5a7.6 7.6 0 0 0 0-3l2-1.6-2-3.4-2.4.9a7.6 7.6 0 0 0-2.6-1.5L14 2.5h-4l-.4 2.4A7.6 7.6 0 0 0 7 6.4l-2.4-.9-2 3.4 2 1.6a7.6 7.6 0 0 0 0 3l-2 1.6 2 3.4 2.4-.9a7.6 7.6 0 0 0 2.6 1.5l.4 2.4h4l.4-2.4a7.6 7.6 0 0 0 2.6-1.5l2.4.9 2-3.4Z"/></svg></button>
+    </nav>
   </div>
 
   <!-- Shift dialog -->
   <dialog id="shiftDialog" class="sheet">
     <form id="shiftForm" class="stack" method="dialog">
       <h3 id="shiftDialogTitle">Log a shift</h3>
+      <div class="quick-picks" id="shiftQuickBox" hidden><span class="label" id="quickLabel">Your usual shifts</span><div class="job-pick" id="shiftQuick" role="group" aria-labelledby="quickLabel"></div></div>
       <div class="job-pick" id="shiftJobs" role="radiogroup" aria-label="Job" hidden></div>
       <label>Date <input name="date" type="date" required min="2000-01-01" max="2100-12-31"></label>
       <div class="row2 keep">
@@ -244,18 +306,35 @@
         <label>End <input name="end" type="time" required></label>
       </div>
       <div class="row2 keep">
-        <label>Unpaid break (min) <input name="breakMin" type="number" min="0" max="1440" step="5" value="0" inputmode="numeric"></label>
+        <label>Unpaid break (min) <input name="breakMin" type="number" min="0" max="1440" step="1" value="0" inputmode="numeric"></label>
         <label>Rate <input name="rate" type="number" min="0" max="100000" step="0.01" required inputmode="decimal"></label>
       </div>
       <label>Note <span class="opt">optional</span> <input name="note" maxlength="120" placeholder="e.g. closing shift"></label>
       <p class="preview" id="shiftPreview"></p>
-      <p class="warn" id="shiftWarn" hidden></p>
+      <p class="warn" id="shiftWarn" role="status" hidden></p>
+      <div class="law" id="lawHint" role="status" hidden><p id="lawText"></p><button class="btn ghost small" type="button" id="lawFix"></button></div>
       <p class="error" role="alert" id="shiftError"></p>
       <div class="sheet-actions">
         <button class="btn danger" type="button" id="deleteShiftBtn" hidden>Delete</button>
+        <button class="btn ghost" type="button" id="repeatShiftBtn" hidden>Repeat</button>
         <span class="spacer"></span>
         <button class="btn ghost" type="button" data-close>Cancel</button>
         <button class="btn primary" type="submit">Save shift</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Monthly goal -->
+  <dialog id="goalDialog" class="sheet" aria-labelledby="goalTitle">
+    <form id="goalForm" class="stack" method="dialog">
+      <h3 id="goalTitle">Your goal for the month</h3>
+      <p class="small-print">How much would you like to earn in a month, before tax? The bar under your monthly pay fills up as you get closer.</p>
+      <label><span>Goal (<span id="goalCur" translate="no">EUR</span>)</span> <input name="amount" type="number" inputmode="decimal" min="0" max="100000" step="0.01" autocomplete="off"></label>
+      <div class="sheet-actions">
+        <button class="btn danger" type="button" id="goalDel" hidden>Remove goal</button>
+        <span class="spacer"></span>
+        <button class="btn ghost" type="button" data-close>Cancel</button>
+        <button class="btn primary" type="submit">Save goal</button>
       </div>
     </form>
   </dialog>
@@ -281,62 +360,98 @@
       <p class="small-print" id="taxRatesInfo">Loading this year's rates&hellip;</p>
 
       <h4>About you</h4>
-      <label class="check"><input type="checkbox" name="german"> Work out German tax and insurance</label>
+      <label class="check"><input type="checkbox" name="german"> Show my take-home pay after German tax and insurance</label>
       <div class="stack" id="taxPersonal">
+        <p class="small-print">A few questions about your life. Paydial works out your tax class and the rest for you. Nothing here leaves this device.</p>
+
+        <fieldset class="q-group">
+          <legend>Are you married or in a registered civil partnership?</legend>
+          <div class="seg-choice">
+            <label><input type="radio" name="married" value="no"> No</label>
+            <label><input type="radio" name="married" value="yes"> Yes</label>
+          </div>
+        </fieldset>
+        <fieldset class="q-group" data-if="married">
+          <legend>Does your spouse or partner also earn money?</legend>
+          <div class="seg-choice">
+            <label><input type="radio" name="partnerWorks" value="no"> No</label>
+            <label><input type="radio" name="partnerWorks" value="yes"> Yes</label>
+          </div>
+        </fieldset>
+        <fieldset class="q-group" data-if="partner">
+          <legend>Who earns more?</legend>
+          <div class="seg-choice">
+            <label><input type="radio" name="share" value="0.7"> Me, clearly</label>
+            <label><input type="radio" name="share" value="0.5"> About the same</label>
+            <label><input type="radio" name="share" value="0.3"> My partner, clearly</label>
+          </div>
+        </fieldset>
+        <fieldset class="q-group" data-if="single">
+          <legend>Does a child live with you whom you raise on your own?</legend>
+          <div class="seg-choice">
+            <label><input type="radio" name="singleParent" value="no"> No</label>
+            <label><input type="radio" name="singleParent" value="yes"> Yes</label>
+          </div>
+        </fieldset>
+
+        <div class="suggest" id="classSuggest" aria-live="polite">
+          <b id="classSuggestTitle"></b>
+          <p id="classSuggestWhy"></p>
+        </div>
+        <details class="manual" id="classManualBox">
+          <summary>My payslip shows a different tax class</summary>
+          <div class="stack">
+            <label>Tax class on my payslip
+              <select name="taxClass">
+                <option value="">Use the suggestion</option>
+                <option value="1">I</option>
+                <option value="2">II</option>
+                <option value="3">III</option>
+                <option value="4">IV</option>
+                <option value="5">V</option>
+              </select>
+            </label>
+            <p class="small-print">Your payslip (Lohnabrechnung) shows it as "StKl" or "Steuerklasse". The class your employer uses is the one that counts.</p>
+          </div>
+        </details>
+
         <div class="row2 keep">
-          <label>Tax class
-            <select name="taxClass">
-              <option value="1">I: single</option>
-              <option value="2">II: single parent</option>
-              <option value="3">III: married, earns more</option>
-              <option value="4">IV: married, similar pay</option>
-              <option value="5">V: married, earns less</option>
-            </select>
-          </label>
-          <label>State
+          <label>Your age <input name="age" type="number" inputmode="numeric" min="14" max="99" step="1" autocomplete="off"></label>
+          <label>Where you live
             <select name="state" id="taxState"></select>
           </label>
         </div>
-
-        <details class="tax-finder" id="taxFinder">
-          <summary>Not sure about your tax class?</summary>
-          <div class="stack">
-            <label class="check"><input type="checkbox" name="fMarried"> I'm married or in a civil partnership</label>
-            <label class="check" data-if="married"><input type="checkbox" name="fPartnerWorks"> My partner earns money too</label>
-            <label data-if="partner">My share of our combined pay
-              <select name="fShare">
-                <option value="0.7">More than about 60%</option>
-                <option value="0.5" selected>About half</option>
-                <option value="0.3">Less than about 40%</option>
-              </select>
-            </label>
-            <label class="check" data-if="single"><input type="checkbox" name="fSingleParent"> A child lives with me and I raise them alone</label>
-            <p class="preview" id="taxFinderResult" aria-live="polite"></p>
-            <button class="btn ghost small" type="button" id="taxFinderUse">Use this class</button>
-          </div>
-        </details>
         <div class="row2 keep">
-          <label>Age <input name="age" type="number" inputmode="numeric" min="14" max="99" step="1"></label>
-          <label>Children (any age) <input name="children" type="number" inputmode="numeric" min="0" max="20" step="1"></label>
-        </div>
-        <div class="row2 keep">
+          <label>Children <input name="children" type="number" inputmode="numeric" min="0" max="20" step="1"></label>
           <label>Of them under 25 <input name="under25" type="number" inputmode="numeric" min="0" max="20" step="1" placeholder="All"></label>
-          <label>Health fund extra rate (%) <input name="extraRate" type="number" inputmode="decimal" min="0" max="9.99" step="0.01"></label>
         </div>
-        <label class="check"><input type="checkbox" name="church"> I pay church tax</label>
+
+        <fieldset class="q-group">
+          <legend>Are you a member of a church that collects church tax?</legend>
+          <p class="small-print">For example the Catholic or Protestant church, or a Jewish community. If you've left the church officially, choose No.</p>
+          <div class="seg-choice">
+            <label><input type="radio" name="church" value="no"> No</label>
+            <label><input type="radio" name="church" value="yes"> Yes</label>
+          </div>
+        </fieldset>
+
+        <label>Your health insurer's extra rate (%) <span class="opt">Zusatzbeitrag</span>
+          <input name="extraRate" type="number" inputmode="decimal" min="0" max="9.99" step="0.01">
+        </label>
+        <p class="small-print">Every public health insurer (Krankenkasse) sets its own extra rate. It's in their letter or on their website. Leave the average if you're not sure; it changes take-home pay by only a few euros.</p>
       </div>
 
       <h4>Your jobs</h4>
-      <p class="small-print">Each job pays on its own schedule. Your main job uses your tax class; other jobs are taxed in class VI, except a minijob.</p>
+      <p class="small-print">Each job has its own pay period and payday. Look at your contract or payslip ("Abrechnungszeitraum"); if unsure, most employers pay for the calendar month at the end of the month.</p>
       <div class="tax-jobs" id="taxJobs"></div>
 
-      <h4>Try an amount</h4>
+      <h4>Quick calculator</h4>
+      <p class="small-print">Try any monthly pay, for example to compare a job offer.</p>
       <label>Kind of job
         <select name="category">
-          <option value="employee">Full-time employee</option>
-          <option value="parttime">Part-time employee</option>
+          <option value="parttime">Employee (full- or part-time)</option>
           <option value="minijob">Minijob</option>
-          <option value="student">Working student (Werkstudent)</option>
+          <option value="student">Working student (enrolled, Werkstudent)</option>
           <option value="apprentice">Apprentice (Azubi)</option>
         </select>
       </label>
@@ -394,11 +509,14 @@
       <p class="small-print">Your shifts are saved to your account and show up on every device you sign in on.</p>
       <div class="btn-row">
         <button class="btn ghost" type="button" id="exportCsvBtn">Export this month (CSV)</button>
+        <button class="btn ghost" type="button" id="printSheetBtn">Timesheet to print or save as PDF</button>
+        <button class="btn ghost" type="button" id="exportIcsBtn">Paydays for my calendar (.ics)</button>
       </div>
 
       <hr>
       <h4>Account</h4>
       <p class="small-print" id="accountEmail"></p>
+      <p class="small-print" id="lastSignIn" hidden></p>
       <p class="small-print">Changing your password, two-step sign-in or deleting the account needs your current password first.</p>
       <label>Current password <input name="curPass" type="password" autocomplete="current-password"></label>
       <label id="curCodeRow" hidden>Authenticator code <input name="curCode" class="code-input small" autocomplete="one-time-code" inputmode="numeric" maxlength="6" autocapitalize="off"></label>
@@ -414,6 +532,10 @@
         <div><b>Two-step sign-in</b><p class="small-print" id="mfaStatus">Checking…</p></div>
         <button class="btn ghost small" type="button" id="mfaBtn" disabled>Turn on</button>
       </div>
+      <div class="sec-row" id="remindRow" hidden>
+        <div><b>Reminders</b><p class="small-print" id="remindStatus"></p></div>
+        <button class="btn ghost small" type="button" id="remindBtn">Turn on</button>
+      </div>
       <div class="sec-row" id="lockRow" hidden>
         <div><b>App lock</b><p class="small-print" id="lockStatus"></p></div>
         <button class="btn ghost small" type="button" id="lockBtn">Turn on</button>
@@ -428,14 +550,16 @@
       <details class="sec-info">
         <summary>How your data is protected</summary>
         <ul>
-          <li><b>Only you can see your shifts.</b> The database checks every request against your login, so no other account, including your friends', can read or change them.</li>
+          <li><b>Only you can see your shifts.</b> The database checks every request against your login, so no other account can read or change them.</li>
           <li><b>Encrypted in transit.</b> Everything travels over HTTPS. Your password is never stored, only a one-way hash of it.</li>
-          <li><b>Invite only.</b> New accounts need an invited email and a code sent to it.</li>
+          <li><b>Confirmed emails only.</b> New accounts need a code sent to the email address.</li>
           <li><b>Guessing is blocked.</b> Wrong passwords and codes are limited on this device and on the server.</li>
           <li><b>Leaked passwords are refused.</b> New passwords are checked against known data leaks. Only the first 5 characters of a scrambled fingerprint of the password are sent, never the password itself.</li>
           <li><b>Two-step sign-in</b> (optional) means a stolen password alone isn't enough to get in.</li>
+          <li><b>New sign-in notice.</b> If your account signs in on another device, Paydial tells you the next time you open it.</li>
+          <li><b>Hide amounts</b> (the eye at the top) blurs every amount, for checking your pay with people around.</li>
           <li><b>App lock</b> (optional) asks for Face ID, Touch ID or your passcode when you come back to the app.</li>
-          <li><b>Locked-down page.</b> The page only runs its own code and one fixed version of the Supabase library, and won't open inside another website.</li>
+          <li><b>Locked-down page.</b> The page only runs its own code and fonts, loads nothing from other companies, and won't open inside another website.</li>
           <li><b>Your data stays yours.</b> No ads, trackers or analytics. Export it any time, and delete your account and every shift whenever you want.</li>
         </ul>
       </details>
@@ -480,12 +604,16 @@
     </div>
   </div>
 
-  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <div class="toast" id="toast" popover="manual"><span id="toastMsg"></span><button type="button" id="toastBtn" hidden></button></div>
+  <p class="sr-only" id="toastSay" role="status"></p>
+  <!-- The timesheet, filled in and shown only when printing -->
+  <div id="print"></div>
 
-  <!-- integrity: the browser refuses this file if the CDN copy is ever changed -->
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js" integrity="sha256-hZaWX+kY5lZgChtWjToWj1wNPSKmAIhrtvRKZVXbAec=" crossorigin="anonymous"></script>
+  <!-- Supabase client v2.45.4, kept in this site (vendor/) so no request goes to a CDN; integrity pins the exact file. -->
+  <script src="vendor/supabase.js" integrity="sha256-hZaWX+kY5lZgChtWjToWj1wNPSKmAIhrtvRKZVXbAec="></script>
   <script src="config.js"></script>
   <script src="api/v1/de-payroll.js"></script>
+  <script src="i18n.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

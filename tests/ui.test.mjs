@@ -1,0 +1,209 @@
+// Paydial — © 2026 Uttam Muthukrishnan. All rights reserved.
+// Uses the app the way a person would, in a real browser with a fake server, and fails on any script error.
+// Run with: node tests/ui.test.mjs   (needs Chrome or Edge; Node 22 or newer; no packages)
+// Faster: run parts side by side, for example "node tests/ui.test.mjs 1/3", "2/3" and "3/3".
+import assert from "node:assert/strict";
+import { person, start, wait } from "./browser.mjs";
+
+const b = await start();
+let passed = 0, failed = 0, count = 0;
+const [part, parts] = (process.argv[2] || "1/1").split("/").map(Number);
+const first = (e) => String(e).split("\n").slice(0, 2).join(" ");
+const open = (p) => p.until(() => { const a = document.querySelector("#app"); return a && !a.hidden && document.querySelector("#splash").hidden; }, 15000); // a browser that has only just started can be slow
+const db = (p) => p.eval(() => JSON.parse(localStorage.getItem("mockdb")));
+async function test(name, opts, fn) {
+  if (count++ % parts !== part - 1) return;
+  let p;
+  try {
+    p = await b.page(opts);
+    await fn(p);
+    const errors = p.errors.filter((e) => !/bad HTTP response|ServiceWorker/i.test(e));
+    assert.equal(errors.length, 0, "script errors");
+    passed++; console.log(`ok    ${name}`);
+  } catch (e) { failed++; process.exitCode = 1; console.error(`FAIL  ${name}\n      ${String(e.message).slice(0, 600)}\n      errors: ${p ? [...new Set(p.errors.map(first))].join(" | ") : ""}`); }
+  if (p) await p.close();
+}
+const set = (p, sel, v) => p.eval((s, v) => { const e = document.querySelector(s); e.value = v; e.dispatchEvent(new Event("input", { bubbles: true })); e.dispatchEvent(new Event("change", { bubbles: true })); }, sel, v);
+
+for (const lang of ["en", "de"]) for (const [size, o] of [["phone", {}], ["small phone", { width: 320, height: 640 }], ["desktop", { width: 1280, height: 900 }]]) {
+  await test(`opens and fits: ${lang}, ${size}`, { lang, seed: person({ active: true }), ...o }, async (p) => {
+    await open(p); await wait(700);
+    const wide = await p.eval(() => ({ over: document.documentElement.scrollWidth - innerWidth, bad: [...document.querySelectorAll("#app *")].filter((e) => { const r = e.getBoundingClientRect(); return r.width && r.right > innerWidth + 2 && !e.closest("svg, .hero, .sr-only"); }).slice(0, 5).map((e) => e.id || e.className) }));
+    assert.ok(wide.over <= 0, `page scrolls sideways by ${wide.over}: ${wide.bad}`);
+    assert.deepEqual(wide.bad, []);
+  });
+}
+
+await test("first start shows the sign-in screen, wrong password is explained", {}, async (p) => {
+  await p.until(() => document.querySelector("#signInForm") && !document.querySelector("#signInForm").hidden && document.querySelector("#splash").hidden, 15000);
+  await set(p, "#signInForm [name=email]", "test@example.com"); await set(p, "#signInForm [name=password]", "wrong-pass-1");
+  await p.click("#signInForm button[type=submit]");
+  await p.until(() => /don't match/.test(document.querySelector("#signInForm .error").textContent));
+});
+
+await test("log, edit, repeat, delete and undo a shift", { seed: person() }, async (p) => {
+  await open(p); const n = (await db(p)).shifts.length;
+  await p.click("#addShiftBtn");
+  await p.until(() => document.querySelector("#shiftDialog").open);
+  assert.equal(await p.eval(() => document.querySelectorAll("#shiftQuick .chip").length), 2, "usual shifts offered");
+  await wait(600); await p.click("#shiftQuick .chip");
+  await set(p, "#shiftForm [name=start]", "00:00"); await set(p, "#shiftForm [name=end]", "07:07"); await set(p, "#shiftForm [name=breakMin]", "0");
+  assert.match(await p.text("#lawText"), /30 minutes/);
+  await p.click("#lawFix");
+  assert.equal(await p.eval(() => document.querySelector("#shiftForm").breakMin.value), "30");
+  assert.equal(await p.eval(() => document.querySelector("#lawHint").hidden), true);
+  await set(p, "#shiftForm [name=breakMin]", "7"); // any number of minutes must be accepted
+  await p.click("#shiftForm button[type=submit]");
+  await p.until((n) => JSON.parse(localStorage.getItem("mockdb")).shifts.length === n, 6000, n + 1);
+  const s = (await db(p)).shifts.find((x) => x.end_time === "07:07"); assert.equal(s.break_min, 7);
+  await wait(700); await p.click(`#shiftList [data-id="${s.id}"]`);
+  await p.until(() => document.querySelector("#shiftDialog").open); await wait(600);
+  await p.click("#repeatShiftBtn"); await wait(500);
+  assert.equal(await p.eval(() => document.querySelector("#shiftDialog").open && document.querySelector("#shiftForm").end.value), "07:07");
+  await p.click("#shiftForm [data-close]"); await wait(500);
+  assert.equal(await p.eval(() => getComputedStyle(document.querySelector("#shiftDialog")).display), "none", "dialog gone after closing");
+  await p.click(`#shiftList [data-id="${s.id}"]`); await wait(600);
+  await p.click("#deleteShiftBtn");
+  await p.until((n) => JSON.parse(localStorage.getItem("mockdb")).shifts.length === n, 6000, n);
+  await wait(450); await p.click("#toastBtn");
+  await p.until((n) => JSON.parse(localStorage.getItem("mockdb")).shifts.length === n, 6000, n + 1);
+  assert.equal(p.dialogs.length, 0);
+});
+
+await test("clock in, take a break, clock out", { seed: person() }, async (p) => {
+  await open(p); await wait(500);
+  await p.click("#clockBtn");
+  await p.until(() => document.querySelector("#clock").classList.contains("on"));
+  assert.equal(await p.eval(() => document.querySelector("#clockEarned").hidden), false);
+  await wait(1500); await p.click("#breakBtn"); await wait(200);
+  assert.match(await p.text("#clockStatus"), /^On break since/);
+  // Pretend it all started two hours ago, with a 30-minute break.
+  await p.eval(() => { const d = JSON.parse(localStorage.getItem("mockdb")), t = Date.now() - 7200000; d.settings[0].active_start = new Date(t).toISOString().replace("Z", "+00:00"); localStorage.setItem("mockdb", JSON.stringify(d)); const k = Object.keys(localStorage).find((k) => k.includes(".break.")); localStorage.setItem(k, JSON.stringify({ shift: t, since: Date.now() - 1800000, done: 0 })); });
+  await p.reload(); await open(p);
+  await p.until(() => /30 min break/.test(document.querySelector("#breakSum").textContent));
+  await p.click("#clockBtn"); await wait(600);
+  assert.equal(await p.eval(() => document.querySelector("#shiftForm").breakMin.value), "30");
+  await p.click("#shiftForm button[type=submit]");
+  await p.until(() => JSON.parse(localStorage.getItem("mockdb")).settings[0].active_start === null);
+  assert.equal(await p.eval(() => Object.keys(localStorage).some((k) => k.includes(".break."))), false);
+});
+
+await test("a change made while a sync is running is never undone", { seed: person() }, async (p) => {
+  await open(p); await wait(800); const n = (await db(p)).shifts.length;
+  await p.eval(() => { // the server answers the next load slowly, with what it had before
+    window.mockSlow = 700;
+    document.dispatchEvent(new Event("visibilitychange"));
+    window.low = 1e9; const n = () => { const k = Object.keys(localStorage).find((k) => k.includes(".cache.")); return JSON.parse(localStorage.getItem(k)).shifts.length; };
+    setTimeout(() => {
+      document.querySelector("#addShiftBtn").click(); document.querySelector("#shiftForm").requestSubmit();
+      const t = setInterval(() => { window.low = Math.min(window.low, n()); }, 10); setTimeout(() => clearInterval(t), 2200);
+    }, 200);
+  });
+  await wait(2600);
+  assert.equal(await p.eval(() => window.low), n + 1, "the new shift disappeared for a moment");
+  assert.equal((await db(p)).shifts.length, n + 1);
+  assert.equal(await p.eval(() => { const k = Object.keys(localStorage).find((k) => k.includes(".cache.")); return JSON.parse(localStorage.getItem(k)).shifts.length; }), n + 1);
+});
+
+await test("offline changes wait and are sent later", { seed: person() }, async (p) => {
+  await open(p); await wait(500); const n = (await db(p)).shifts.length;
+  await p.eval(() => { mock.offline = true; });
+  await p.click("#addShiftBtn"); await wait(600); await p.click("#shiftForm button[type=submit]"); await wait(500);
+  assert.equal(await p.eval(() => document.querySelector("#syncPill").dataset.state), "offline");
+  await p.eval(() => { mock.offline = false; dispatchEvent(new Event("online")); });
+  await p.until((n) => JSON.parse(localStorage.getItem("mockdb")).shifts.length === n, 6000, n + 1);
+  await p.until(() => document.querySelector("#syncPill").dataset.state === "ok");
+});
+
+await test("goal, chart and month changes", { seed: person() }, async (p) => {
+  await open(p); await wait(600);
+  await p.click("#goalBtn"); await wait(500); await set(p, "#goalForm [name=amount]", "2000"); await p.click("#goalForm button[type=submit]"); await wait(500);
+  assert.match(await p.text("#goalText"), /% of your €2,000\.00 goal/);
+  const title = await p.text("#monthTitle");
+  await p.click("#trendBars .bar:nth-child(3)"); await wait(300);
+  assert.notEqual(await p.text("#monthTitle"), title);
+  await p.click("#todayBtn"); await wait(300); assert.equal(await p.text("#monthTitle"), title);
+  await p.eval(() => document.activeElement.blur());
+  await p.key("ArrowLeft", { modifiers: 1 }); assert.equal(await p.text("#monthTitle"), title, "Alt+Left belongs to the browser");
+  await p.key("ArrowLeft"); await wait(200); assert.notEqual(await p.text("#monthTitle"), title);
+});
+
+await test("tax setup: class, bar and limits", { seed: person(), lang: "de" }, async (p) => {
+  await open(p); await wait(500); await p.click("#taxBtn"); await wait(900);
+  await p.eval(() => { const s = document.querySelectorAll('#taxJobs [data-k="category"]'); s[0].value = "student"; s[1].value = "minijob"; s[1].dispatchEvent(new Event("input", { bubbles: true })); });
+  await set(p, '#taxForm [name="amount"]', "3500"); await wait(600);
+  const bar = await p.eval(() => { const i = document.querySelector("#taxBar .b-ins"); return { w: i.offsetWidth, bg: getComputedStyle(i).backgroundColor }; });
+  assert.ok(bar.w > 5 && !/, 0\)$|transparent/.test(bar.bg), `insurance part of the bar is visible: ${JSON.stringify(bar)}`);
+  await p.click("#taxForm [data-close]"); await wait(500);
+  assert.equal(await p.eval(() => document.querySelectorAll("#limitList li").length), 2);
+  assert.equal(await p.eval(() => { const k = Object.keys(localStorage).find((k) => k.includes(".tax.")); return JSON.parse(localStorage.getItem(k)).extraRate; }), "", "the average extra rate is not frozen");
+});
+
+await test("exports: CSV, calendar and timesheet", { seed: person(), lang: "de" }, async (p) => {
+  await open(p); await wait(500);
+  await p.eval(() => { window.files = []; const C = URL.createObjectURL; URL.createObjectURL = (f) => { f.text().then((t) => files.push([f.name, t])); return C(f); }; window.print = () => { window.printed = document.querySelector("#print").innerText || document.querySelector("#print").textContent; }; });
+  await p.click("#settingsBtn"); await wait(700);
+  await p.click("#exportCsvBtn"); await wait(200); await p.click("#exportIcsBtn"); await wait(200); await p.click("#printSheetBtn"); await wait(700);
+  const { files, printed } = await p.eval(() => ({ files: window.files, printed: window.printed }));
+  assert.match(files[0][1], /"Datum";"Job"/);
+  assert.match(files[1][1], /^BEGIN:VCALENDAR\r\nVERSION:2\.0/); assert.match(files[1][1], /SUMMARY:Zahltag: Warehouse/);
+  assert.ok(files[1][1].split("\r\n").every((l) => new TextEncoder().encode(l).length <= 75));
+  assert.equal((files[1][1].match(/BEGIN:VEVENT/g) || []).length, (files[1][1].match(/UID:/g) || []).length);
+  assert.match(printed, /Stundenzettel/); assert.match(printed, /Stunden gesamt/);
+});
+
+await test("nothing is left in English in the German app", { seed: person({ active: true }), lang: "de" }, async (p) => {
+  await open(p); await wait(700);
+  await p.eval(() => { document.querySelector("#taxBtn").click(); }); await wait(700);
+  await p.eval(() => { const s = document.querySelectorAll('#taxJobs [data-k="category"]'); s[0].value = "student"; s[1].value = "minijob"; s[1].dispatchEvent(new Event("input", { bubbles: true })); document.querySelector("#taxDialog").close(); }); await wait(400);
+  const left = await p.eval(() => {
+    const words = /\b(the|your|you|and|of|with|from|this|month|week|hours|shift|break|goal|clock|since|earned|save|for|today|tomorrow|gross|pay)\b/i, out = [];
+    const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    for (let n = w.nextNode(); n; n = w.nextNode()) { const e = n.parentElement; if (e.closest('[translate="no"], script, style, noscript, #notConfigured') || !words.test(n.data)) continue; out.push(n.data.trim().slice(0, 400)); }
+    document.querySelectorAll("[aria-label], [title], [placeholder]").forEach((e) => ["aria-label", "title", "placeholder"].forEach((a) => { const v = e.getAttribute(a); if (v && words.test(v) && !e.closest('[translate="no"]')) out.push(`${a}: ${v}`); }));
+    return out;
+  });
+  assert.deepEqual(left, []);
+});
+
+await test("signing out mid-sync leaves nothing behind", { seed: person() }, async (p) => {
+  await open(p); await wait(500);
+  await p.eval(() => { document.dispatchEvent(new Event("visibilitychange")); document.querySelector("#topSignOutBtn").click(); });
+  await p.until(() => !document.querySelector("#signInForm").hidden); await wait(800);
+  assert.deepEqual(await p.eval(() => Object.keys(localStorage).filter((k) => /\.(cache|outbox|tax|goal|break)\./.test(k))), []);
+});
+
+await test("reduced motion: everything works with no movement", { seed: person({ active: true }), calm: true, dark: true }, async (p) => {
+  await open(p); await wait(300); await p.click("#nextMonth"); await p.click("#prevMonth");
+  await p.click("#addShiftBtn"); await wait(150); await p.click("#shiftForm [data-close]"); await wait(100);
+  assert.equal(await p.eval(() => getComputedStyle(document.querySelector("#shiftDialog")).display), "none");
+  assert.equal(await p.eval(() => document.querySelector(".burst, .ripple")), null);
+});
+
+await test("phone app: reminders, back button and sharing a file", { seed: person({ active: true }), query: "?app=1" }, async (p) => {
+  await open(p); await wait(500);
+  assert.ok(await p.eval(() => mockNotes.length) >= 1);
+  await p.click("#settingsBtn"); await wait(600);
+  assert.equal(await p.eval(() => document.querySelector("#printSheetBtn").hidden), true);
+  await p.click("#exportCsvBtn"); await wait(200);
+  assert.equal(await p.eval(() => mockLog.filter((x) => /^share /.test(x)).length), 1);
+  await p.eval(() => mockAppEvent("backButton")); await wait(100);
+  assert.equal(await p.eval(() => document.querySelector("#settingsDialog").open), false);
+});
+
+await test("the real page opens with no connection at all", { path: "/" }, async (p) => {
+  await p.until(() => document.querySelector("#signInForm")?.hidden === false, 15000);
+  await p.eval(() => navigator.serviceWorker.ready.then(() => true));
+  await p.until(() => !!navigator.serviceWorker.controller);
+  b.down(true);
+  try {
+    await p.reload();
+    await p.until(() => document.querySelector("#signInForm") && !document.querySelector("#signInForm").hidden && document.querySelector("#splash").hidden);
+    assert.equal(await p.eval(() => getComputedStyle(document.querySelector(".splash")).position), "fixed", "styles loaded");
+    assert.ok(await p.eval(async () => (await fetch("api/v1/de/2026.json")).ok), "tax rates available");
+  } finally { b.down(false); }
+});
+
+await b.stop();
+console.log(`${passed} passed, ${failed} failed.`);
+process.exit(failed ? 1 : 0);
