@@ -9,6 +9,9 @@ Paydial is © 2026 Uttam Muthukrishnan. All rights reserved (see [LICENSE](LICEN
 | [supabase-js](https://github.com/supabase/supabase-js) 2.45.4 | Talking to Supabase Auth, the database and Realtime. Kept in this site (vendor/supabase.js) with a Subresource Integrity hash, so no request goes to a CDN. | Supabase, Inc. | MIT |
 | [Atkinson Hyperlegible Next](https://github.com/googlefonts/atkinson-hyperlegible-next) | All interface text. Designed by the Braille Institute for readability. Kept in vendor/fonts, not loaded from Google. | The Atkinson Hyperlegible Project Authors | SIL Open Font License 1.1 |
 | [Atkinson Hyperlegible Mono](https://github.com/googlefonts/atkinson-hyperlegible-next-mono) | Timers and codes | The Atkinson Hyperlegible Project Authors | SIL Open Font License 1.1 |
+| [Capacitor](https://capacitorjs.com) 9 with the App, Local Notifications, Splash Screen, Status Bar and Privacy Screen plugins | The Android and iPhone apps: native shell, reminders, the cover in the app switcher | Ionic | MIT |
+| [capacitor-native-biometric](https://github.com/Cap-go/capacitor-native-biometric) | App lock with Face ID, Touch ID or fingerprint in the store apps (used unmodified) | Capgo | Mozilla Public License 2.0 |
+| [@capacitor/assets](https://github.com/ionic-team/capacitor-assets) | Making the store icons and splash screens (development only, not shipped) | Ionic | MIT |
 
 ## Services
 

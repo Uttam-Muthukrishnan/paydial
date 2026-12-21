@@ -178,7 +178,8 @@
   /* ---------------- jobs ---------------- */
   // Twelve colours that stay apart from each other on the black background.
   // Mid-tones that stand out (3:1 or more) on both the light and the dark background.
-  const JOB_COLORS = ["#0E8A96", "#3B5BDB", "#D9480F", "#C2255C", "#7048E8", "#2B8A3E", "#B07D00", "#1C7ED6", "#E03131", "#9C36B5", "#0CA678", "#5C677D"];
+  // Bright enough to read on the ember dial, deep enough to see on white.
+  const JOB_COLORS = ["#F08C00", "#339AF0", "#12B886", "#E64980", "#845EF7", "#74B816", "#FAB005", "#15AABF", "#BE4BDB", "#FF922B", "#4C6EF5", "#868E96"];
   const jobColor = (j) => JOB_COLORS[((j && j.color) || 0) % JOB_COLORS.length];
   const jobById = (id) => (id && jobs.find((j) => j.id === id)) || null;
   const activeJobs = () => jobs.filter((j) => !j.archived).sort((a, b) => a.sort - b.sort || a.name.localeCompare(b.name));
@@ -538,8 +539,10 @@
     if (wait > 0) { $(".error", f).textContent = `Too many wrong passwords. Wait ${wait} seconds, then try again.`; return; }
     withBusy(f, "Signing in…", async () => {
       const email = f.email.value.trim();
+      ownSignIn = true;
       const { data, error } = await sb.auth.signInWithPassword({ email, password: f.password.value });
       if (error) {
+        ownSignIn = false;
         if (/not confirmed/i.test(error.message || "")) {
           f.password.value = "";
           await sb.auth.resend({ type: "signup", email }).catch(() => {});
@@ -675,7 +678,9 @@
       const { email, mode } = verifying;
       const newPw = vf.password.value;
       if (mode === "recovery") await checkNewPassword(newPw, vf.password2.value, email);
+      ownSignIn = true;
       const { data, error } = await sb.auth.verifyOtp({ email, token, type: mode });
+      if (error) ownSignIn = false;
       if (error) {
         if (/expired|invalid/i.test(error.message || "")) codeFails++;
         throw error;
@@ -861,7 +866,8 @@
     // A saved login can outlive its account (deleted on another device, or by the owner).
     // Ask the server; if the account is gone, go back to sign-in instead of a setup screen that can't save.
     try {
-      const { error } = await sb.auth.getUser();
+      const { data: got, error } = await sb.auth.getUser();
+      if (!error && got) checkSignIns(got.user);
       if (error && (error.status === 401 || error.status === 403 || /not exist|not found/i.test(error.message || ""))) {
         clearLocal();
         try { await sb.auth.signOut({ scope: "local" }); } catch {}
@@ -1022,16 +1028,26 @@
     const from = typeof el._v === "number" ? el._v : 0;
     el._key = key; el._v = value;
     cancelAnimationFrame(el._raf); clearTimeout(el._ct);
-    if (calm() || from === value) { el.textContent = key; return; }
+    const done = () => (el.classList.contains("amount") ? splitAmount(el, key) : (el.textContent = key));
+    if (calm() || from === value) { done(); return; }
     el.classList.remove("bump"); void el.offsetWidth; el.classList.add("bump");
-    el._ct = setTimeout(() => { cancelAnimationFrame(el._raf); el.textContent = key; }, ms + 150); // backup, as in scramble
+    el._ct = setTimeout(() => { cancelAnimationFrame(el._raf); done(); }, ms + 150); // backup, as in scramble
     const t0 = performance.now();
     const step = (now) => {
       const t = Math.min(1, (now - t0) / ms);
-      el.textContent = t < 1 ? fmt(from + (value - from) * easeOut(t)) : key;
-      if (t < 1) el._raf = requestAnimationFrame(step); else clearTimeout(el._ct);
+      if (t < 1) { el.textContent = fmt(from + (value - from) * easeOut(t)); el._raf = requestAnimationFrame(step); }
+      else { clearTimeout(el._ct); done(); }
     };
     el._raf = requestAnimationFrame(step);
+  }
+  // "1.234,56 €" → "1.234" bright, ",56" quieter, " €" as is. Built from text nodes, never HTML.
+  function splitAmount(el, text) {
+    const m = /^(.*?)([.,]\d{2})(\D*)$/.exec(text);
+    el.textContent = m ? m[1] : text;
+    if (!m) return;
+    const frac = document.createElement("span");
+    frac.className = "frac"; frac.textContent = m[2];
+    el.append(frac, document.createTextNode(m[3]));
   }
   // Plain text for a number slot that isn't counting (stops any roll in progress).
   function setText(el, text) {
@@ -1264,7 +1280,8 @@
     if ($("#dayDialog").open) fillDay($("#dayDialog").dataset.date);
   }
 
-  // Hours and pay for each job this month. Shown once you have more than one job.
+  // Pay for each job this month, as glass bubbles on the dial card: the bigger the share, the bigger
+  // the bubble. Each bubble is plain text (name, share, amount), so screen readers read it as written.
   function renderByJob(list) {
     const box = $("#byJob");
     const rows = new Map();
@@ -1275,19 +1292,31 @@
       const r = rows.get(key);
       r.hrs += shiftHours(s); r.pay += shiftPay(s); r.n++;
     });
-    const shown = [...rows.values()].filter((r) => r.n || (r.job && !r.job.archived));
-    box.hidden = shown.length < 2;
-    if (box.hidden) { box.textContent = ""; return; }
+    const shown = [...rows.values()].filter((r) => r.n).sort((a, b) => b.pay - a.pay);
+    const total = shown.reduce((a, r) => a + r.pay, 0);
+    const sig = JSON.stringify([LANG, settings.currency, shown.map((r) => [r.job ? r.job.id : "", r.job && r.job.name, r.job && r.job.color, Math.round(r.pay * 100)])]);
+    if (box._sig === sig) return;
+    box._sig = sig;
     box.textContent = "";
-    shown.forEach((r) => {
-      const row = document.createElement("div");
-      row.className = "by-job-row";
-      row.innerHTML = '<i aria-hidden="true"></i><span class="bj-name"></span><span class="bj-hours"></span><span class="bj-pay"></span>';
-      row.style.setProperty("--c", r.job ? jobColor(r.job) : "var(--faint)");
-      $(".bj-name", row).textContent = r.job ? r.job.name : "No job";
-      $(".bj-hours", row).textContent = `${hoursLabel(r.hrs)} h`;
-      $(".bj-pay", row).textContent = money(r.pay);
-      box.appendChild(row);
+    box.hidden = shown.length < 2 || total <= 0;
+    if (box.hidden) return;
+    box.setAttribute("aria-label", "Pay by job this month");
+    box.setAttribute("role", "list");
+    shown.forEach((r, i) => {
+      const share = r.pay / total;
+      const b = document.createElement("div");
+      b.className = "bubble"; b.setAttribute("role", "listitem");
+      b.style.setProperty("--c", r.job ? jobColor(r.job) : "#868E96");
+      b.style.setProperty("--p", String(Math.round(share * 100)));
+      b.style.setProperty("--i", String(i));
+      b.style.setProperty("--s", `${Math.round(92 + 70 * Math.sqrt(share))}px`);
+      const name = document.createElement("span"); name.className = "b-name"; name.setAttribute("translate", "no");
+      name.textContent = r.job ? r.job.name : "No job";
+      const pct = document.createElement("span"); pct.className = "b-pct";
+      pct.textContent = new Intl.NumberFormat(LOCALE, { style: "percent", maximumFractionDigits: 1 }).format(share);
+      const pay = document.createElement("span"); pay.className = "b-pay"; pay.textContent = money(r.pay);
+      b.append(name, pct, pay);
+      box.appendChild(b);
     });
   }
 
@@ -1810,9 +1839,9 @@
     nextPays = upcoming.map((r) => ({ day: r.per.payday, job: r.job.name, amount: r.result ? r.result.monthly.net : r.gross, net: !!r.result }));
     syncReminders();
     $("#npSetup").hidden = setupDone && p.german;
+    box.hidden = false;
     if (!upcoming.length) {
-      box.hidden = setupDone && p.german;
-      $("#npAmount").textContent = "";
+      setText($("#npAmount"), "");
       $("#npWhen").textContent = "Log your first shift and Paydial shows here what reaches your bank account, and when.";
       return;
     }
@@ -1822,14 +1851,13 @@
     const total = same.reduce((a, r) => a + (r.result ? r.result.monthly.net : r.gross), 0);
     const days = Math.round((isoDate(day) - isoDate(ymd(new Date()))) / 86400000);
     const when = days === 0 ? "today" : days === 1 ? "tomorrow" : `in ${days} days`;
-    $("#npAmount").textContent = money(total);
+    countTo($("#npAmount"), total, money, 1100);
     $("#npWhen").textContent = "";
     const strong = document.createElement("strong");
     strong.textContent = payDate(day);
     $("#npWhen").append(
       document.createTextNode(net ? "To your bank account on " : "Gross pay on "), strong,
       document.createTextNode(` (${when}), from ${same.map((r) => r.job.name).join(" and ")}${same.some((r) => r.per.current) ? ", so far" : ""}.`));
-    box.hidden = false;
   }
 
   /* ----- the setup dialog ----- */
@@ -2082,6 +2110,70 @@
   }, 5000);
   document.addEventListener("visibilitychange", () => { if (!document.hidden) renderPaydays(); });
 
+  /* ---------------- sign-in alerts ---------------- */
+  // The server records when the account last signed in, on any device. This device remembers its own
+  // sign-ins, so a newer one it didn't make means someone signed in somewhere else, and you're told.
+  const signInKey = (id) => `punchcard.mySignIn.${id}`;
+  let ownSignIn = false;     // true while this device is signing in
+  let lastSignInAt = null;
+  function checkSignIns(u) {
+    if (!u || !u.last_sign_in_at || !user || u.id !== user.id) return;
+    lastSignInAt = u.last_sign_in_at;
+    const mine = store.get(signInKey(u.id));
+    if (ownSignIn || !mine) { store.set(signInKey(u.id), u.last_sign_in_at); ownSignIn = false; $("#signInAlert").hidden = true; return; }
+    if (Date.parse(u.last_sign_in_at) > Date.parse(mine) + 1000) {
+      $("#signInAlertMsg").textContent = `Someone signed in to your account on another device or browser on ${new Date(u.last_sign_in_at).toLocaleString(LOCALE, { dateStyle: "medium", timeStyle: "short" })}.`;
+      $("#signInAlert").hidden = false;
+    }
+  }
+  $("#signInAlertOk").addEventListener("click", () => {
+    if (user && lastSignInAt) store.set(signInKey(user.id), lastSignInAt);
+    $("#signInAlert").hidden = true;
+    toast("Thanks. We'll tell you about the next new sign-in.");
+  });
+  $("#signInAlertReview").addEventListener("click", () => {
+    $("#settingsBtn").click();
+    setTimeout(() => { const t = $("#signOutAllBtn"); t.scrollIntoView({ block: "center" }); t.focus(); }, 80);
+  });
+
+  /* ---------------- hide amounts ("Beträge ausblenden") ---------------- */
+  // For checking your shifts with people around: every amount is blurred until you tap the eye again.
+  // Remembered on this device only.
+  const hideKey = "punchcard.hideAmounts";
+  function applyHide(on) {
+    document.body.classList.toggle("hide-amounts", on);
+    const b = $("#hideAmountsBtn");
+    b.setAttribute("aria-pressed", String(on));
+    const label = on ? "Show amounts" : "Hide amounts";
+    b.setAttribute("aria-label", label); b.title = label;
+  }
+  applyHide(store.get(hideKey) === true);
+  $("#hideAmountsBtn").addEventListener("click", () => {
+    const on = !document.body.classList.contains("hide-amounts");
+    store.set(hideKey, on); applyHide(on);
+    toast(on ? "Amounts hidden on this device." : "Amounts shown.");
+  });
+
+  /* ---------------- dock (phone navigation) ---------------- */
+  const dockLinks = [...document.querySelectorAll(".dock [data-dock]")];
+  dockLinks.forEach((a) => a.addEventListener("click", (e) => {
+    e.preventDefault(); // no #hash in the address: the sign-in links use it
+    const target = document.getElementById(a.dataset.dock);
+    target.scrollIntoView({ behavior: calm() ? "auto" : "smooth", block: "start" });
+    dockLinks.forEach((x) => x.setAttribute("aria-current", String(x === a)));
+  }));
+  document.querySelector("[data-dock-settings]").addEventListener("click", () => $("#settingsBtn").click());
+  if ("IntersectionObserver" in window) {
+    const seen = new Map();
+    const io = new IntersectionObserver((entries) => {
+      entries.forEach((en) => seen.set(en.target.id, en.intersectionRatio));
+      let best = null, ratio = 0;
+      seen.forEach((r, id) => { if (r > ratio) { ratio = r; best = id; } });
+      if (best) dockLinks.forEach((x) => x.setAttribute("aria-current", String(x.dataset.dock === best)));
+    }, { threshold: [0, .25, .5, .75, 1] });
+    dockLinks.forEach((a) => io.observe(document.getElementById(a.dataset.dock)));
+  }
+
   /* ---------------- reminders (Android and iPhone app) ---------------- */
   // A website can't wake your phone at a set time, so reminders are a feature of the installed app.
   // They're scheduled on the phone itself: nothing is sent to a server, and they work offline.
@@ -2210,6 +2302,8 @@
     $("#jobsMsg").textContent = "";
     sf.newPass.value = ""; sf.curPass.value = ""; sf.curCode.value = "";
     $("#accountEmail").textContent = `Signed in as ${user.email}`;
+    $("#lastSignIn").hidden = !lastSignInAt;
+    if (lastSignInAt) $("#lastSignIn").textContent = `Last sign-in to your account: ${new Date(lastSignInAt).toLocaleString(LOCALE, { dateStyle: "medium", timeStyle: "short" })}`;
     $("#settingsMsg").textContent = "";
     resetMeters();
     renderSecurity();
@@ -2261,8 +2355,11 @@
     if (mfaOn && !/^\d{6}$/.test(code)) fail("Enter the 6-digit code from your authenticator app as well.");
     const wait = Math.ceil((guard.until - Date.now()) / 1000);
     if (wait > 0) fail(`Too many wrong passwords. Wait ${wait} seconds, then try again.`);
+    ownSignIn = true;
     const { error } = await sb.auth.signInWithPassword({ email: user.email, password: cur });
+    if (!error) sb.auth.getUser().then((r) => checkSignIns(r.data && r.data.user)).catch(() => {});
     if (error) {
+      ownSignIn = false;
       if (/invalid login/i.test(error.message || "")) {
         guard.n++;
         if (guard.n >= 5) guard.until = Date.now() + Math.min(300, 30 * 2 ** (guard.n - 5)) * 1000;
@@ -2372,7 +2469,11 @@
   const b64 = (buf) => btoa(String.fromCharCode(...new Uint8Array(buf)));
   const unb64 = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
   let lockOk = null;
+  const bio = plugin("NativeBiometric");
   async function lockSupported() {
+    if (lockOk === null && bio) {
+      try { lockOk = !!(await bio.isAvailable({ useFallback: true })).isAvailable; } catch { lockOk = false; }
+    }
     if (lockOk === null) {
       try { lockOk = !!(window.PublicKeyCredential && window.isSecureContext && await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable()); }
       catch { lockOk = false; }
@@ -2381,6 +2482,11 @@
   }
   const lockOn = () => !!(user && store.get(lockKey()));
   async function proveItsYou() {
+    if (bio) {
+      const T = (x) => (window.PaydialI18n ? window.PaydialI18n.t(x) : x);
+      await bio.verifyIdentity({ reason: T("Unlock Paydial"), title: T("Unlock Paydial"), negativeButtonText: T("Cancel"), useFallback: true });
+      return;
+    }
     const l = store.get(lockKey());
     await navigator.credentials.get({ publicKey: {
       challenge: rand(32), timeout: 60000, userVerification: "required",
@@ -2411,6 +2517,13 @@
       store.del(lockKey());
       renderSecurity();
       toast("App lock is off on this device.");
+      return;
+    }
+    if (bio) {
+      try { await proveItsYou(); } catch { fail("App lock wasn't turned on. Try again and confirm with Face ID, Touch ID or your passcode."); }
+      store.set(lockKey(), { native: true });
+      renderSecurity();
+      toast("App lock is on. You'll unlock Paydial when you come back to it.");
       return;
     }
     let cred;
@@ -2510,6 +2623,9 @@
     });
     // Coming back to the app: same as returning to the browser tab.
     if (app) app.addListener("resume", () => { if (user && appOpen) { flush(); refresh(); renderClock(); renderPaydays(); } });
+    // The app switcher shows a cover instead of your pay, on every screen, whether or not app lock is on.
+    const ps = plugin("PrivacyScreen");
+    if (ps) ps.enable({ android: { privacyModeOnActivityHidden: "splash", preventScreenshots: false, dimBackground: false }, ios: { blurEffect: "dark" } }).catch(() => {});
     const bar = plugin("StatusBar");
     if (bar) {
       const dark = window.matchMedia("(prefers-color-scheme: dark)");

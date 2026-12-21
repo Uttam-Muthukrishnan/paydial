@@ -30,7 +30,7 @@
 
   <!-- Sign-in / onboarding -->
   <main id="lock" class="lock" hidden>
-    <div class="lock-panel panel">
+    <div class="lock-brand">
       <svg class="lock-dial" viewBox="0 0 200 200" aria-hidden="true">
         <rect width="200" height="200" rx="46" class="ld-tile"/>
         <circle cx="100" cy="100" r="58" class="ld-ring"/>
@@ -39,6 +39,8 @@
       </svg>
       <h1 class="wordmark">Paydial</h1>
       <p class="tag">Shifts · pay · paydays</p>
+    </div>
+    <div class="lock-panel panel">
 
       <div id="notConfigured" class="stack" hidden>
         <p class="lead">Almost there. Add your Supabase project URL and key to <b>config.js</b>, then reload. The README walks you through it.</p>
@@ -140,101 +142,129 @@
 
   <!-- The app -->
   <div id="app" class="app" hidden>
-    <header class="topbar">
-      <span class="brand"><svg viewBox="0 0 24 24" aria-hidden="true"><circle class="track" cx="12" cy="12" r="8.5"/><path d="M12 3.5a8.5 8.5 0 1 1-8.5 8.5"/><circle class="dot" cx="12" cy="12" r="1.8"/></svg>Paydial</span>
-      <div class="topbar-actions">
-        <span class="sync" id="syncPill" data-state="ok" title="Sync status"><i></i><span>Synced</span></span>
-        <button class="btn ghost" id="settingsBtn" type="button">Settings</button>
-        <button class="btn ghost" id="topSignOutBtn" type="button">Sign out</button>
+    <header class="hero" id="top">
+      <div class="hero-inner">
+        <div class="topbar">
+          <span class="brand"><svg viewBox="0 0 24 24" aria-hidden="true"><circle class="track" cx="12" cy="12" r="8.5"/><path d="M12 3.5a8.5 8.5 0 1 1-8.5 8.5"/><circle class="dot" cx="12" cy="12" r="1.8"/></svg>Paydial</span>
+          <div class="topbar-actions">
+            <span class="sync" id="syncPill" data-state="ok" title="Sync status"><i></i><span>Synced</span></span>
+            <button class="glass-btn" id="hideAmountsBtn" type="button" aria-pressed="false" aria-label="Hide amounts" title="Hide amounts"><svg class="i-show" viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="3"/></svg><svg class="i-hide" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3l18 18M10.6 5.6A9.7 9.7 0 0 1 12 5.5C18 5.5 21.5 12 21.5 12a17 17 0 0 1-3 3.8M6.6 6.7C4 8.4 2.5 12 2.5 12S6 18.5 12 18.5c1.7 0 3.2-.5 4.5-1.2M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg></button>
+            <button class="glass-btn" id="settingsBtn" type="button" aria-label="Settings" title="Settings"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 13.5a7.6 7.6 0 0 0 0-3l2-1.6-2-3.4-2.4.9a7.6 7.6 0 0 0-2.6-1.5L14 2.5h-4l-.4 2.4A7.6 7.6 0 0 0 7 6.4l-2.4-.9-2 3.4 2 1.6a7.6 7.6 0 0 0 0 3l-2 1.6 2 3.4 2.4-.9a7.6 7.6 0 0 0 2.6 1.5l.4 2.4h4l.4-2.4a7.6 7.6 0 0 0 2.6-1.5l2.4.9 2-3.4Z"/></svg></button>
+            <button class="glass-btn" id="topSignOutBtn" type="button" aria-label="Sign out" title="Sign out"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4M10 16l-4-4 4-4M6 12h10"/></svg></button>
+          </div>
+        </div>
+
+        <div class="hero-grid">
+          <section class="next-pay" id="nextPay" aria-labelledby="npLabel">
+            <span class="np-label" id="npLabel">Next payday</span>
+            <b id="npAmount" class="amount"></b>
+            <p class="np-when" id="npWhen"></p>
+            <button class="btn light" id="npSetup" type="button" hidden>Show my take-home pay</button>
+          </section>
+
+          <div class="card-stack">
+            <section class="clock glass" id="clock" aria-live="polite">
+              <div class="clock-text">
+                <span class="label" id="clockStatus">You're off the clock.</span>
+                <span class="clock-timer" id="clockTimer" hidden>0:00:00</span>
+                <div class="job-pick" id="clockJobs" role="radiogroup" aria-label="Job to clock in to" hidden></div>
+              </div>
+              <button class="btn light big" id="clockBtn" type="button">Clock in</button>
+            </section>
+          </div>
+        </div>
       </div>
     </header>
 
-    <div class="fail-bar" id="failBar" role="alert" hidden>
-      <p id="failMsg"></p>
-      <div class="fail-actions">
-        <button class="btn" type="button" id="failRetry">Try again</button>
-        <button class="btn ghost" type="button" id="failDiscard">Discard</button>
+    <div class="content">
+      <div class="fail-bar" id="failBar" role="alert" hidden>
+        <p id="failMsg"></p>
+        <div class="fail-actions">
+          <button class="btn" type="button" id="failRetry">Try again</button>
+          <button class="btn ghost" type="button" id="failDiscard">Discard</button>
+        </div>
       </div>
+
+      <div class="alert-bar" id="signInAlert" role="alert" hidden>
+        <p id="signInAlertMsg"></p>
+        <p class="small-print">Not you? Change your password and use Sign out everywhere in Settings.</p>
+        <div class="btn-row">
+          <button class="btn primary small" type="button" id="signInAlertOk">It was me</button>
+          <button class="btn ghost small" type="button" id="signInAlertReview">Review security</button>
+        </div>
+      </div>
+
+      <div class="install-tip" id="installTip" hidden>
+        <p>Add Paydial to your Home Screen: tap <b>Share</b> <svg aria-label="Share" viewBox="0 0 24 24" width="16" height="16"><path d="M12 3v12M7 8l5-5 5 5M5 12v8h14v-8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg> then <b>Add to Home Screen</b>.</p>
+        <button class="btn ghost" type="button" id="installTipClose">Got it</button>
+      </div>
+
+      <div class="quick" role="group" aria-label="Quick actions">
+        <button class="pill" id="addShiftBtn" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>Log a shift</span></button>
+        <button class="pill" id="taxBtn" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M8 8h.01M16 16h.01"/><circle cx="8" cy="8" r="2"/><circle cx="16" cy="16" r="2"/></svg><span>Tax &amp; pay setup</span></button>
+      </div>
+
+      <main class="layout" id="main" tabindex="-1">
+        <section class="dial-panel ember" id="month" aria-labelledby="monthTitle">
+          <div class="month-head">
+            <button class="glass-btn" id="prevMonth" type="button" aria-label="Previous month">‹</button>
+            <h2 class="month-title" id="monthTitle">Month</h2>
+            <button class="glass-btn" id="nextMonth" type="button" aria-label="Next month">›</button>
+            <button class="glass-pill" id="todayBtn" type="button">Today</button>
+          </div>
+
+          <div class="dial" id="dial">
+            <svg viewBox="0 0 400 400" id="dialSvg" role="group" aria-label="Days of the month">
+              <g id="dialTicks"></g>
+              <circle cx="200" cy="200" r="114" class="d-guide"/>
+              <circle cx="200" cy="200" r="176" class="d-guide"/>
+              <g id="dialDays"></g>
+              <g id="dialNeedle" class="d-needle"><line x1="200" y1="116" x2="200" y2="84"/><line x1="200" y1="22" x2="200" y2="10"/><rect x="195.5" y="3.5" width="9" height="9"/></g>
+              <circle cx="200" cy="200" r="82" class="d-core"/>
+            </svg>
+            <div class="dial-center" aria-live="polite">
+              <span class="dc-label" id="dcLabel">This month</span>
+              <span class="dc-value" id="dcValue">0</span>
+              <span class="dc-sub" id="dcSub">hours</span>
+            </div>
+          </div>
+          <p class="dial-hint">Tap a day to log a shift. Filled days are days you worked: the fuller, the longer.</p>
+          <div class="bubbles" id="byJob" hidden></div>
+        </section>
+
+        <div class="side">
+          <section class="stats panel" aria-label="Month totals">
+            <div class="stat main"><span class="label">Earned this month, before tax</span><b id="sumPay" class="amount">0</b></div>
+            <div class="stat"><span class="label">Hours</span><b id="sumHours">0</b></div>
+            <div class="stat"><span class="label">Shifts</span><b id="sumShifts">0</b></div>
+            <div class="stat"><span class="label">Days worked</span><b id="sumDays">0</b></div>
+            <div class="stat"><span class="label">Days off</span><b id="sumOff">0</b></div>
+          </section>
+
+          <section class="paydays panel" id="paydays" aria-labelledby="paydaysTitle">
+            <div class="log-head"><h3 id="paydaysTitle">Paydays</h3></div>
+            <ol class="payday-list" id="paydayList"></ol>
+            <p class="empty" id="paydayEmpty" hidden>Nothing to be paid yet. Log a shift or clock in, and what you've earned shows here by payday.</p>
+            <p class="small-print payday-note" id="paydayNote"></p>
+          </section>
+
+          <section class="log panel" id="shifts" aria-labelledby="logTitle">
+            <div class="log-head"><h3 id="logTitle">Shifts in <span id="logMonth"></span></h3></div>
+            <ol class="shift-list" id="shiftList"></ol>
+            <p class="empty" id="emptyLog" hidden>No shifts this month yet. Clock in when you start, or tap a day on the dial to add one.</p>
+          </section>
+        </div>
+      </main>
+      <footer class="app-foot"><span>© 2026 Uttam Muthukrishnan · Paydial</span><span>Estimates, not tax advice.</span><a href="legal.html#impressum">Legal notice</a><a href="legal.html#datenschutz">Privacy</a><a href="legal.html#sicherheit">Security</a><span class="lang-switch" role="group" aria-label="Language" translate="no"><button type="button" data-lang="de" lang="de">DE</button><button type="button" data-lang="en" lang="en">EN</button></span></footer>
     </div>
 
-    <div class="install-tip" id="installTip" hidden>
-      <p>Add Paydial to your Home Screen: tap <b>Share</b> <svg aria-label="Share" viewBox="0 0 24 24" width="16" height="16"><path d="M12 3v12M7 8l5-5 5 5M5 12v8h14v-8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg> then <b>Add to Home Screen</b>.</p>
-      <button class="btn ghost" type="button" id="installTipClose">Got it</button>
-    </div>
-
-    <main class="layout" id="main" tabindex="-1">
-      <section class="dial-panel panel" aria-labelledby="monthTitle">
-        <div class="month-head">
-          <button class="btn icon" id="prevMonth" type="button" aria-label="Previous month">‹</button>
-          <h2 class="month-title" id="monthTitle">Month</h2>
-          <button class="btn icon" id="nextMonth" type="button" aria-label="Next month">›</button>
-          <button class="btn ghost small" id="todayBtn" type="button">Today</button>
-        </div>
-
-        <div class="dial" id="dial">
-          <svg viewBox="0 0 400 400" id="dialSvg" role="group" aria-label="Days of the month">
-            <g id="dialTicks"></g>
-            <circle cx="200" cy="200" r="114" class="d-guide"/>
-            <circle cx="200" cy="200" r="176" class="d-guide"/>
-            <g id="dialDays"></g>
-            <g id="dialNeedle" class="d-needle"><line x1="200" y1="116" x2="200" y2="84"/><line x1="200" y1="22" x2="200" y2="10"/><rect x="195.5" y="3.5" width="9" height="9"/></g>
-            <circle cx="200" cy="200" r="82" class="d-core"/>
-          </svg>
-          <div class="dial-center" aria-live="polite">
-            <span class="dc-label" id="dcLabel">This month</span>
-            <span class="dc-value" id="dcValue">0</span>
-            <span class="dc-sub" id="dcSub">hours</span>
-          </div>
-        </div>
-        <p class="dial-hint">Tap a day to log a shift. Filled days are days you worked: the fuller, the longer.</p>
-      </section>
-
-      <div class="side">
-        <section class="next-pay panel" id="nextPay" aria-labelledby="npLabel" hidden>
-          <span class="label" id="npLabel">Next payday</span>
-          <b id="npAmount"></b>
-          <p class="np-when" id="npWhen"></p>
-          <button class="btn primary" id="npSetup" type="button" hidden>Show my take-home pay</button>
-        </section>
-        <section class="clock panel" id="clock" aria-live="polite">
-          <div class="clock-text">
-            <span class="label" id="clockStatus">You're off the clock.</span>
-            <span class="clock-timer" id="clockTimer" hidden>0:00:00</span>
-            <div class="job-pick" id="clockJobs" role="radiogroup" aria-label="Job to clock in to" hidden></div>
-          </div>
-          <button class="btn primary big" id="clockBtn" type="button">Clock in</button>
-        </section>
-
-        <section class="stats panel" aria-label="Month totals">
-          <div class="stat main"><span class="label">Earned this month, before tax</span><b id="sumPay">0</b></div>
-          <div class="stat"><span class="label">Hours</span><b id="sumHours">0</b></div>
-          <div class="stat"><span class="label">Shifts</span><b id="sumShifts">0</b></div>
-          <div class="stat"><span class="label">Days worked</span><b id="sumDays">0</b></div>
-          <div class="stat"><span class="label">Days off</span><b id="sumOff">0</b></div>
-          <div class="by-job" id="byJob" hidden></div>
-        </section>
-
-        <section class="paydays panel" aria-label="Upcoming paydays">
-          <div class="log-head">
-            <h3>Paydays</h3>
-            <button class="btn ghost small" id="taxBtn" type="button">Tax &amp; pay setup</button>
-          </div>
-          <ol class="payday-list" id="paydayList"></ol>
-          <p class="empty" id="paydayEmpty" hidden>Nothing to be paid yet. Log a shift or clock in, and what you've earned shows here by payday.</p>
-          <p class="small-print payday-note" id="paydayNote"></p>
-        </section>
-
-        <section class="log panel">
-          <div class="log-head">
-            <h3>Shifts in <span id="logMonth"></span></h3>
-            <button class="btn ghost small" id="addShiftBtn" type="button">Log a shift</button>
-          </div>
-          <ol class="shift-list" id="shiftList"></ol>
-          <p class="empty" id="emptyLog" hidden>No shifts this month yet. Clock in when you start, or tap a day on the dial to add one.</p>
-        </section>
-      </div>
-    </main>
-    <footer class="app-foot"><span>© 2026 Uttam Muthukrishnan · Paydial</span><span>Estimates, not tax advice.</span><a href="legal.html#impressum">Legal notice</a><a href="legal.html#datenschutz">Privacy</a><span class="lang-switch" role="group" aria-label="Language" translate="no"><button type="button" data-lang="de" lang="de">DE</button><button type="button" data-lang="en" lang="en">EN</button></span></footer>
+    <nav class="dock" aria-label="Sections">
+      <a href="#top" data-dock="top" aria-label="Overview" title="Overview" aria-current="true"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="18" height="13" rx="3"/><path d="M3 10h18M7 15h4"/></svg></a>
+      <a href="#month" data-dock="month" aria-label="Month" title="Month"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 1-9 9"/><path d="M12 3v9l5 3"/></svg></a>
+      <a href="#paydays" data-dock="paydays" aria-label="Paydays" title="Paydays"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/><circle cx="12" cy="15.5" r="1.6"/></svg></a>
+      <a href="#shifts" data-dock="shifts" aria-label="Shifts" title="Shifts"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h12M8 12h12M8 18h12"/><circle cx="4" cy="6" r="1"/><circle cx="4" cy="12" r="1"/><circle cx="4" cy="18" r="1"/></svg></a>
+      <button type="button" data-dock-settings aria-label="Settings" title="Settings"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 13.5a7.6 7.6 0 0 0 0-3l2-1.6-2-3.4-2.4.9a7.6 7.6 0 0 0-2.6-1.5L14 2.5h-4l-.4 2.4A7.6 7.6 0 0 0 7 6.4l-2.4-.9-2 3.4 2 1.6a7.6 7.6 0 0 0 0 3l-2 1.6 2 3.4 2.4-.9a7.6 7.6 0 0 0 2.6 1.5l.4 2.4h4l.4-2.4a7.6 7.6 0 0 0 2.6-1.5l2.4.9 2-3.4Z"/></svg></button>
+    </nav>
   </div>
 
   <!-- Shift dialog -->
@@ -439,6 +469,7 @@
       <hr>
       <h4>Account</h4>
       <p class="small-print" id="accountEmail"></p>
+      <p class="small-print" id="lastSignIn" hidden></p>
       <p class="small-print">Changing your password, two-step sign-in or deleting the account needs your current password first.</p>
       <label>Current password <input name="curPass" type="password" autocomplete="current-password"></label>
       <label id="curCodeRow" hidden>Authenticator code <input name="curCode" class="code-input small" autocomplete="one-time-code" inputmode="numeric" maxlength="6" autocapitalize="off"></label>
@@ -478,6 +509,8 @@
           <li><b>Guessing is blocked.</b> Wrong passwords and codes are limited on this device and on the server.</li>
           <li><b>Leaked passwords are refused.</b> New passwords are checked against known data leaks. Only the first 5 characters of a scrambled fingerprint of the password are sent, never the password itself.</li>
           <li><b>Two-step sign-in</b> (optional) means a stolen password alone isn't enough to get in.</li>
+          <li><b>New sign-in notice.</b> If your account signs in on another device, Paydial tells you the next time you open it.</li>
+          <li><b>Hide amounts</b> (the eye at the top) blurs every amount, for checking your pay with people around.</li>
           <li><b>App lock</b> (optional) asks for Face ID, Touch ID or your passcode when you come back to the app.</li>
           <li><b>Locked-down page.</b> The page only runs its own code and fonts, loads nothing from other companies, and won't open inside another website.</li>
           <li><b>Your data stays yours.</b> No ads, trackers or analytics. Export it any time, and delete your account and every shift whenever you want.</li>

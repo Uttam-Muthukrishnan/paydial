@@ -50,6 +50,10 @@ jobs:
             echo "::error::load fonts and scripts from this site, not from a third party"; exit 1
           fi
           grep -q 'legal.html#impressum' index.html || { echo "::error::the Impressum link is missing"; exit 1; }
+          grep -q '^Contact: ' .well-known/security.txt || { echo "::error::security.txt needs a Contact"; exit 1; }
+          exp=$(grep '^Expires: ' .well-known/security.txt | cut -d' ' -f2)
+          [ "$(date -u -d "$exp" +%s)" -gt "$(date -u +%s)" ] || { echo "::error::security.txt has expired: renew Expires"; exit 1; }
+          grep -q 'cleartextTrafficPermitted="false"' android/app/src/main/res/xml/network_security_config.xml || { echo "::error::the Android app must refuse plain HTTP"; exit 1; }
 
       - name: Android and iOS apps can be built from the website files
         run: |

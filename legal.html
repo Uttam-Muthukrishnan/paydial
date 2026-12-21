@@ -22,6 +22,7 @@
   <nav class="panel legal-toc" aria-label="Inhalt / Contents">
     <a href="#impressum">Impressum</a>
     <a href="#datenschutz">Datenschutzerklärung</a>
+    <a href="#sicherheit">Sicherheit</a>
     <a href="#hinweise">Hinweise zu Berechnungen</a>
     <a href="#urheberrecht">Urheberrecht und Lizenzen</a>
     <a href="#english" lang="en">English version</a>
@@ -75,6 +76,21 @@
     <p class="small-print">Stand: Dezember 2026</p>
   </section>
 
+  <section class="panel legal-sec" id="sicherheit">
+    <h2>Sicherheit</h2>
+    <p>Paydial schützt Ihre Daten nach dem Stand der Technik (Art. 25 und 32 DSGVO). Das tun wir:</p>
+    <ul>
+      <li><b>Verschlüsselt übertragen:</b> nur HTTPS. Die Android-App lehnt unverschlüsselte Verbindungen und nachträglich installierte Zertifikate ab.</li>
+      <li><b>Nur Ihre Daten:</b> Die Datenbank prüft bei jeder Anfrage, wem die Daten gehören (Row Level Security). Kein anderes Konto kann Ihre Schichten lesen oder ändern.</li>
+      <li><b>Sichere Anmeldung:</b> bestätigte E-Mail-Adresse, Passwörter nur als Hash gespeichert, bekannte geleakte Passwörter werden abgelehnt, Sperre nach mehreren Fehlversuchen. Optional Zwei-Faktor-Anmeldung mit einer Authenticator-App.</li>
+      <li><b>Hinweis auf neue Anmeldungen:</b> Meldet sich jemand auf einem anderen Gerät bei Ihrem Konto an, zeigt Paydial Ihnen das beim nächsten Öffnen. Mit „Überall abmelden“ beenden Sie alle Sitzungen.</li>
+      <li><b>Schutz auf dem Gerät:</b> App-Sperre mit Face ID, Touch ID, Fingerabdruck oder Gerätecode; verdeckte Vorschau im App-Umschalter; „Beträge ausblenden“ für unterwegs. Steuerangaben wie die Religionszugehörigkeit bleiben nur auf Ihrem Gerät.</li>
+      <li><b>Keine fremden Dienste:</b> keine Werbung, kein Tracking, keine Analyse, keine Schriften oder Skripte von Drittanbietern. Eine strenge Content-Security-Policy erlaubt nur eigenen Code.</li>
+      <li><b>Ihre Kontrolle:</b> Export als CSV und Löschung des Kontos mit allen Daten jederzeit in den Einstellungen.</li>
+    </ul>
+    <p><b>Sicherheitslücke gefunden?</b> Bitte melden Sie sie vertraulich über <a href="https://github.com/Uttam-Muthukrishnan/paydial/security/advisories/new" rel="noopener">GitHub (Report a vulnerability)</a>, nicht öffentlich. Siehe auch <a href=".well-known/security.txt">security.txt</a>.</p>
+  </section>
+
   <section class="panel legal-sec" id="hinweise">
     <h2>Hinweise zu Berechnungen</h2>
     <p>Paydial berechnet Nettolohn, Lohnsteuer, Solidaritätszuschlag, Kirchensteuer und Sozialversicherungsbeiträge nach den veröffentlichten Regeln des jeweiligen Jahres (unter anderem § 32a und § 39b EStG, Programmablaufplan des Bundesministeriums der Finanzen, Rechengrößen der Sozialversicherung). Die Ergebnisse sind <b>Schätzungen zur Orientierung</b> und können von Ihrer Lohnabrechnung abweichen, etwa durch Einmalzahlungen, Freibeträge in Ihren Lohnsteuerabzugsmerkmalen, private Krankenversicherung oder das Faktorverfahren.</p>
@@ -88,6 +104,7 @@
     <ul>
       <li>Schriften Atkinson Hyperlegible Next und Mono, © The Atkinson Hyperlegible Project Authors, SIL Open Font License 1.1 (<a href="vendor/fonts/OFL.txt">Lizenztext</a>).</li>
       <li>supabase-js 2.45.4, © Supabase, MIT-Lizenz (<a href="vendor/SUPABASE-LICENSE.txt">Lizenztext</a>).</li>
+      <li>Nur in den Android- und iPhone-Apps: Capacitor und Plugins, © Ionic, MIT-Lizenz; capacitor-native-biometric, © Capgo, Mozilla Public License 2.0 (unverändert genutzt, Quelltext unter <a href="https://github.com/Cap-go/capacitor-native-biometric" rel="noopener">github.com/Cap-go/capacitor-native-biometric</a>).</li>
       <li>Pwned Passwords von Troy Hunt (haveibeenpwned.com), Daten unter CC BY 4.0.</li>
     </ul>
   </section>
@@ -110,6 +127,9 @@
     </ul>
     <p>Recipients: Supabase Inc. (database and sign-in; region [to be filled in]; data processing agreement under Art. 28 GDPR), GitHub Inc. (hosting; EU-US Data Privacy Framework), [email provider] for sign-in codes, and the leaked-password check at api.pwnedpasswords.com, which only ever receives the first 5 characters of a SHA-1 hash.</p>
     <p>Data is kept while your account exists. You can delete your account and all entries yourself in Settings. You have the rights of access, rectification, erasure, restriction, portability (CSV export in Settings) and objection (Art. 15–21 GDPR), and may complain to a supervisory authority, for example the Berlin Commissioner for Data Protection and Freedom of Information.</p>
+    <h3 id="security">Security</h3>
+    <p>Paydial protects your data to the state of the art (Art. 25 and 32 GDPR): HTTPS only (the Android app also refuses plain HTTP and user-installed certificates); row-level security so no other account can read your shifts; confirmed emails, hashed passwords, leaked-password checks and lockouts after repeated failures; optional two-step sign-in; a notice when your account signs in on another device, and "Sign out everywhere"; app lock with Face ID, Touch ID, fingerprint or passcode, a covered preview in the app switcher, and "Hide amounts"; no ads, trackers, analytics or third-party code; CSV export and account deletion at any time. Found a vulnerability? Report it privately through <a href="https://github.com/Uttam-Muthukrishnan/paydial/security/advisories/new" rel="noopener">GitHub</a>, not in public.</p>
+
     <h3>About the calculations</h3>
     <p>Paydial estimates net pay, wage tax, solidarity surcharge, church tax and social insurance using the published rules for each year. Results are estimates for planning and may differ from your payslip. Paydial does not provide tax or legal advice; only your payslip and tax assessment are binding.</p>
     <h3>Copyright</h3>

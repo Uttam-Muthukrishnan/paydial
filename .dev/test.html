@@ -60,6 +60,9 @@ window.fetch = async (url, opts) => {
   return realFetch(url, opts);
 };
 
+// mock.signInElsewhere() pretends the account just signed in on another device.
+mock.signInElsewhere = () => { const d = DB(); Object.values(d.users).forEach((u) => { if (session && u.id === session.user.id) u.lastSignIn = new Date().toISOString(); }); saveDB(d); };
+
 // Fake Face ID: mock.bio = true makes the device "support" it; mock.bioFail = true makes it refuse.
 if (mock.bio) {
   window.PublicKeyCredential = window.PublicKeyCredential || function () {};
@@ -79,7 +82,8 @@ window.supabase = { createClient: () => ({
       if (net()) return { data: { user: null }, error: { message: "Failed to fetch" } };
       if (!session) return { data: { user: null }, error: { message: "Auth session missing!", status: 400 } };
       const exists = Object.values(DB().users).some((u) => u.id === session.user.id);
-      return exists ? { data: { user: session.user }, error: null } : { data: { user: null }, error: { message: "User from sub claim in JWT does not exist", status: 403 } };
+      const rec = Object.values(DB().users).find((u) => u.id === session.user.id);
+      return exists ? { data: { user: { ...session.user, last_sign_in_at: rec.lastSignIn || null } }, error: null } : { data: { user: null }, error: { message: "User from sub claim in JWT does not exist", status: 403 } };
     },
     onAuthStateChange: (f) => { listeners.push(f); return { data: { subscription: { unsubscribe() {} } } }; },
     // Like a real project with "Confirm email" on and the code ({{ .Token }}) in the email.
@@ -89,6 +93,7 @@ window.supabase = { createClient: () => ({
       const u = DB().users[email];
       if (!u || u.password !== password) return { data: {}, error: { message: "Invalid login credentials", status: 400 } };
       if (u.confirmed === false) return { data: {}, error: { message: "Email not confirmed", status: 400 } };
+      { const d = DB(); d.users[email].lastSignIn = new Date().toISOString(); saveDB(d); }
       signIn(u, email);
       return { data: { user: session.user, session }, error: null };
     },
