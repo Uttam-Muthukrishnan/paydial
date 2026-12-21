@@ -1,3 +1,7 @@
 # Local-only editor and tool settings
 .claude/
 
+
+# App builds: www/ is generated from the website files (npm run build)
+node_modules/
+www/

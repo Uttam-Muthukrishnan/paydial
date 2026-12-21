@@ -99,7 +99,9 @@ Operating notes, limits and what to do if something goes down: **[docs/OPERATION
 
 ## Use it as an app on your phone
 
-No App Store or Play Store needed. Each person installs it on their own phone from the link and creates their own account.
+Paydial comes as a website, an Android app and an iPhone app, all built from the same code and sharing one account. The store apps add payday and "still clocked in?" reminders. How the store apps are built and published: **[docs/STORE.md](docs/STORE.md)**.
+
+You can also install the website itself, with no store needed. Each person installs it on their own phone from the link and creates their own account.
 
 | | iPhone / iPad | Android |
 |---|---|---|
@@ -143,6 +145,10 @@ paydial/
 ├── sw.js                  Service worker: offline app shell
 ├── manifest.webmanifest   Install-as-app metadata
 ├── icons/                 App icons
+├── android/, ios/         The Play Store and App Store apps (Capacitor), built from the website files
+├── capacitor.config.json  App ID, splash screen and notification settings for the store apps
+├── resources/             Master artwork for the store icons and splash screens
+├── scripts/               build-www.mjs (copies the site into the apps), draw-resources.ps1 (artwork)
 ├── supabase.sql           Database schema, row-level security, triggers, keep-alive
 ├── .dev/test.html         The whole app against a fake in-browser backend, for testing
 ├── .github/workflows/     Checks on every push; uptime + keep-alive every 6 hours

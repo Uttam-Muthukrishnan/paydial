@@ -243,6 +243,32 @@ window.supabase = { createClient: () => ({
   removeChannel() {},
 }) };
 
+// ?app=1 pretends to be the Android / iPhone app, with fake plugins that log what they're asked to do.
+// Scheduled reminders end up in window.mockNotes; the permission answer comes from ?perm=denied.
+if (/[?&]app=1/.test(location.search)) {
+  window.mockNotes = [];
+  const listeners = {};
+  window.Capacitor = {
+    isNativePlatform: () => true,
+    Plugins: {
+      LocalNotifications: {
+        checkPermissions: async () => ({ display: "prompt" }),
+        requestPermissions: async () => ({ display: /perm=denied/.test(location.search) ? "denied" : "granted" }),
+        getPending: async () => ({ notifications: window.mockNotes.map((n) => ({ id: n.id })) }),
+        cancel: async ({ notifications }) => { const ids = notifications.map((n) => n.id); window.mockNotes = window.mockNotes.filter((n) => !ids.includes(n.id)); },
+        schedule: async ({ notifications }) => { window.mockNotes.push(...notifications); },
+      },
+      App: {
+        addListener: (ev, fn) => { listeners[ev] = fn; },
+        minimizeApp: async () => { mockLog.push("minimize"); },
+        exitApp: async () => {},
+      },
+      StatusBar: { setStyle: async () => {}, setBackgroundColor: async () => {} },
+    },
+  };
+  window.mockAppEvent = (ev) => listeners[ev] && listeners[ev]();
+}
+
 fetch("../index.html").then((r) => r.text()).then((html) => {
   const body = html.slice(html.indexOf("<body>") + 6, html.indexOf("<script"));
   document.body.insertAdjacentHTML("afterbegin", body);

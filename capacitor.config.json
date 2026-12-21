@@ -1,0 +1,26 @@
+{
+  "appId": "io.github.uttammuthukrishnan.paydial",
+  "appName": "Paydial",
+  "webDir": "www",
+  "backgroundColor": "#EDF1F3",
+  "android": {
+    "allowMixedContent": false,
+    "webContentsDebuggingEnabled": false
+  },
+  "ios": {
+    "contentInset": "never",
+    "limitsNavigationsToAppBoundDomains": false
+  },
+  "plugins": {
+    "SplashScreen": {
+      "launchShowDuration": 600,
+      "launchAutoHide": true,
+      "backgroundColor": "#0B6E79",
+      "showSpinner": false
+    },
+    "LocalNotifications": {
+      "smallIcon": "ic_stat_paydial",
+      "iconColor": "#0B6E79"
+    }
+  }
+}

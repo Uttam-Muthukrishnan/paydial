@@ -33,6 +33,12 @@
   const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
   const isStandalone = window.matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
   const recoveryLink = /type=recovery/.test(location.hash);
+  // Running as the Android or iPhone app (built with Capacitor) instead of as the website.
+  const CAP = window.Capacitor;
+  const IS_APP = !!(CAP && CAP.isNativePlatform && CAP.isNativePlatform());
+  const plugin = (name) => (IS_APP && CAP.Plugins && CAP.Plugins[name]) || null;
+  // Links in emails (confirm the address, reset the password) open the website, which works on any device.
+  const SITE_URL = IS_APP ? "https://uttam-muthukrishnan.github.io/paydial/" : location.origin + location.pathname;
 
   let sb = null;          // Supabase client
   let user = null;        // { id, email }
@@ -53,7 +59,7 @@
   /* ---------------- local storage ---------------- */
   // Paydial (…/paydial/), its preview (…/paydial-preview/) and Punchcard (…/punchcard/) share one
   // website address, so each keeps its own saved data under its own names and never touches the others'.
-  const NS = /\/paydial-preview\//.test(location.pathname) ? "paydial-preview" : /\/punchcard-preview\//.test(location.pathname) ? "punchcard-preview" : /\/paydial\//.test(location.pathname) ? "paydial" : "punchcard";
+  const NS = IS_APP ? "paydial" : /\/paydial-preview\//.test(location.pathname) ? "paydial-preview" : /\/punchcard-preview\//.test(location.pathname) ? "punchcard-preview" : /\/paydial\//.test(location.pathname) ? "paydial" : "punchcard";
   const PREVIEW = /-preview$/.test(NS);
   const sk = (k) => (NS === "punchcard" ? k : k.replace(/^punchcard\./, NS + "."));
   const store = {
@@ -617,7 +623,7 @@
       await checkNewPassword(f.password.value, f.password2.value, email);
       const { data, error } = await sb.auth.signUp({
         email, password: f.password.value,
-        options: { emailRedirectTo: location.origin + location.pathname },
+        options: { emailRedirectTo: SITE_URL },
       });
       if (error) throw error;
       f.password.value = ""; f.password2.value = "";
@@ -697,7 +703,7 @@
     resendReadyAt = Date.now() + 60000;
     resendTick();
     const { error } = mode === "recovery"
-      ? await sb.auth.resetPasswordForEmail(email, { redirectTo: location.origin + location.pathname })
+      ? await sb.auth.resetPasswordForEmail(email, { redirectTo: SITE_URL })
       : await sb.auth.resend({ type: "signup", email });
     err.textContent = error ? friendlyAuthError(error) : "";
     if (!error) toast("New code sent. Use the newest email.");
@@ -709,7 +715,7 @@
     const f = e.target;
     withBusy(f, "Sending…", async () => {
       const email = f.email.value.trim().toLowerCase();
-      const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: location.origin + location.pathname });
+      const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: SITE_URL });
       if (error) throw error;
       $("#signInForm").email.value = email;
       showVerify(email, "recovery", `If ${email} has an account, we've sent it a code. Enter it with your new password.`);
@@ -884,6 +890,7 @@
   function clearLocal() {
     if (user) { store.del(cacheKey()); store.del(outboxKey()); store.del(failedKey()); store.del(taxKey()); }
     store.del("punchcard.lastUser");
+    cancelReminders();
     if (channel) { try { sb.removeChannel(channel); } catch {} channel = null; }
     user = null; settings = null; shifts = []; jobs = []; outbox = []; failed = []; authed = false; mfaOn = false;
     $("#failBar").hidden = true;
@@ -918,7 +925,7 @@
     $("#lock").hidden = true;
     const app = $("#app");
     app.hidden = false;
-    $("#installTip").hidden = !(isIOS && !isStandalone && !store.get("punchcard.installTipSeen"));
+    $("#installTip").hidden = IS_APP || !(isIOS && !isStandalone && !store.get("punchcard.installTipSeen"));
     if (!calm()) {
       // Boot sequence: panels wipe in, the dial draws itself, the numbers count up from zero.
       app.classList.remove("boot"); void app.offsetWidth; app.classList.add("boot");
@@ -937,6 +944,7 @@
     setSync(outbox.length ? (navigator.onLine ? "saving" : "offline") : (navigator.onLine ? "ok" : "offline"));
     clearInterval(tickTimer);
     tickTimer = setInterval(renderClock, 1000);
+    offerReminders();
   }
 
   $("#installTipClose").addEventListener("click", () => { store.set("punchcard.installTipSeen", true); $("#installTip").hidden = true; });
@@ -952,6 +960,7 @@
     if (!settings) return;
     renderMonth();
     renderClock();
+    syncReminders();
   }
 
   function renderFailBar() {
@@ -1798,6 +1807,8 @@
     if (!box) return;
     const setupDone = !!store.get(taxKey());
     const upcoming = rows.filter((r) => r.gross > 0).sort((a, b) => a.per.payday.localeCompare(b.per.payday));
+    nextPays = upcoming.map((r) => ({ day: r.per.payday, job: r.job.name, amount: r.result ? r.result.monthly.net : r.gross, net: !!r.result }));
+    syncReminders();
     $("#npSetup").hidden = setupDone && p.german;
     if (!upcoming.length) {
       box.hidden = setupDone && p.german;
@@ -2071,6 +2082,123 @@
   }, 5000);
   document.addEventListener("visibilitychange", () => { if (!document.hidden) renderPaydays(); });
 
+  /* ---------------- reminders (Android and iPhone app) ---------------- */
+  // A website can't wake your phone at a set time, so reminders are a feature of the installed app.
+  // They're scheduled on the phone itself: nothing is sent to a server, and they work offline.
+  //  - Payday: 9:00 on each upcoming payday, with the expected amount.
+  //  - Still clocked in: after REMIND_CLOCK_H hours on the clock, in case you forgot to clock out.
+  const REMIND_CLOCK_H = 10;
+  const notes = plugin("LocalNotifications");
+  const remindKey = () => `punchcard.reminders.${user ? user.id : "anon"}`;
+  let nextPays = [];      // filled by renderNextPay
+  let remindSig = null;
+  let remindAsked = false;
+  const remindersOn = () => !!(notes && user && store.get(remindKey()) === true);
+
+  async function syncReminders() {
+    if (!notes || !user || !settings) return;
+    const on = remindersOn();
+    const today = ymd(new Date());
+    const pays = on ? nextPays.filter((p) => p.day >= today) : [];
+    const clock = on && settings.active_start ? { start: settings.active_start, job: (jobById(settings.active_job_id) || {}).name || "" } : null;
+    const sig = JSON.stringify([on, LANG, settings.currency, pays, clock]);
+    if (sig === remindSig) return;
+    remindSig = sig;
+    try {
+      const pending = await notes.getPending();
+      if (pending && pending.notifications && pending.notifications.length) {
+        await notes.cancel({ notifications: pending.notifications.map((n) => ({ id: n.id })) });
+      }
+      if (!on) return;
+      const list = [];
+      const now = Date.now();
+      // One reminder per payday, even when two jobs pay on the same day.
+      const byDay = new Map();
+      pays.forEach((p) => { const d = byDay.get(p.day) || { day: p.day, jobs: [], amount: 0, net: true }; d.jobs.push(p.job); d.amount += p.amount; d.net = d.net && p.net; byDay.set(p.day, d); });
+      [...byDay.values()].slice(0, 20).forEach((d, i) => {
+        const at = parseYmd(d.day); at.setHours(9, 0, 0, 0);
+        if (at.getTime() <= now) return;
+        const from = d.jobs.join(LANG === "de" ? " und " : " and ");
+        list.push({
+          id: 1000 + i,
+          title: LANG === "de" ? "Zahltag" : "Payday",
+          body: LANG === "de"
+            ? `Heute sollten etwa ${money(d.amount)}${d.net ? "" : " brutto"} von ${from} auf Ihrem Konto ankommen.`
+            : `About ${money(d.amount)}${d.net ? "" : " gross"} from ${from} should reach your bank account today.`,
+          schedule: { at, allowWhileIdle: true },
+        });
+      });
+      if (clock) {
+        const at = new Date(new Date(clock.start).getTime() + REMIND_CLOCK_H * 3600000);
+        if (at.getTime() > now) {
+          const where = clock.job ? (LANG === "de" ? ` bei ${clock.job}` : ` at ${clock.job}`) : "";
+          list.push({
+            id: 1,
+            title: LANG === "de" ? "Noch eingestempelt?" : "Still clocked in?",
+            body: LANG === "de"
+              ? `Sie sind seit ${REMIND_CLOCK_H} Stunden${where} eingestempelt. Öffnen Sie Paydial, um auszustempeln oder die Zeiten zu korrigieren.`
+              : `You've been clocked in${where} for ${REMIND_CLOCK_H} hours. Open Paydial to clock out or fix the times.`,
+            schedule: { at, allowWhileIdle: true },
+          });
+        }
+      }
+      if (list.length) await notes.schedule({ notifications: list });
+    } catch { remindSig = null; /* try again on the next change */ }
+  }
+
+  // Signing out or deleting the account removes this phone's reminders.
+  function cancelReminders() {
+    nextPays = []; remindSig = null;
+    if (!notes) return;
+    notes.getPending().then((p) => p && p.notifications && p.notifications.length
+      && notes.cancel({ notifications: p.notifications.map((n) => ({ id: n.id })) })).catch(() => {});
+  }
+
+  async function setReminders(on) {
+    if (!notes || !user) return false;
+    if (on) {
+      let perm = null;
+      try { perm = await notes.checkPermissions(); } catch {}
+      if (!perm || perm.display !== "granted") {
+        try { perm = await notes.requestPermissions(); } catch { perm = null; }
+      }
+      if (!perm || perm.display !== "granted") {
+        store.set(remindKey(), false);
+        renderReminders();
+        return false;
+      }
+    }
+    store.set(remindKey(), !!on);
+    remindSig = null;
+    renderReminders();
+    syncReminders();
+    return true;
+  }
+
+  function renderReminders() {
+    const row = $("#remindRow");
+    if (!row) return;
+    row.hidden = !notes;
+    if (!notes) return;
+    const on = remindersOn();
+    $("#remindStatus").innerHTML = on
+      ? '<span class="on">On.</span> A reminder on each payday at 9:00, and one if you\'re still clocked in after 10 hours.'
+      : "Off. Get a reminder on each payday, and one if you forget to clock out.";
+    $("#remindBtn").textContent = on ? "Turn off" : "Turn on";
+  }
+  if ($("#remindBtn")) $("#remindBtn").addEventListener("click", async () => {
+    const want = !remindersOn();
+    const ok = await setReminders(want);
+    if (want && !ok) toast("Notifications are off for Paydial. Turn them on in your phone's settings, then try again.");
+  });
+
+  // The first time you use the app, offer reminders once (the phone itself asks for permission).
+  async function offerReminders() {
+    if (!notes || !user || remindAsked || store.get(remindKey()) !== null) return;
+    remindAsked = true;
+    await setReminders(true);
+  }
+
   /* ---------------- settings ---------------- */
   const settingsDialog = $("#settingsDialog");
   const sf = $("#settingsForm");
@@ -2090,6 +2218,7 @@
   });
 
   function renderSecurity() {
+    renderReminders();
     $("#curCodeRow").hidden = !mfaOn;
     const st = $("#mfaStatus"), btn = $("#mfaBtn");
     st.innerHTML = mfaOn
@@ -2369,10 +2498,34 @@
     if (document.visibilityState === "visible" && user && appOpen) { flush(); refresh(); renderClock(); }
   });
 
+  /* ---------------- phone app shell ---------------- */
+  if (IS_APP) {
+    document.documentElement.classList.add("native");
+    const app = plugin("App");
+    // Android back button: close the open sheet first, then leave the app in the background.
+    if (app) app.addListener("backButton", () => {
+      const open = [...document.querySelectorAll("dialog[open]")].pop();
+      if (open) { open.close(); return; }
+      if (app.minimizeApp) app.minimizeApp(); else app.exitApp();
+    });
+    // Coming back to the app: same as returning to the browser tab.
+    if (app) app.addListener("resume", () => { if (user && appOpen) { flush(); refresh(); renderClock(); renderPaydays(); } });
+    const bar = plugin("StatusBar");
+    if (bar) {
+      const dark = window.matchMedia("(prefers-color-scheme: dark)");
+      const paint = () => {
+        bar.setStyle({ style: dark.matches ? "DARK" : "LIGHT" }).catch(() => {});
+        bar.setBackgroundColor({ color: dark.matches ? "#0A161D" : "#EDF1F3" }).catch(() => {});
+      };
+      paint();
+      dark.addEventListener("change", paint);
+    }
+  }
+
   /* ---------------- boot ---------------- */
   async function boot() {
     fillCurrencies();
-    if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) {
+    if (!IS_APP && "serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) {
       navigator.serviceWorker.register("sw.js").catch(() => {});
     }
     const configured = cfg.supabaseUrl && cfg.supabaseAnonKey && !/YOUR-/.test(cfg.supabaseUrl + cfg.supabaseAnonKey);
@@ -2394,6 +2547,7 @@
         // go up after you sign back in.
         store.del(cacheKey());
         if (!outbox.length) store.del(outboxKey());
+        cancelReminders();
         if (channel) { try { sb.removeChannel(channel); } catch {} channel = null; }
         user = null; authed = false; settings = null; shifts = []; jobs = []; failed = []; mfaOn = false;
         $("#failBar").hidden = true;

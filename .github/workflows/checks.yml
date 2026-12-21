@@ -51,5 +51,13 @@ jobs:
           fi
           grep -q 'legal.html#impressum' index.html || { echo "::error::the Impressum link is missing"; exit 1; }
 
+      - name: Android and iOS apps can be built from the website files
+        run: |
+          node --check scripts/build-www.mjs
+          node -e "const c=JSON.parse(require('fs').readFileSync('capacitor.config.json','utf8')); if(c.webDir!=='www') throw new Error('webDir must be www')"
+          node scripts/build-www.mjs
+          test -f www/index.html && test -f www/app.js && test ! -e www/sw.js
+          test -d android/app/src/main && test -f ios/App/App/Info.plist || { echo "::error::the app projects are missing"; exit 1; }
+
       - name: Payroll API gives the known 2026 results
         run: node tests/de-payroll.test.js
