@@ -11,7 +11,7 @@ Log shifts, clock in and out, and see what every payday brings after German tax 
 
 [![Uptime and keep-alive](https://github.com/Uttam-Muthukrishnan/paydial/actions/workflows/uptime.yml/badge.svg)](https://github.com/Uttam-Muthukrishnan/paydial/actions/workflows/uptime.yml)
 [![Checks](https://github.com/Uttam-Muthukrishnan/paydial/actions/workflows/checks.yml/badge.svg)](https://github.com/Uttam-Muthukrishnan/paydial/actions/workflows/checks.yml)
-[![License: MIT](https://img.shields.io/badge/license-MIT-d8f032.svg)](LICENSE)
+[![License: proprietary](https://img.shields.io/badge/license-all%20rights%20reserved-0b6e79.svg)](LICENSE)
 ![Installable PWA](https://img.shields.io/badge/PWA-installable-4fd1e8.svg)
 ![No build step](https://img.shields.io/badge/build-none-lightgrey.svg)
 
@@ -157,7 +157,7 @@ Open `.dev/test.html` from any local web server to run the full app against an i
 
 - [Supabase](https://supabase.com): Postgres, Auth, Realtime ([supabase-js](https://github.com/supabase/supabase-js) 2.45.4, MIT)
 - [GitHub Pages](https://pages.github.com) and [GitHub Actions](https://github.com/features/actions)
-- Fonts: [Unbounded](https://fonts.google.com/specimen/Unbounded) and [JetBrains Mono](https://www.jetbrains.com/lp/mono/) (SIL Open Font License 1.1)
+- Fonts: [Atkinson Hyperlegible Next and Mono](https://github.com/googlefonts/atkinson-hyperlegible-next) (SIL Open Font License 1.1), kept in this repository so no visitor data goes to Google
 - [Pwned Passwords](https://haveibeenpwned.com/Passwords) by Troy Hunt (CC BY 4.0)
 
 Full attributions are in [CREDITS.md](CREDITS.md). To cite this project, see [CITATION.cff](CITATION.cff).
@@ -168,4 +168,4 @@ Issues and pull requests are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md). To
 
 ## License
 
-[MIT](LICENSE) © 2026 Uttam Muthukrishnan
+© 2026 Uttam Muthukrishnan. All rights reserved. See [LICENSE](LICENSE). Third-party components keep their own licences (see [CREDITS.md](CREDITS.md)).

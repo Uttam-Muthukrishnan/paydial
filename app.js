@@ -14,6 +14,9 @@
   "use strict";
 
   const CURRENCIES = ["EUR", "USD", "GBP", "INR", "CHF", "PLN", "AUD", "CAD", "NZD", "SGD", "AED"];
+  // Language and formats come from i18n.js (German or English, chosen by the user or the device).
+  const LOCALE = (window.PaydialI18n && window.PaydialI18n.locale) || undefined;
+  const LANG = (window.PaydialI18n && window.PaydialI18n.lang) || "en";
   const PAGE = 1000;           // Supabase returns at most 1000 rows per request
   const LONG_SHIFT_H = 14;     // warn above this many hours
   const cfg = window.PUNCHCARD_CONFIG || {};
@@ -48,10 +51,10 @@
   let tickTimer = null;
 
   /* ---------------- local storage ---------------- */
-  // Paydial (…/paydial/), its preview (…/punchcard-preview/) and Punchcard (…/punchcard/) share one
+  // Paydial (…/paydial/), its preview (…/paydial-preview/) and Punchcard (…/punchcard/) share one
   // website address, so each keeps its own saved data under its own names and never touches the others'.
-  const NS = /\/punchcard-preview\//.test(location.pathname) ? "punchcard-preview" : /\/paydial\//.test(location.pathname) ? "paydial" : "punchcard";
-  const PREVIEW = NS === "punchcard-preview";
+  const NS = /\/paydial-preview\//.test(location.pathname) ? "paydial-preview" : /\/punchcard-preview\//.test(location.pathname) ? "punchcard-preview" : /\/paydial\//.test(location.pathname) ? "paydial" : "punchcard";
+  const PREVIEW = /-preview$/.test(NS);
   const sk = (k) => (NS === "punchcard" ? k : k.replace(/^punchcard\./, NS + "."));
   const store = {
     get(k) { try { return JSON.parse(localStorage.getItem(sk(k))); } catch { return null; } },
@@ -120,10 +123,12 @@
 
   function money(n) {
     try {
-      return new Intl.NumberFormat(undefined, { style: "currency", currency: settings.currency, maximumFractionDigits: 2 }).format(n);
+      return new Intl.NumberFormat(LOCALE, { style: "currency", currency: settings.currency, maximumFractionDigits: 2 }).format(n);
     } catch { return n.toFixed(2); }
   }
-  function hoursLabel(h) {
+  // Hours for the screen use the language's decimal comma (5,5 in German); the CSV keeps 5.5.
+  const hoursLabel = (h) => (LANG === "de" ? rawHours(h).replace(".", ",") : rawHours(h));
+  function rawHours(h) {
     const r = Math.round(h * 100) / 100;
     if (Math.abs(r - Math.round(r)) < 1e-9) return String(Math.round(r));
     const tenths = r * 10;
@@ -166,7 +171,8 @@
 
   /* ---------------- jobs ---------------- */
   // Twelve colours that stay apart from each other on the black background.
-  const JOB_COLORS = ["#D8F032", "#4FD1E8", "#FF9F43", "#FF6FB5", "#A78BFA", "#5EE38F", "#F2F2F2", "#FFD84D", "#38BDF8", "#FB7185", "#C4B5FD", "#2DD4BF"];
+  // Mid-tones that stand out (3:1 or more) on both the light and the dark background.
+  const JOB_COLORS = ["#0E8A96", "#3B5BDB", "#D9480F", "#C2255C", "#7048E8", "#2B8A3E", "#B07D00", "#1C7ED6", "#E03131", "#9C36B5", "#0CA678", "#5C677D"];
   const jobColor = (j) => JOB_COLORS[((j && j.color) || 0) % JOB_COLORS.length];
   const jobById = (id) => (id && jobs.find((j) => j.id === id)) || null;
   const activeJobs = () => jobs.filter((j) => !j.archived).sort((a, b) => a.sort - b.sort || a.name.localeCompare(b.name));
@@ -437,10 +443,10 @@
     if (/totp|mfa|factor|challenge/i.test(m)) return "That authenticator code isn't right. Codes change every 30 seconds: enter the one showing now.";
     if (/invalid login/i.test(m)) return "That email and password don't match. Check them and try again.";
     if (/not confirmed/i.test(m)) return "Confirm your email first with the code we sent you.";
-    if (/not invited/i.test(m)) return "This email isn't on the invite list. Ask the person who runs this tracker to add it, then try again.";
-    if (/database error saving new user/i.test(m)) return "The account couldn't be created. Try again in a minute. If it keeps happening, this tracker may only accept invited emails.";
+    if (/not invited/i.test(m)) return "New accounts are limited to invited emails at the moment. Contact us (see Legal notice) to be added.";
+    if (/database error saving new user/i.test(m)) return "The account couldn't be created. Try again in a minute. If it keeps happening, contact us (see Legal notice).";
     if (/already registered|already exists/i.test(m)) return "There's already an account with that email. Sign in instead.";
-    if (/signups? not allowed|disabled/i.test(m)) return "New accounts are turned off for this tracker.";
+    if (/signups? not allowed|disabled/i.test(m)) return "New accounts are paused at the moment. Please try again later.";
     if (/expired|invalid.*(otp|token)|token.*(expired|invalid)/i.test(m)) return "That code is wrong or has expired. Check the latest email, or send a new code.";
     if (/rate limit|too many|security purposes/i.test(m)) return "Too many tries. Wait a minute, then try again.";
     if (/same.*password|different from the old/i.test(m)) return "Choose a password you haven't used here before.";
@@ -489,7 +495,7 @@
     const problem = passwordProblem(pw, pw2, email);
     if (problem) fail(problem);
     const n = await timesLeaked(pw);
-    if (n > 0) fail(`This password has appeared ${n.toLocaleString()} time${n === 1 ? "" : "s"} in data leaks from other websites, so attackers try it first. Choose a different one.`);
+    if (n > 0) fail(`This password has appeared ${n.toLocaleString(LOCALE)} time${n === 1 ? "" : "s"} in data leaks from other websites, so attackers try it first. Choose a different one.`);
   }
 
   // Strength meter under every "new password" box.
@@ -600,7 +606,7 @@
     mfaThen = null;
     try { await sb.auth.signOut({ scope: "local" }); } catch {}
     user = null; authed = false;
-    showScreen("signInForm", "Signed out. If you've lost your authenticator app, ask the person who runs this tracker to turn two-step sign-in off for your account.");
+    showScreen("signInForm", "Signed out. If you've lost your authenticator app, contact us (see Legal notice) to turn two-step sign-in off for your account.");
   });
 
   $("#signUpForm").addEventListener("submit", (e) => {
@@ -974,7 +980,7 @@
     li.tabIndex = 0;
     li.setAttribute("role", "button");
     li.innerHTML = `
-      ${showDate ? `<div class="shift-date"><b>${dt.getDate()}</b><small>${esc(dt.toLocaleDateString(undefined, { weekday: "short" }))}</small></div>` : ""}
+      ${showDate ? `<div class="shift-date"><b>${dt.getDate()}</b><small>${esc(dt.toLocaleDateString(LOCALE, { weekday: "short" }))}</small></div>` : ""}
       <div class="shift-mid">
         <div class="shift-job" hidden><i></i><span></span></div>
         <div class="shift-time">${esc(s.start)} to ${esc(s.end)}${s.breakMin ? ` <small>(${Number(s.breakMin) || 0} min break)</small>` : ""}</div>
@@ -1024,33 +1030,14 @@
     el._key = null;
     el.textContent = text;
   }
-
-  // HUD-style decode: letters resolve left to right out of random glyphs.
-  const GLYPHS = "ABCDEFGHJKLMNPQRSTUVWXYZ0123456789#%&*+=<>/";
-  function scramble(el, text, html = null, ms = 520) {
+  // Set text only when it changed (keeps screen readers and the translator from re-reading it).
+  function scramble(el, text, html = null) {
     const final = html == null ? text : html;
     if (el._s === final) return;
     el._s = final;
-    cancelAnimationFrame(el._sraf);
-    const done = () => { cancelAnimationFrame(el._sraf); clearTimeout(el._st); if (html == null) el.textContent = text; else el.innerHTML = html; };
-    clearTimeout(el._st);
-    if (calm()) { done(); return; }
-    // Backup: if animation frames are paused (app in the background), still land on the real text.
-    el._st = setTimeout(done, ms + 150);
-    const t0 = performance.now();
-    const step = (now) => {
-      const t = Math.min(1, (now - t0) / ms);
-      if (t >= 1) { done(); return; }
-      const shown = Math.floor(text.length * easeOut(t));
-      let out = text.slice(0, shown);
-      for (let i = shown; i < text.length; i++) out += text[i] === " " ? " " : GLYPHS[(Math.random() * GLYPHS.length) | 0];
-      el.textContent = out;
-      el._sraf = requestAnimationFrame(step);
-    };
-    el._sraf = requestAnimationFrame(step);
+    if (html == null) el.textContent = text; else el.innerHTML = html;
   }
-  const wordmark = $(".wordmark");
-  if (wordmark) scramble(wordmark, wordmark.textContent.trim(), null, 900);
+
 
   /* ---------------- the dial: one segment per day ---------------- */
   const SVGNS = "http://www.w3.org/2000/svg";
@@ -1107,7 +1094,7 @@
       const list = byDay[date] || [];
       const hrs = list.reduce((a, s) => a + shiftHours(s), 0);
       const pay = list.reduce((a, s) => a + shiftPay(s), 0);
-      const label = new Date(y, m, d).toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" });
+      const label = new Date(y, m, d).toLocaleDateString(LOCALE, { weekday: "long", day: "numeric", month: "long" });
       // Hours per job that day, in your job order, so the segment can fill in one band per job.
       const parts = [];
       list.forEach((s) => {
@@ -1205,16 +1192,16 @@
     const day = hoverDate && dialInfo.days.find((x) => x.date === hoverDate);
     if (day) {
       const dt = parseYmd(day.date);
-      scramble(label, dt.toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short" }), null, 280);
+      scramble(label, dt.toLocaleDateString(LOCALE, { weekday: "short", day: "numeric", month: "short" }), null, 280);
       setText(value, day.count ? `${hoursLabel(day.hrs)}h` : "Off");
       sub.textContent = day.count ? (day.parts.length > 1 ? `${money(day.pay)}, ${day.parts.length} jobs` : money(day.pay)) : "tap to log";
     } else if (settings.active_start) {
       const start = new Date(settings.active_start), job = jobById(settings.active_job_id);
       scramble(label, job && activeJobs().length > 1 ? `At ${job.name}` : "On shift", null, 400);
       setText(value, timerText(Math.max(0, Math.floor((Date.now() - start) / 1000))));
-      sub.textContent = `since ${start.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })}`;
+      sub.textContent = `since ${start.toLocaleTimeString(LOCALE, { hour: "numeric", minute: "2-digit" })}`;
     } else {
-      scramble(label, view.toLocaleString(undefined, { month: "long" }), null, 400);
+      scramble(label, view.toLocaleString(LOCALE, { month: "long" }), null, 400);
       countTo(value, dialInfo.totalHrs, hoursLabel);
       sub.textContent = "hours worked";
     }
@@ -1223,7 +1210,7 @@
 
   function renderMonth() {
     const y = view.getFullYear(), m = view.getMonth();
-    const monthName = view.toLocaleString(undefined, { month: "long" });
+    const monthName = view.toLocaleString(LOCALE, { month: "long" });
     scramble($("#monthTitle"), `${monthName} ${y}`, `${esc(monthName)} <span class="yr">${y}</span>`);
     $("#logMonth").textContent = `${monthName} ${y}`;
 
@@ -1336,11 +1323,11 @@
       const start = new Date(settings.active_start);
       const secs = Math.max(0, Math.floor((Date.now() - start) / 1000));
       const sameDay = ymd(start) === ymd(new Date());
-      const t = start.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
+      const t = start.toLocaleTimeString(LOCALE, { hour: "numeric", minute: "2-digit" });
       const job = jobById(settings.active_job_id), at = job ? ` at ${job.name}` : "";
       box.classList.add("on");
-      box.style.setProperty("--c", job ? jobColor(job) : "var(--acid)");
-      scramble(status, sameDay ? `On shift${at} since ${t}` : `On shift${at} since ${start.toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short" })}, ${t}`);
+      box.style.setProperty("--c", job ? jobColor(job) : "var(--accent)");
+      scramble(status, sameDay ? `On shift${at} since ${t}` : `On shift${at} since ${start.toLocaleDateString(LOCALE, { weekday: "short", day: "numeric", month: "short" })}, ${t}`);
       timer.hidden = false;
       timer.textContent = timerText(secs);
       btn.textContent = "Clock out";
@@ -1384,7 +1371,7 @@
   function fillDay(date) {
     const list = shifts.filter((s) => s.date === date).sort(byDate);
     if (!list.length) { dayDialog.close(); return; }
-    $("#dayTitle").textContent = parseYmd(date).toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" });
+    $("#dayTitle").textContent = parseYmd(date).toLocaleDateString(LOCALE, { weekday: "long", day: "numeric", month: "long" });
     const ol = $("#dayList");
     ol.innerHTML = "";
     list.forEach((s) => ol.appendChild(shiftItem(s, false)));
@@ -1561,24 +1548,37 @@
      Personal tax details stay on this device only. Pay schedules sync with your jobs once the
      database has the columns from supabase.sql section 7; until then they stay on this device. */
   const TAX_DEFAULTS = {
-    german: null, taxClass: 1, state: "BE", age: 25, children: 0, under25: "", extraRate: "", church: false,
+    german: null, state: "BE", age: 25, children: 0, under25: "", extraRate: "", church: false,
+    // Life questions; the tax class follows from them unless the payslip says otherwise (classManual).
+    married: false, partnerWorks: false, share: "0.5", singleParent: false, classManual: "",
+    taxClass: 1, // worked out in taxProfile()
     mainJob: null, jobs: {}, // jobId -> { category, periodEnd, payDay }
-    category: "parttime", mode: "gross", amount: "", second: false, // "Try an amount"
+    category: "parttime", mode: "gross", amount: "", second: false, // quick calculator
   };
+  // The suggested class and the reason, from the life questions.
+  const suggestClass = (p) => GermanPayroll.findTaxClass({
+    married: !!p.married, partnerWorks: !!p.partnerWorks, yourShare: Number(p.share) || 0.5, singleParent: !!p.singleParent,
+  });
   const JOB_DEFAULTS = { category: "parttime", periodEnd: 0, payDay: 0 };
   const taxDialog = $("#taxDialog");
   const tf = $("#taxForm");
   const ROMAN = ["I", "II", "III", "IV", "V", "VI"];
-  const euro = (n) => new Intl.NumberFormat(undefined, { style: "currency", currency: "EUR" }).format(n);
-  const pct = (n) => `${(Math.round(n * 1000) / 10).toLocaleString()}%`;
+  const euro = (n) => new Intl.NumberFormat(LOCALE, { style: "currency", currency: "EUR" }).format(n);
+  const pct = (n) => new Intl.NumberFormat(LOCALE, { style: "percent", maximumFractionDigits: 1 }).format(n);
   const ord = (n) => `${n}${n % 10 === 1 && n !== 11 ? "st" : n % 10 === 2 && n !== 12 ? "nd" : n % 10 === 3 && n !== 13 ? "rd" : "th"}`;
   const isoDate = (s) => { const [y, m, d] = s.split("-").map(Number); return new Date(y, m - 1, d); };
-  const shortDate = (s) => isoDate(s).toLocaleDateString(undefined, { day: "numeric", month: "short" });
-  const payDate = (s) => isoDate(s).toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short" });
+  const shortDate = (s) => isoDate(s).toLocaleDateString(LOCALE, { day: "numeric", month: "short" });
+  const payDate = (s) => isoDate(s).toLocaleDateString(LOCALE, { weekday: "short", day: "numeric", month: "short" });
 
   function taxProfile() {
-    const p = Object.assign({}, TAX_DEFAULTS, store.get(taxKey()) || {});
+    const saved = store.get(taxKey()) || {};
+    const p = Object.assign({}, TAX_DEFAULTS, saved);
     p.jobs = Object.assign({}, p.jobs);
+    // Profiles saved before the life questions only had a class: keep it as the payslip class.
+    if (!("classManual" in saved) && saved.taxClass && Number(saved.taxClass) !== 1) p.classManual = String(saved.taxClass);
+    if (!/^[1-5]$/.test(String(p.classManual))) p.classManual = "";
+    p.taxClass = p.classManual ? Number(p.classManual) : suggestClass(p).taxClass;
+    if (p.category === "employee") p.category = "parttime"; // same rules; one choice in the form
     if (p.german === null) p.german = !settings || !settings.currency || settings.currency === "EUR";
     const list = activeJobs();
     // Synced schedules (on your account) win over the copy on this device.
@@ -1587,8 +1587,15 @@
       const main = list.find((j) => j.payMain);
       if (main) p.mainJob = main.id;
     }
-    if (!list.some((j) => j.id === p.mainJob)) p.mainJob = list.length ? list[0].id : null;
+    // Not chosen yet: suggest the job that paid most in the last three months (usually the main one).
+    if (!list.some((j) => j.id === p.mainJob)) p.mainJob = bestEarner(list);
     return p;
+  }
+  function bestEarner(list) {
+    if (!list.length) return null;
+    const since = ymd(new Date(Date.now() - 92 * 86400000));
+    const pay = (j) => shifts.filter((s) => s.jobId === j.id && s.date >= since).reduce((a, s) => a + shiftPay(s), 0);
+    return list.reduce((best, j) => (pay(j) > pay(best) ? j : best), list[0]).id;
   }
   const jobSetup = (p, id) => {
     const j = jobById(id);
@@ -1733,7 +1740,7 @@
       const rates = ratesByYear[it.per.taxYear];
       return Object.assign(it, { result: netFor(it, p, rates) });
     });
-    const sig = JSON.stringify(rows.map((r) => [r.job.id, r.job.name, r.job.color, r.per.payday, r.gross, r.live, r.result && r.result.monthly.net, r.main, r.setup.category]));
+    const sig = JSON.stringify([ymd(new Date()), !!store.get(taxKey()), p.german, rows.map((r) => [r.job.id, r.job.name, r.job.color, r.per.payday, r.gross, r.live, r.result && r.result.monthly.net, r.result && r.result.monthly.taxes, r.main, r.setup.category])]);
     if (sig === paydaySig) return;
     paydaySig = sig;
     const todayD = isoDate(ymd(new Date()));
@@ -1750,7 +1757,9 @@
         '<div class="pd-money"><b></b><span></span></div>';
       const [whenB, whenS] = li.querySelectorAll(".pd-when > *");
       whenB.textContent = payDate(r.per.payday); whenS.textContent = when;
-      $(".pd-job > span", li).textContent = r.job.name + (r.job.archived ? " (removed)" : "");
+      const jobName = $(".pd-job > span", li);
+      jobName.textContent = r.job.name; jobName.setAttribute("translate", "no");
+      if (r.job.archived) $(".pd-job", li).append(document.createTextNode(" (removed)"));
       const span = `${shortDate(r.per.start)} – ${shortDate(r.per.end)}`;
       $(".pd-period", li).textContent = r.per.current
         ? `${span}, so far${r.live ? ", incl. this shift" : ""}`
@@ -1759,7 +1768,13 @@
       if (r.result) {
         moneyB.textContent = money(r.result.monthly.net);
         moneyS.textContent = `of ${money(r.gross)} gross`;
-        li.title = `${r.result.appliedRules === "minijob" ? "Minijob rules (up to €603 a month)" : r.main ? `Main job, class ${ROMAN[r.result.input.taxClass - 1]}` : "Second job, class VI"}. Tax ${money(r.result.monthly.taxes)}, insurance ${money(r.result.monthly.insurance)}.`;
+        // Visible, not only on hover: which rules apply and what's taken off.
+        const rules = r.result.appliedRules === "minijob" ? "Minijob rules"
+          : r.main ? `Main job, class ${ROMAN[r.result.input.taxClass - 1]}` : "Second job, class VI";
+        const d = document.createElement("span");
+        d.className = "pd-period";
+        d.textContent = `${rules}: tax ${money(r.result.monthly.taxes)}, insurance ${money(r.result.monthly.insurance)}`;
+        $(".pd-what", li).append(d);
       } else {
         moneyB.textContent = money(r.gross);
         moneyS.textContent = p.german ? "gross (rates not loaded)" : "gross";
@@ -1774,6 +1789,36 @@
         "Take-home estimates after tax and insurance." +
         (settings.currency && settings.currency !== "EUR" ? ` Your ${settings.currency} amounts are treated as euros.` : "") +
         minijobWarning(rows) + earlyRatesNote(rows);
+    renderNextPay(rows, p);
+  }
+
+  // The headline: the next date money reaches your bank account, and how much.
+  function renderNextPay(rows, p) {
+    const box = $("#nextPay");
+    if (!box) return;
+    const setupDone = !!store.get(taxKey());
+    const upcoming = rows.filter((r) => r.gross > 0).sort((a, b) => a.per.payday.localeCompare(b.per.payday));
+    $("#npSetup").hidden = setupDone && p.german;
+    if (!upcoming.length) {
+      box.hidden = setupDone && p.german;
+      $("#npAmount").textContent = "";
+      $("#npWhen").textContent = "Log your first shift and Paydial shows here what reaches your bank account, and when.";
+      return;
+    }
+    const day = upcoming[0].per.payday;
+    const same = upcoming.filter((r) => r.per.payday === day);
+    const net = same.every((r) => r.result);
+    const total = same.reduce((a, r) => a + (r.result ? r.result.monthly.net : r.gross), 0);
+    const days = Math.round((isoDate(day) - isoDate(ymd(new Date()))) / 86400000);
+    const when = days === 0 ? "today" : days === 1 ? "tomorrow" : `in ${days} days`;
+    $("#npAmount").textContent = money(total);
+    $("#npWhen").textContent = "";
+    const strong = document.createElement("strong");
+    strong.textContent = payDate(day);
+    $("#npWhen").append(
+      document.createTextNode(net ? "To your bank account on " : "Gross pay on "), strong,
+      document.createTextNode(` (${when}), from ${same.map((r) => r.job.name).join(" and ")}${same.some((r) => r.per.current) ? ", so far" : ""}.`));
+    box.hidden = false;
   }
 
   /* ----- the setup dialog ----- */
@@ -1803,15 +1848,17 @@
       fs.innerHTML =
         '<legend><i aria-hidden="true"></i><span></span></legend>' +
         '<label>Kind of job <select data-k="category">' +
-        '<option value="employee">Full-time employee</option><option value="parttime">Part-time employee</option>' +
+        '<option value="parttime">Employee (full- or part-time)</option>' +
         '<option value="minijob">Minijob</option><option value="student">Working student</option>' +
         '<option value="apprentice">Apprentice (Azubi)</option></select></label>' +
+        '<p class="small-print kind-hint"></p>' +
         '<div class="row2"><label>Pay period <select data-k="periodEnd"></select></label>' +
         '<label>Paid on <select data-k="payDay"></select></label></div>' +
         '<label class="check main-pick"><input type="radio" name="mainJob"> My main job</label>' +
         '<p class="small-print tax-job-next"></p>';
       $("legend span", fs).textContent = job.name;
-      $('[data-k="category"]', fs).value = s.category;
+      $("legend span", fs).setAttribute("translate", "no");
+      $('[data-k="category"]', fs).value = s.category === "employee" ? "parttime" : s.category;
       periodOptions($('[data-k="periodEnd"]', fs), s.periodEnd);
       paydayOptions($('[data-k="payDay"]', fs), s.payDay);
       const radio = $('input[name="mainJob"]', fs);
@@ -1830,9 +1877,17 @@
     tf.under25.max = tf.children.value || 0;
   }
 
+  // A plain explanation under each "Kind of job", so nobody has to know the German terms.
+  const KIND_HINTS = {
+    parttime: "Most jobs. Up to 603 € a month it's treated as a minijob automatically; from 603 to 2,000 € you pay reduced insurance (midijob).",
+    minijob: "Your contract says minijob (up to 603 € a month). No wage tax for you; you pay a small pension contribution unless you opted out.",
+    student: "You're enrolled at a university and work up to 20 hours a week in term time. You only pay pension insurance through the job.",
+    apprentice: "Vocational training (Ausbildung). Up to 325 € a month your employer pays all the insurance.",
+  };
   function describeJobs() {
     const today = ymd(new Date());
     tf.querySelectorAll(".tax-job").forEach((fs) => {
+      $(".kind-hint", fs).textContent = KIND_HINTS[$('[data-k="category"]', fs).value] || "";
       const s = { periodEnd: $('[data-k="periodEnd"]', fs).value, payDay: $('[data-k="payDay"]', fs).value };
       const per = GermanPayroll.payPeriod(today, s);
       const due = GermanPayroll.payPeriod(today, Object.assign({}, s, { weekendEarlier: false })).payday;
@@ -1853,22 +1908,48 @@
       };
       if ($('input[name="mainJob"]', fs).checked) main = fs.dataset.id;
     });
-    return Object.assign(p, {
-      german: tf.german.checked, taxClass: Number(tf.taxClass.value), state: tf.state.value || p.state, under25: tf.under25.value,
-      age: tf.age.value, children: tf.children.value, extraRate: tf.extraRate.value, church: tf.church.checked,
+    const yes = (name) => tf.elements[name].value === "yes";
+    Object.assign(p, {
+      german: tf.german.checked, state: tf.state.value || p.state, under25: tf.under25.value,
+      married: yes("married"), partnerWorks: yes("partnerWorks"), share: tf.elements.share.value || "0.5",
+      singleParent: yes("singleParent"), classManual: tf.taxClass.value,
+      age: tf.age.value, children: tf.children.value, extraRate: tf.extraRate.value, church: yes("church"),
       mainJob: main, jobs: jobsMap,
       category: tf.category.value, mode: tf.mode.value, amount: tf.amount.value, second: tf.second.checked,
     });
+    p.taxClass = p.classManual ? Number(p.classManual) : suggestClass(p).taxClass;
+    return p;
+  }
+
+  // Show only the questions that apply, and the class they lead to, with the reason.
+  function showSuggestion(p) {
+    const show = (sel, on) => tf.querySelectorAll(`[data-if="${sel}"]`).forEach((el) => { el.hidden = !on; });
+    show("married", p.married);
+    show("partner", p.married && p.partnerWorks);
+    show("single", !p.married);
+    const r = suggestClass(p);
+    const manual = p.classManual && Number(p.classManual) !== r.taxClass;
+    $("#classSuggestTitle").textContent = manual
+      ? `Using tax class ${ROMAN[p.taxClass - 1]} from your payslip`
+      : `Your tax class: ${ROMAN[r.taxClass - 1]}${r.partnerClass ? ` (your partner: ${ROMAN[r.partnerClass - 1]})` : ""}`;
+    $("#classSuggestWhy").textContent = manual
+      ? `Based on your answers we'd suggest class ${ROMAN[r.taxClass - 1]}. If your payslip shows ${ROMAN[p.taxClass - 1]}, that's what your employer uses.`
+      : r.why;
   }
 
   function fillTaxForm(p, rates) {
+    const setYes = (name, on) => { tf.elements[name].value = on ? "yes" : "no"; };
     tf.german.checked = !!p.german;
-    tf.taxClass.value = String(Math.min(5, p.taxClass));
-    tf.state.value = p.state; tf.age.value = p.age; tf.children.value = p.children; tf.under25.value = p.under25; tf.church.checked = !!p.church;
+    setYes("married", p.married); setYes("partnerWorks", p.partnerWorks); setYes("singleParent", p.singleParent); setYes("church", p.church);
+    tf.elements.share.value = String(p.share || "0.5");
+    tf.taxClass.value = p.classManual || "";
+    $("#classManualBox").open = !!p.classManual;
+    tf.state.value = p.state; tf.age.value = p.age; tf.children.value = p.children; tf.under25.value = p.under25;
     tf.extraRate.value = p.extraRate === "" && rates ? (rates.socialInsurance.health.averageAdditionalRate * 100).toFixed(2) : p.extraRate;
     tf.category.value = p.category; tf.mode.value = p.mode; tf.amount.value = p.amount; tf.second.checked = !!p.second;
     $("#taxPersonal").hidden = !p.german;
     syncUnder25();
+    showSuggestion(p);
     renderJobSetup(p);
   }
 
@@ -1889,6 +1970,7 @@
     syncPaySetup(p);
     paydaySig = ""; renderPaydays(); // the panel behind the dialog follows every change
     $("#taxPersonal").hidden = !p.german;
+    showSuggestion(p);
     const rates = ratesByYear[new Date().getFullYear()] || Object.values(ratesByYear)[0];
     if (!rates) return;
     const amount = parseFloat(String(p.amount).replace(",", "."));
@@ -1930,27 +2012,12 @@
     out.hidden = false;
   }
 
-  function finder() {
-    const f = {
-      married: tf.fMarried.checked, partnerWorks: tf.fPartnerWorks.checked,
-      yourShare: Number(tf.fShare.value), singleParent: tf.fSingleParent.checked,
-    };
-    const show = (sel, on) => { tf.querySelector(`[data-if="${sel}"]`).hidden = !on; };
-    show("married", f.married);
-    show("partner", f.married && f.partnerWorks);
-    show("single", !f.married);
-    const r = GermanPayroll.findTaxClass(f);
-    $("#taxFinderResult").textContent = `Class ${ROMAN[r.taxClass - 1]}${r.partnerClass ? ` (your partner: ${ROMAN[r.partnerClass - 1]})` : ""}. ${r.why}`;
-    $("#taxFinderUse").dataset.cls = r.taxClass;
-  }
-
   $("#taxBtn").addEventListener("click", async () => {
     $("#taxMsg").textContent = "";
     $("#taxResult").hidden = true;
     if (!window.GermanPayroll) { toast("The tax calculator didn't load. Reload the page and try again."); return; }
     const p = taxProfile();
     fillTaxForm(p, null);
-    finder();
     taxDialog.showModal();
     const info = $("#taxRatesInfo");
     info.textContent = "Loading this year's rates…";
@@ -1969,11 +2036,11 @@
     }
     tf.state.value = p.state;
     if (p.extraRate === "") tf.extraRate.value = (rates.socialInsurance.health.averageAdditionalRate * 100).toFixed(2);
-    const updated = isoDate(rates.updated).toLocaleDateString(undefined, { day: "numeric", month: "long", year: "numeric" });
+    const updated = isoDate(rates.updated).toLocaleDateString(LOCALE, { day: "numeric", month: "long", year: "numeric" });
     info.textContent = `${rates.year} rates, updated ${updated}.` +
       (rates.offline ? " Couldn't reach the server, so this is the copy saved on this device." : "") +
       (rates.exactYear === false ? ` The ${new Date().getFullYear()} rates aren't published yet, so these are the latest available.` : "");
-    const src = $("#taxSources"); src.textContent = "Sources: ";
+    const src = $("#taxSources"); src.textContent = "Sources:"; src.append(" ");
     rates.sources.forEach((s, i) => {
       const a = document.createElement("a");
       a.href = s.url; a.textContent = s.name; a.target = "_blank"; a.rel = "noopener noreferrer";
@@ -1984,7 +2051,6 @@
 
   tf.addEventListener("input", (e) => {
     const n = e.target.name || "";
-    if (/^f[A-Z]/.test(n)) { finder(); return; }
     if (n === "mode") tf.amount.value = "";
     if (e.target.dataset.k) describeJobs();
     if (n === "children") syncUnder25();
@@ -1992,16 +2058,11 @@
   });
   tf.addEventListener("change", (e) => {
     const n = e.target.name || "";
-    if (/^f[A-Z]/.test(n)) { finder(); return; }
     if (n === "mainJob" || e.target.dataset.k) { describeJobs(); calcTax(); }
   });
   tf.addEventListener("submit", (e) => e.preventDefault());
-  $("#taxFinderUse").addEventListener("click", (e) => {
-    tf.taxClass.value = e.currentTarget.dataset.cls || "1";
-    $("#taxFinder").open = false;
-    calcTax();
-  });
   taxDialog.addEventListener("close", () => { paydaySig = ""; renderPaydays(); });
+  $("#npSetup").addEventListener("click", () => $("#taxBtn").click());
   // Keep the panel current while on shift, and roll over at midnight.
   setInterval(() => {
     if (!settings || document.hidden) return;
@@ -2282,8 +2343,8 @@
   $("#exportCsvBtn").addEventListener("click", () => {
     const rows = [["Date", "Job", "Start", "End", "Break (min)", "Hours", "Rate", "Pay", "Note"]];
     const list = monthShifts();
-    list.forEach((s) => rows.push([s.date, (jobById(s.jobId) || {}).name || "", s.start, s.end, s.breakMin, hoursLabel(shiftHours(s)), s.rate, shiftPay(s).toFixed(2), s.note || ""]));
-    rows.push(["Total", "", "", "", "", hoursLabel(list.reduce((a, s) => a + shiftHours(s), 0)), "", list.reduce((a, s) => a + shiftPay(s), 0).toFixed(2), ""]);
+    list.forEach((s) => rows.push([s.date, (jobById(s.jobId) || {}).name || "", s.start, s.end, s.breakMin, rawHours(shiftHours(s)), s.rate, shiftPay(s).toFixed(2), s.note || ""]));
+    rows.push(["Total", "", "", "", "", rawHours(list.reduce((a, s) => a + shiftHours(s), 0)), "", list.reduce((a, s) => a + shiftPay(s), 0).toFixed(2), ""]);
     deliver(`shifts-${view.getFullYear()}-${pad(view.getMonth() + 1)}.csv`, "﻿" + rows.map((r) => r.map(csvCell).join(",")).join("\r\n"), "text/csv");
   });
 

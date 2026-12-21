@@ -3,15 +3,16 @@
 // Supabase API calls are never cached: the app's outbox handles offline saving.
 // Paydial, its preview and Punchcard each get their own cache names, so they never clear each other's.
 const SCOPE = self.registration.scope;
-const FAMILY = SCOPE.includes("/punchcard-preview/") ? "punchcard-preview-v" : SCOPE.includes("/paydial/") ? "paydial-v" : "punchcard-v";
-const CACHE = FAMILY + "24";
+const FAMILY = SCOPE.includes("/paydial-preview/") ? "paydial-preview-v" : SCOPE.includes("/punchcard-preview/") ? "punchcard-preview-v" : SCOPE.includes("/paydial/") ? "paydial-v" : "punchcard-v";
+const CACHE = FAMILY + "25";
 const SHELL = [
   "./", "index.html", "style.css", "app.js", "config.js", "manifest.webmanifest",
   "icons/icon-192.png", "icons/icon-512.png", "icons/apple-touch-icon.png",
   "api/v1/de-payroll.js", "api/v1/index.json", "api/v1/de/2026.json",
+  "i18n.js", "vendor/supabase.js", "vendor/fonts/atkinson-next-latin.woff2", "vendor/fonts/atkinson-mono-latin.woff2",
 ];
 const EXTRA = [ // nice to have offline; a failure here must not stop install
-  "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js",
+  "vendor/fonts/atkinson-next-latin-ext.woff2", "vendor/fonts/atkinson-mono-latin-ext.woff2", "legal.html",
 ];
 
 self.addEventListener("install", (e) => {
@@ -32,8 +33,7 @@ self.addEventListener("activate", (e) => {
 });
 
 const cacheable = (url) =>
-  url.origin === self.location.origin || url.hostname === "cdn.jsdelivr.net" ||
-  url.hostname === "fonts.googleapis.com" || url.hostname === "fonts.gstatic.com";
+  url.origin === self.location.origin;
 
 self.addEventListener("fetch", (e) => {
   const req = e.request;

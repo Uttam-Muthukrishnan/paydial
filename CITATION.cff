@@ -23,6 +23,6 @@ keywords:
   - offline-first
   - supabase
   - row-level security
-license: MIT
+license-url: "https://github.com/Uttam-Muthukrishnan/paydial/blob/main/LICENSE"
 version: "1.0.0"
 date-released: "2026-12-11"

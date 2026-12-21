@@ -1,16 +1,14 @@
 # Credits and third-party notices
 
-Paydial is © 2026 Uttam Muthukrishnan and released under the [MIT License](LICENSE). It builds on the following work.
+Paydial is © 2026 Uttam Muthukrishnan. All rights reserved (see [LICENSE](LICENSE)). It builds on the following work, used under each one's own licence.
 
 ## Loaded by the app
 
 | Component | Used for | Author | License |
 |---|---|---|---|
-| [supabase-js](https://github.com/supabase/supabase-js) 2.45.4 | Talking to Supabase Auth, the database and Realtime. Loaded from jsDelivr with a Subresource Integrity hash. | Supabase, Inc. | MIT |
-| [Unbounded](https://fonts.google.com/specimen/Unbounded) | Display type (headings, numbers) | NaN Studio | SIL Open Font License 1.1 |
-| [JetBrains Mono](https://www.jetbrains.com/lp/mono/) | Body and interface type | JetBrains | SIL Open Font License 1.1 |
-| [Google Fonts](https://fonts.google.com) | Serving the two fonts | Google | Service terms |
-| [jsDelivr](https://www.jsdelivr.com) | Serving supabase-js | jsDelivr | Free open-source CDN |
+| [supabase-js](https://github.com/supabase/supabase-js) 2.45.4 | Talking to Supabase Auth, the database and Realtime. Kept in this site (vendor/supabase.js) with a Subresource Integrity hash, so no request goes to a CDN. | Supabase, Inc. | MIT |
+| [Atkinson Hyperlegible Next](https://github.com/googlefonts/atkinson-hyperlegible-next) | All interface text. Designed by the Braille Institute for readability. Kept in vendor/fonts, not loaded from Google. | The Atkinson Hyperlegible Project Authors | SIL Open Font License 1.1 |
+| [Atkinson Hyperlegible Mono](https://github.com/googlefonts/atkinson-hyperlegible-next-mono) | Timers and codes | The Atkinson Hyperlegible Project Authors | SIL Open Font License 1.1 |
 
 ## Services
 

@@ -3,43 +3,39 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <!-- Security: only run this site's code and one exact, pinned Supabase file; no inline code or styles;
-       only talk to Supabase (plus the anonymous leaked-password check). -->
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://api.pwnedpasswords.com https://cdn.jsdelivr.net https://fonts.googleapis.com https://fonts.gstatic.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; upgrade-insecure-requests">
+  <!-- Security and privacy: everything (code, fonts) comes from this site itself, so no visitor data goes to
+       Google or a CDN. No inline code or styles. Connections only to Supabase (EU data processing per the
+       privacy policy) and the anonymous leaked-password check, which only ever sees 5 characters of a hash. -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data: blob:; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://api.pwnedpasswords.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; upgrade-insecure-requests">
   <meta name="referrer" content="no-referrer">
   <title>Paydial</title>
   <meta name="description" content="Track shifts, pay and paydays, and see your take-home pay after German tax and insurance. Private and synced across your devices.">
-  <meta name="theme-color" content="#050506">
-  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#EDF1F3" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0A161D" media="(prefers-color-scheme: dark)">
+  <meta name="color-scheme" content="light dark">
 
   <!-- Install as an app (iOS + Android) -->
   <link rel="manifest" href="manifest.webmanifest">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="Paydial">
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
   <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
 
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <div class="frame" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+  <a class="skip-link" href="#main">Skip to content</a>
 
   <!-- Sign-in / onboarding -->
   <main id="lock" class="lock" hidden>
     <div class="lock-panel panel">
       <svg class="lock-dial" viewBox="0 0 200 200" aria-hidden="true">
-        <circle cx="100" cy="100" r="92" class="ld-ticks"/>
-        <circle cx="100" cy="100" r="74" class="ld-ring"/>
-        <circle cx="100" cy="100" r="74" class="ld-arc"/>
-        <circle cx="100" cy="100" r="52" class="ld-ring"/>
-        <circle cx="100" cy="100" r="52" class="ld-arc2"/>
-        <rect x="84" y="84" width="32" height="32" class="ld-core"/>
-        <circle cx="100" cy="100" r="7" class="ld-hole"/>
+        <rect width="200" height="200" rx="46" class="ld-tile"/>
+        <circle cx="100" cy="100" r="58" class="ld-ring"/>
+        <circle cx="100" cy="100" r="58" class="ld-arc"/>
+        <circle cx="100" cy="100" r="9" class="ld-hole"/>
       </svg>
       <h1 class="wordmark">Paydial</h1>
       <p class="tag">Shifts · pay · paydays</p>
@@ -139,12 +135,13 @@
         <button class="link" type="button" data-signout>Not you? Sign out</button>
       </form>
     </div>
+    <footer class="legal-foot"><span>© 2026 Uttam Muthukrishnan</span><a href="legal.html#impressum">Legal notice</a><a href="legal.html#datenschutz">Privacy</a><span class="lang-switch" role="group" aria-label="Language" translate="no"><button type="button" data-lang="de" lang="de">DE</button><button type="button" data-lang="en" lang="en">EN</button></span></footer>
   </main>
 
   <!-- The app -->
   <div id="app" class="app" hidden>
     <header class="topbar">
-      <span class="brand"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 1-8.5 6"/><rect x="8.5" y="8.5" width="7" height="7"/><circle cx="12" cy="12" r="1.6"/></svg>Paydial</span>
+      <span class="brand"><svg viewBox="0 0 24 24" aria-hidden="true"><circle class="track" cx="12" cy="12" r="8.5"/><path d="M12 3.5a8.5 8.5 0 1 1-8.5 8.5"/><circle class="dot" cx="12" cy="12" r="1.8"/></svg>Paydial</span>
       <div class="topbar-actions">
         <span class="sync" id="syncPill" data-state="ok" title="Sync status"><i></i><span>Synced</span></span>
         <button class="btn ghost" id="settingsBtn" type="button">Settings</button>
@@ -165,7 +162,7 @@
       <button class="btn ghost" type="button" id="installTipClose">Got it</button>
     </div>
 
-    <main class="layout">
+    <main class="layout" id="main" tabindex="-1">
       <section class="dial-panel panel" aria-labelledby="monthTitle">
         <div class="month-head">
           <button class="btn icon" id="prevMonth" type="button" aria-label="Previous month">‹</button>
@@ -193,6 +190,12 @@
       </section>
 
       <div class="side">
+        <section class="next-pay panel" id="nextPay" aria-labelledby="npLabel" hidden>
+          <span class="label" id="npLabel">Next payday</span>
+          <b id="npAmount"></b>
+          <p class="np-when" id="npWhen"></p>
+          <button class="btn primary" id="npSetup" type="button" hidden>Show my take-home pay</button>
+        </section>
         <section class="clock panel" id="clock" aria-live="polite">
           <div class="clock-text">
             <span class="label" id="clockStatus">You're off the clock.</span>
@@ -231,6 +234,7 @@
         </section>
       </div>
     </main>
+    <footer class="app-foot"><span>© 2026 Uttam Muthukrishnan · Paydial</span><span>Estimates, not tax advice.</span><a href="legal.html#impressum">Legal notice</a><a href="legal.html#datenschutz">Privacy</a><span class="lang-switch" role="group" aria-label="Language" translate="no"><button type="button" data-lang="de" lang="de">DE</button><button type="button" data-lang="en" lang="en">EN</button></span></footer>
   </div>
 
   <!-- Shift dialog -->
@@ -281,62 +285,98 @@
       <p class="small-print" id="taxRatesInfo">Loading this year's rates&hellip;</p>
 
       <h4>About you</h4>
-      <label class="check"><input type="checkbox" name="german"> Work out German tax and insurance</label>
+      <label class="check"><input type="checkbox" name="german"> Show my take-home pay after German tax and insurance</label>
       <div class="stack" id="taxPersonal">
+        <p class="small-print">A few questions about your life. Paydial works out your tax class and the rest for you. Nothing here leaves this device.</p>
+
+        <fieldset class="q-group">
+          <legend>Are you married or in a registered civil partnership?</legend>
+          <div class="seg-choice">
+            <label><input type="radio" name="married" value="no"> No</label>
+            <label><input type="radio" name="married" value="yes"> Yes</label>
+          </div>
+        </fieldset>
+        <fieldset class="q-group" data-if="married">
+          <legend>Does your spouse or partner also earn money?</legend>
+          <div class="seg-choice">
+            <label><input type="radio" name="partnerWorks" value="no"> No</label>
+            <label><input type="radio" name="partnerWorks" value="yes"> Yes</label>
+          </div>
+        </fieldset>
+        <fieldset class="q-group" data-if="partner">
+          <legend>Who earns more?</legend>
+          <div class="seg-choice">
+            <label><input type="radio" name="share" value="0.7"> Me, clearly</label>
+            <label><input type="radio" name="share" value="0.5"> About the same</label>
+            <label><input type="radio" name="share" value="0.3"> My partner, clearly</label>
+          </div>
+        </fieldset>
+        <fieldset class="q-group" data-if="single">
+          <legend>Does a child live with you whom you raise on your own?</legend>
+          <div class="seg-choice">
+            <label><input type="radio" name="singleParent" value="no"> No</label>
+            <label><input type="radio" name="singleParent" value="yes"> Yes</label>
+          </div>
+        </fieldset>
+
+        <div class="suggest" id="classSuggest" aria-live="polite">
+          <b id="classSuggestTitle"></b>
+          <p id="classSuggestWhy"></p>
+        </div>
+        <details class="manual" id="classManualBox">
+          <summary>My payslip shows a different tax class</summary>
+          <div class="stack">
+            <label>Tax class on my payslip
+              <select name="taxClass">
+                <option value="">Use the suggestion</option>
+                <option value="1">I</option>
+                <option value="2">II</option>
+                <option value="3">III</option>
+                <option value="4">IV</option>
+                <option value="5">V</option>
+              </select>
+            </label>
+            <p class="small-print">Your payslip (Lohnabrechnung) shows it as "StKl" or "Steuerklasse". The class your employer uses is the one that counts.</p>
+          </div>
+        </details>
+
         <div class="row2 keep">
-          <label>Tax class
-            <select name="taxClass">
-              <option value="1">I: single</option>
-              <option value="2">II: single parent</option>
-              <option value="3">III: married, earns more</option>
-              <option value="4">IV: married, similar pay</option>
-              <option value="5">V: married, earns less</option>
-            </select>
-          </label>
-          <label>State
+          <label>Your age <input name="age" type="number" inputmode="numeric" min="14" max="99" step="1" autocomplete="off"></label>
+          <label>Where you live
             <select name="state" id="taxState"></select>
           </label>
         </div>
-
-        <details class="tax-finder" id="taxFinder">
-          <summary>Not sure about your tax class?</summary>
-          <div class="stack">
-            <label class="check"><input type="checkbox" name="fMarried"> I'm married or in a civil partnership</label>
-            <label class="check" data-if="married"><input type="checkbox" name="fPartnerWorks"> My partner earns money too</label>
-            <label data-if="partner">My share of our combined pay
-              <select name="fShare">
-                <option value="0.7">More than about 60%</option>
-                <option value="0.5" selected>About half</option>
-                <option value="0.3">Less than about 40%</option>
-              </select>
-            </label>
-            <label class="check" data-if="single"><input type="checkbox" name="fSingleParent"> A child lives with me and I raise them alone</label>
-            <p class="preview" id="taxFinderResult" aria-live="polite"></p>
-            <button class="btn ghost small" type="button" id="taxFinderUse">Use this class</button>
-          </div>
-        </details>
         <div class="row2 keep">
-          <label>Age <input name="age" type="number" inputmode="numeric" min="14" max="99" step="1"></label>
-          <label>Children (any age) <input name="children" type="number" inputmode="numeric" min="0" max="20" step="1"></label>
-        </div>
-        <div class="row2 keep">
+          <label>Children <input name="children" type="number" inputmode="numeric" min="0" max="20" step="1"></label>
           <label>Of them under 25 <input name="under25" type="number" inputmode="numeric" min="0" max="20" step="1" placeholder="All"></label>
-          <label>Health fund extra rate (%) <input name="extraRate" type="number" inputmode="decimal" min="0" max="9.99" step="0.01"></label>
         </div>
-        <label class="check"><input type="checkbox" name="church"> I pay church tax</label>
+
+        <fieldset class="q-group">
+          <legend>Are you a member of a church that collects church tax?</legend>
+          <p class="small-print">For example the Catholic or Protestant church, or a Jewish community. If you've left the church officially, choose No.</p>
+          <div class="seg-choice">
+            <label><input type="radio" name="church" value="no"> No</label>
+            <label><input type="radio" name="church" value="yes"> Yes</label>
+          </div>
+        </fieldset>
+
+        <label>Your health insurer's extra rate (%) <span class="opt">Zusatzbeitrag</span>
+          <input name="extraRate" type="number" inputmode="decimal" min="0" max="9.99" step="0.01">
+        </label>
+        <p class="small-print">Every public health insurer (Krankenkasse) sets its own extra rate. It's in their letter or on their website. Leave the average if you're not sure; it changes take-home pay by only a few euros.</p>
       </div>
 
       <h4>Your jobs</h4>
-      <p class="small-print">Each job pays on its own schedule. Your main job uses your tax class; other jobs are taxed in class VI, except a minijob.</p>
+      <p class="small-print">Each job has its own pay period and payday. Look at your contract or payslip ("Abrechnungszeitraum"); if unsure, most employers pay for the calendar month at the end of the month.</p>
       <div class="tax-jobs" id="taxJobs"></div>
 
-      <h4>Try an amount</h4>
+      <h4>Quick calculator</h4>
+      <p class="small-print">Try any monthly pay, for example to compare a job offer.</p>
       <label>Kind of job
         <select name="category">
-          <option value="employee">Full-time employee</option>
-          <option value="parttime">Part-time employee</option>
+          <option value="parttime">Employee (full- or part-time)</option>
           <option value="minijob">Minijob</option>
-          <option value="student">Working student (Werkstudent)</option>
+          <option value="student">Working student (enrolled, Werkstudent)</option>
           <option value="apprentice">Apprentice (Azubi)</option>
         </select>
       </label>
@@ -428,14 +468,14 @@
       <details class="sec-info">
         <summary>How your data is protected</summary>
         <ul>
-          <li><b>Only you can see your shifts.</b> The database checks every request against your login, so no other account, including your friends', can read or change them.</li>
+          <li><b>Only you can see your shifts.</b> The database checks every request against your login, so no other account can read or change them.</li>
           <li><b>Encrypted in transit.</b> Everything travels over HTTPS. Your password is never stored, only a one-way hash of it.</li>
-          <li><b>Invite only.</b> New accounts need an invited email and a code sent to it.</li>
+          <li><b>Confirmed emails only.</b> New accounts need a code sent to the email address.</li>
           <li><b>Guessing is blocked.</b> Wrong passwords and codes are limited on this device and on the server.</li>
           <li><b>Leaked passwords are refused.</b> New passwords are checked against known data leaks. Only the first 5 characters of a scrambled fingerprint of the password are sent, never the password itself.</li>
           <li><b>Two-step sign-in</b> (optional) means a stolen password alone isn't enough to get in.</li>
           <li><b>App lock</b> (optional) asks for Face ID, Touch ID or your passcode when you come back to the app.</li>
-          <li><b>Locked-down page.</b> The page only runs its own code and one fixed version of the Supabase library, and won't open inside another website.</li>
+          <li><b>Locked-down page.</b> The page only runs its own code and fonts, loads nothing from other companies, and won't open inside another website.</li>
           <li><b>Your data stays yours.</b> No ads, trackers or analytics. Export it any time, and delete your account and every shift whenever you want.</li>
         </ul>
       </details>
@@ -482,10 +522,11 @@
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <!-- integrity: the browser refuses this file if the CDN copy is ever changed -->
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js" integrity="sha256-hZaWX+kY5lZgChtWjToWj1wNPSKmAIhrtvRKZVXbAec=" crossorigin="anonymous"></script>
+  <!-- Supabase client v2.45.4, kept in this site (vendor/) so no request goes to a CDN; integrity pins the exact file. -->
+  <script src="vendor/supabase.js" integrity="sha256-hZaWX+kY5lZgChtWjToWj1wNPSKmAIhrtvRKZVXbAec="></script>
   <script src="config.js"></script>
   <script src="api/v1/de-payroll.js"></script>
+  <script src="i18n.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

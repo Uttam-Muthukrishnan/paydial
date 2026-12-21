@@ -22,6 +22,7 @@ jobs:
       - name: JavaScript parses
         run: |
           node --check app.js
+          node --check i18n.js
           node --check sw.js
           node --check config.js
           node --check api/v1/de-payroll.js
@@ -32,7 +33,7 @@ jobs:
       - name: Every file the app and service worker load exists
         run: |
           set -e
-          for f in index.html style.css app.js config.js sw.js manifest.webmanifest icons/icon-192.png icons/icon-512.png icons/apple-touch-icon.png api/v1/de-payroll.js api/v1/index.json; do
+          for f in index.html legal.html style.css app.js i18n.js config.js sw.js manifest.webmanifest vendor/supabase.js vendor/fonts/atkinson-next-latin.woff2 vendor/fonts/atkinson-mono-latin.woff2 icons/icon-192.png icons/icon-512.png icons/apple-touch-icon.png api/v1/de-payroll.js api/v1/index.json; do
             test -f "$f" || { echo "::error::missing $f"; exit 1; }
           done
           grep -qE 'punchcard-v[0-9]|FAMILY \+ "[0-9]+"' sw.js || { echo "::error::sw.js has no cache version"; exit 1; }
@@ -44,6 +45,11 @@ jobs:
           if grep -nE 'service_role|sb_secret_' config.js app.js index.html; then
             echo "::error::a secret Supabase key must never be in the site files"; exit 1
           fi
+          # GDPR: no fonts or scripts from other companies (visitor IPs would go to them).
+          if grep -nE 'fonts.googleapis|fonts.gstatic|cdn.jsdelivr|unpkg.com' index.html legal.html style.css; then
+            echo "::error::load fonts and scripts from this site, not from a third party"; exit 1
+          fi
+          grep -q 'legal.html#impressum' index.html || { echo "::error::the Impressum link is missing"; exit 1; }
 
       - name: Payroll API gives the known 2026 results
         run: node tests/de-payroll.test.js
