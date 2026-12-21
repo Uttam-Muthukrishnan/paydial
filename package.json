@@ -10,16 +10,19 @@
     "sync": "node scripts/build-www.mjs && cap sync",
     "android": "node scripts/build-www.mjs && cap sync android && cap open android",
     "ios": "node scripts/build-www.mjs && cap sync ios && cap open ios",
-    "assets": "powershell -ExecutionPolicy Bypass -File scripts/draw-resources.ps1 && capacitor-assets generate --android --ios --assetPath resources --iconBackgroundColor \"#0B6E79\" --iconBackgroundColorDark \"#0A161D\" --splashBackgroundColor \"#0B6E79\" --splashBackgroundColorDark \"#0A161D\"",
-    "test": "node tests/de-payroll.test.js"
+    "assets": "powershell -ExecutionPolicy Bypass -File scripts/draw-resources.ps1 && capacitor-assets generate --android --ios --assetPath resources --iconBackgroundColor \"#A3190A\" --iconBackgroundColorDark \"#160201\" --splashBackgroundColor \"#A3190A\" --splashBackgroundColorDark \"#160201\"",
+    "test": "node tests/de-payroll.test.js && node tests/ui.test.mjs"
   },
   "dependencies": {
     "@capacitor/android": "^9.2.0",
     "@capacitor/app": "^9.0.2",
     "@capacitor/core": "^9.2.0",
+    "@capacitor/filesystem": "^9.0.0",
+    "@capacitor/haptics": "^9.0.0",
     "@capacitor/ios": "^9.2.0",
     "@capacitor/local-notifications": "^9.0.1",
     "@capacitor/privacy-screen": "^3.0.0",
+    "@capacitor/share": "^9.0.3",
     "@capacitor/splash-screen": "^9.0.2",
     "@capacitor/status-bar": "^9.0.2",
     "@capgo/capacitor-native-biometric": "^9.0.2"

@@ -140,6 +140,12 @@ Take them from the app on a phone or emulator, in German and English. Suggested 
 4. Clocked in, with the running timer
 5. Settings with Reminders, Export and Delete my account
 
+## iPhone privacy manifest
+
+The Filesystem plugin (used to share exports) reads file dates, and Apple wants that declared. The file is ready:
+`ios/App/App/PrivacyInfo.xcprivacy`. In Xcode, right-click the App folder, choose "Add Files to App…", pick it and
+tick the App target. Run `npm run sync` on the Mac first, so the Share, Filesystem and Haptics plugins are linked.
+
 | Store | Required sizes |
 |---|---|
 | App Store | 6.9" iPhone (1320 × 2868) and 13" iPad (2064 × 2752) if iPad is supported |

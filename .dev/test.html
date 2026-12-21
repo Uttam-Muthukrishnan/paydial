@@ -202,7 +202,9 @@ window.supabase = { createClient: () => ({
           let rows = mine();
           if (rng) rows = rows.slice(rng[0], rng[1] + 1);
           mockLog.push(`select ${t}${rng ? ` ${rng}` : ""}`);
-          return Promise.resolve({ data: single ? rows[0] || null : rows, error: null });
+          const answer = { data: single ? rows[0] || null : rows, error: null };
+          // window.mockSlow = 800: the answer is worked out now but arrives later, like a slow connection.
+          return window.mockSlow ? new Promise((r) => setTimeout(() => r(answer), window.mockSlow)) : Promise.resolve(answer);
         };
         const q = {
           order: () => q, range: (a, b) => { rng = [a, b]; return q; },
@@ -269,6 +271,9 @@ if (/[?&]app=1/.test(location.search)) {
         exitApp: async () => {},
       },
       StatusBar: { setStyle: async () => {}, setBackgroundColor: async () => {} },
+      Filesystem: { writeFile: async ({ path, data }) => { mockLog.push(`write ${path} ${data.length}`); return { uri: `file:///cache/${path}` }; } },
+      Share: { share: async ({ files }) => { mockLog.push(`share ${files.join()}`); } },
+      Haptics: { impact: async () => {}, notification: async () => {} },
     },
   };
   window.mockAppEvent = (ev) => listeners[ev] && listeners[ev]();

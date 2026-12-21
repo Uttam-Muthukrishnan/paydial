@@ -46,7 +46,13 @@ Plenty of students work two part-time jobs, sometimes on the same day: a warehou
 | **Multiple jobs** | Unlimited part-time jobs, each with a name, hourly pay and colour. Removing a job keeps its past shifts, tagged *(removed)*. |
 | **Month view** | The dial, monthly totals (pay, hours, shifts, days worked, days off), a per-job breakdown and the shift list. Swipe or use ← → to change month. |
 | **Paydays, tax & net pay (Germany)** | Each job keeps its own pay period and payday; see what every payday brings, after tax and insurance, updating live while you work. Covers full-time, part-time, minijob, midijob, working student or apprentice, any tax class and state. Works from gross to net or net to gross, with a tax class finder. Rates update themselves from the [German payroll API](docs/API.md), which any app can use. |
-| **Export** | Download any month as CSV for Excel or Google Sheets, including a Job column and a total row. |
+| **Export** | Download any month as CSV for Excel or Google Sheets, including a Job column and a total row (in the German format when the app is in German). |
+| **Timesheet** | Print a month, or save it as a PDF, as a timesheet per job with start, end, break, hours and signature lines. |
+| **Calendar** | Save the paydays of the next six months, and shifts you've planned, as a calendar file (.ics). |
+| **Breaks** | Time a break while clocked in; it's taken off your hours when you clock out. |
+| **Goal and six-month chart** | Set a goal for the month and compare the last six months. Tap a bar to open that month. |
+| **German limits** | The minijob limit, the 20-hour week for working students, and hints on breaks, the 10-hour day and rest time. |
+| **Quick entry** | Your usual shifts in one tap, Repeat on any shift, and Undo after deleting one. |
 | **Works offline** | Changes save on the device straight away and upload when the connection returns. Nothing is lost if the server refuses a change: it stays on the device with *Try again* / *Discard*. |
 | **Install as an app** | Add to the Home Screen on iPhone or Android, or install from Chrome or Edge on a laptop. It opens full-screen and stays signed in. |
 | **Accounts** | Sign up with email and a 6-digit code; reset a forgotten password with a code. Each person sees only their own data. |

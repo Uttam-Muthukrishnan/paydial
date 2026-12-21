@@ -10,8 +10,7 @@
   <meta name="referrer" content="no-referrer">
   <title>Paydial</title>
   <meta name="description" content="Track shifts, pay and paydays, and see your take-home pay after German tax and insurance. Private and synced across your devices.">
-  <meta name="theme-color" content="#EDF1F3" media="(prefers-color-scheme: light)">
-  <meta name="theme-color" content="#0A161D" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#2E0402">
   <meta name="color-scheme" content="light dark">
 
   <!-- Install as an app (iOS + Android) -->
@@ -23,10 +22,22 @@
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
   <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
 
+  <link rel="preload" href="vendor/fonts/atkinson-next-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
+
+  <!-- Shown at once while the app starts, so there's never a blank page -->
+  <div id="splash" class="splash" role="status" aria-label="Loading Paydial">
+    <svg class="lock-dial" viewBox="0 0 200 200" aria-hidden="true">
+      <rect width="200" height="200" rx="46" class="ld-tile"/>
+      <circle cx="100" cy="100" r="58" class="ld-ring"/>
+      <circle cx="100" cy="100" r="58" class="ld-arc"/>
+      <circle cx="100" cy="100" r="9" class="ld-hole"/>
+    </svg>
+  </div>
+  <noscript><p class="noscript">Paydial braucht JavaScript. · Paydial needs JavaScript.</p></noscript>
 
   <!-- Sign-in / onboarding -->
   <main id="lock" class="lock" hidden>
@@ -163,10 +174,12 @@
           </section>
 
           <div class="card-stack">
-            <section class="clock glass" id="clock" aria-live="polite">
+            <section class="clock glass" id="clock" aria-label="Clock">
               <div class="clock-text">
-                <span class="label" id="clockStatus">You're off the clock.</span>
-                <span class="clock-timer" id="clockTimer" hidden>0:00:00</span>
+                <span class="label" id="clockStatus" aria-live="polite">You're off the clock.</span>
+                <span class="clock-timer" id="clockTimer" role="timer" hidden>0:00:00</span>
+                <span class="clock-earned" id="clockEarned" hidden><b id="clockEarnedSum" role="img"></b> <span>earned so far</span></span>
+                <div class="break-row"><button class="glass-pill" id="breakBtn" type="button" hidden><span>Start break</span></button><small id="breakSum" hidden></small></div>
                 <div class="job-pick" id="clockJobs" role="radiogroup" aria-label="Job to clock in to" hidden></div>
               </div>
               <button class="btn light big" id="clockBtn" type="button">Clock in</button>
@@ -222,7 +235,7 @@
               <g id="dialNeedle" class="d-needle"><line x1="200" y1="116" x2="200" y2="84"/><line x1="200" y1="22" x2="200" y2="10"/><rect x="195.5" y="3.5" width="9" height="9"/></g>
               <circle cx="200" cy="200" r="82" class="d-core"/>
             </svg>
-            <div class="dial-center" aria-live="polite">
+            <div class="dial-center">
               <span class="dc-label" id="dcLabel">This month</span>
               <span class="dc-value" id="dcValue">0</span>
               <span class="dc-sub" id="dcSub">hours</span>
@@ -234,7 +247,10 @@
 
         <div class="side">
           <section class="stats panel" aria-label="Month totals">
-            <div class="stat main"><span class="label">Earned this month, before tax</span><b id="sumPay" class="amount">0</b></div>
+            <div class="stat main"><span class="label">Earned this month, before tax</span><b id="sumPay" class="amount">0</b>
+              <div class="goal-bar" id="goalBar" aria-hidden="true" hidden><i></i></div>
+              <div class="goal-row"><span id="goalText"></span><button class="link" type="button" id="goalBtn">Set a goal for the month</button></div>
+            </div>
             <div class="stat"><span class="label">Hours</span><b id="sumHours">0</b></div>
             <div class="stat"><span class="label">Shifts</span><b id="sumShifts">0</b></div>
             <div class="stat"><span class="label">Days worked</span><b id="sumDays">0</b></div>
@@ -246,6 +262,17 @@
             <ol class="payday-list" id="paydayList"></ol>
             <p class="empty" id="paydayEmpty" hidden>Nothing to be paid yet. Log a shift or clock in, and what you've earned shows here by payday.</p>
             <p class="small-print payday-note" id="paydayNote"></p>
+          </section>
+
+          <section class="limits panel" id="limits" aria-labelledby="limitsTitle" hidden>
+            <div class="log-head"><h3 id="limitsTitle">Your limits</h3></div>
+            <ul class="limit-list" id="limitList"></ul>
+          </section>
+
+          <section class="trend panel" id="trend" aria-labelledby="trendTitle" hidden>
+            <div class="log-head"><h3 id="trendTitle">Six months at a glance</h3></div>
+            <div class="bars" id="trendBars" role="group" aria-label="Pay per month"></div>
+            <p class="small-print" id="trendNote"></p>
           </section>
 
           <section class="log panel" id="shifts" aria-labelledby="logTitle">
@@ -271,6 +298,7 @@
   <dialog id="shiftDialog" class="sheet">
     <form id="shiftForm" class="stack" method="dialog">
       <h3 id="shiftDialogTitle">Log a shift</h3>
+      <div class="quick-picks" id="shiftQuickBox" hidden><span class="label" id="quickLabel">Your usual shifts</span><div class="job-pick" id="shiftQuick" role="group" aria-labelledby="quickLabel"></div></div>
       <div class="job-pick" id="shiftJobs" role="radiogroup" aria-label="Job" hidden></div>
       <label>Date <input name="date" type="date" required min="2000-01-01" max="2100-12-31"></label>
       <div class="row2 keep">
@@ -278,18 +306,35 @@
         <label>End <input name="end" type="time" required></label>
       </div>
       <div class="row2 keep">
-        <label>Unpaid break (min) <input name="breakMin" type="number" min="0" max="1440" step="5" value="0" inputmode="numeric"></label>
+        <label>Unpaid break (min) <input name="breakMin" type="number" min="0" max="1440" step="1" value="0" inputmode="numeric"></label>
         <label>Rate <input name="rate" type="number" min="0" max="100000" step="0.01" required inputmode="decimal"></label>
       </div>
       <label>Note <span class="opt">optional</span> <input name="note" maxlength="120" placeholder="e.g. closing shift"></label>
       <p class="preview" id="shiftPreview"></p>
-      <p class="warn" id="shiftWarn" hidden></p>
+      <p class="warn" id="shiftWarn" role="status" hidden></p>
+      <div class="law" id="lawHint" role="status" hidden><p id="lawText"></p><button class="btn ghost small" type="button" id="lawFix"></button></div>
       <p class="error" role="alert" id="shiftError"></p>
       <div class="sheet-actions">
         <button class="btn danger" type="button" id="deleteShiftBtn" hidden>Delete</button>
+        <button class="btn ghost" type="button" id="repeatShiftBtn" hidden>Repeat</button>
         <span class="spacer"></span>
         <button class="btn ghost" type="button" data-close>Cancel</button>
         <button class="btn primary" type="submit">Save shift</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Monthly goal -->
+  <dialog id="goalDialog" class="sheet" aria-labelledby="goalTitle">
+    <form id="goalForm" class="stack" method="dialog">
+      <h3 id="goalTitle">Your goal for the month</h3>
+      <p class="small-print">How much would you like to earn in a month, before tax? The bar under your monthly pay fills up as you get closer.</p>
+      <label><span>Goal (<span id="goalCur" translate="no">EUR</span>)</span> <input name="amount" type="number" inputmode="decimal" min="0" max="100000" step="0.01" autocomplete="off"></label>
+      <div class="sheet-actions">
+        <button class="btn danger" type="button" id="goalDel" hidden>Remove goal</button>
+        <span class="spacer"></span>
+        <button class="btn ghost" type="button" data-close>Cancel</button>
+        <button class="btn primary" type="submit">Save goal</button>
       </div>
     </form>
   </dialog>
@@ -464,6 +509,8 @@
       <p class="small-print">Your shifts are saved to your account and show up on every device you sign in on.</p>
       <div class="btn-row">
         <button class="btn ghost" type="button" id="exportCsvBtn">Export this month (CSV)</button>
+        <button class="btn ghost" type="button" id="printSheetBtn">Timesheet to print or save as PDF</button>
+        <button class="btn ghost" type="button" id="exportIcsBtn">Paydays for my calendar (.ics)</button>
       </div>
 
       <hr>
@@ -557,7 +604,10 @@
     </div>
   </div>
 
-  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <div class="toast" id="toast" popover="manual"><span id="toastMsg"></span><button type="button" id="toastBtn" hidden></button></div>
+  <p class="sr-only" id="toastSay" role="status"></p>
+  <!-- The timesheet, filled in and shown only when printing -->
+  <div id="print"></div>
 
   <!-- Supabase client v2.45.4, kept in this site (vendor/) so no request goes to a CDN; integrity pins the exact file. -->
   <script src="vendor/supabase.js" integrity="sha256-hZaWX+kY5lZgChtWjToWj1wNPSKmAIhrtvRKZVXbAec="></script>

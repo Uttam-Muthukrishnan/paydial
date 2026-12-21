@@ -17,7 +17,7 @@ jobs:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with:
-          node-version: 20
+          node-version: 22
 
       - name: JavaScript parses
         run: |
@@ -65,3 +65,18 @@ jobs:
 
       - name: Payroll API gives the known 2026 results
         run: node tests/de-payroll.test.js
+
+  # Uses the app like a person would, in Chrome, against the fake server. Three parts side by side.
+  ui:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - run: node tests/ui.test.mjs ${{ matrix.part }}/3
