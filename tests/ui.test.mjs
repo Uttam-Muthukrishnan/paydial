@@ -35,7 +35,7 @@ for (const lang of ["en", "de"]) for (const [size, o] of [["phone", {}], ["small
 }
 
 await test("first start shows the sign-in screen, wrong password is explained", {}, async (p) => {
-  await p.until(() => document.querySelector("#signInForm") && !document.querySelector("#signInForm").hidden && document.querySelector("#splash").hidden);
+  await p.until(() => document.querySelector("#signInForm") && !document.querySelector("#signInForm").hidden && document.querySelector("#splash").hidden, 15000);
   await set(p, "#signInForm [name=email]", "test@example.com"); await set(p, "#signInForm [name=password]", "wrong-pass-1");
   await p.click("#signInForm button[type=submit]");
   await p.until(() => /don't match/.test(document.querySelector("#signInForm .error").textContent));
@@ -192,7 +192,7 @@ await test("phone app: reminders, back button and sharing a file", { seed: perso
 });
 
 await test("the real page opens with no connection at all", { path: "/" }, async (p) => {
-  await p.until(() => !document.querySelector("#signInForm").hidden);
+  await p.until(() => document.querySelector("#signInForm")?.hidden === false, 15000);
   await p.eval(() => navigator.serviceWorker.ready.then(() => true));
   await p.until(() => !!navigator.serviceWorker.controller);
   b.down(true);

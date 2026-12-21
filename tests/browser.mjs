@@ -39,8 +39,9 @@ export async function start() {
   const dir = mkdtempSync(join(tmpdir(), "paydial-ui-"));
   const proc = spawn(exe, ["--headless=new", "--remote-debugging-port=0", `--user-data-dir=${dir}`, "--no-first-run", "--no-default-browser-check", "--disable-extensions", ...(process.env.CI ? ["--no-sandbox"] : []), "about:blank"], { stdio: "ignore" });
   const portFile = join(dir, "DevToolsActivePort");
-  for (let i = 0; i < 100 && !existsSync(portFile); i++) await wait(100);
-  await wait(100);
+  const ready = () => existsSync(portFile) && readFileSync(portFile, "utf8").includes("/devtools/");
+  for (let i = 0; i < 400 && !ready(); i++) await wait(100); // a busy machine can need a while to start it
+  if (!ready()) { proc.kill(); server.close(); throw new Error("The browser didn't start within 40 seconds."); }
   const [port, path] = readFileSync(portFile, "utf8").trim().split("\n");
   const ws = new WebSocket(`ws://127.0.0.1:${port}${path}`);
   await new Promise((r, j) => { ws.onopen = r; ws.onerror = j; });
