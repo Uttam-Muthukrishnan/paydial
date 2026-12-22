@@ -256,6 +256,30 @@ await test("assistant: AI only after consent, never with your own numbers", { se
   await p.eval(() => { mock.ai = "limit"; }); assert.match(await ask(p, "zebra four"), /used all of today/);
 });
 
+for (const [lang, width] of [["en", 1280], ["de", 390], ["de", 320]]) await test(`project website: opens, fits, one language: ${lang}, ${width}`, { path: "/about/", lang, width, height: 800 }, async (p) => {
+  await p.until(() => document.querySelectorAll("#figs tbody tr").length === 5, 15000);
+  assert.ok(await p.eval(() => document.documentElement.scrollWidth <= innerWidth), "scrolls sideways");
+  await p.eval(() => document.querySelectorAll("img").forEach((i) => { i.loading = "eager"; }));
+  await p.until(() => [...document.images].every((i) => i.complete && i.naturalWidth), 8000);
+  if (lang === "de") assert.deepEqual(await p.eval(() => [...document.querySelectorAll("[data-de]")].filter((e) => e.textContent !== e.dataset.de).length + [...document.querySelectorAll("main h1, main h2, main h3, main p, main li, main dt, main dd, .foot a")].filter((e) => !e.children.length && e.textContent.trim() && !e.dataset.de).length), 0, "English left over");
+  // The amounts on the page must be what the calculator gives.
+  const nets = await p.eval(async () => { const r = await (await fetch("../api/v1/de/2026.json")).json(), o = { state: "BE", age: 25, children: 0, gross: 1000 }; return [["student", 1], ["employee", 1], ["employee", 6]].map(([category, taxClass]) => Math.round(GermanPayroll.calculate({ ...o, category, taxClass }, r).monthly.net)); });
+  assert.deepEqual(await p.eval(() => [...document.querySelectorAll("#same dd")].map((e) => Number(e.dataset.net))), nets);
+});
+
+for (const [lang, width, height] of [["en", 1920, 1080], ["de", 1280, 720], ["de", 1024, 768]]) await test(`project website: presentation: ${lang}, ${width}`, { path: "/about/", lang, width, height }, async (p) => {
+  await p.until(() => document.querySelectorAll("#figs tbody tr").length === 5, 15000);
+  await p.eval(() => { document.documentElement.requestFullscreen = null; }); await p.click("#present");
+  for (let i = 1; i <= 7; i++) {
+    await p.until((t) => document.querySelector("#count").textContent === t, 4000, `${i} / 7`); await wait(150);
+    assert.ok(await p.eval(() => { const s = document.querySelector(".here"); return s.scrollHeight <= s.clientHeight + 1 && s.scrollWidth <= s.clientWidth + 1; }), `slide ${i} is cut off`);
+    assert.equal(await p.eval(() => [...document.querySelectorAll(".scene")].filter((s) => s.offsetHeight).length), 1);
+    await p.key("PageDown");
+  }
+  assert.equal(await p.text("#count"), "7 / 7"); await p.key("Home"); assert.equal(await p.text("#count"), "1 / 7");
+  await p.key("Escape"); assert.equal(await p.eval(() => document.body.classList.contains("present") || !document.querySelector("#deck").hidden), false);
+});
+
 await b.stop();
 console.log(`${passed} passed, ${failed} failed.`);
 process.exit(failed ? 1 : 0);

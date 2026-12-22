@@ -4,6 +4,9 @@ Notable changes to Paydial (and, before the split, Punchcard). Dates are UTC.
 
 ## Unreleased: Paydial
 
+### Project website
+- `about/`: what Paydial does, with real screenshots and live calculations, in German and English. "Present" shows it as seven full-screen slides, controlled with a clicker, arrow keys or swipes
+
 ### Demo, assistant and 2027 rules
 - Demo: `?demo` opens the whole app with made-up data that lives only in the browser tab
 - Front page for website visitors: take-home calculator, current figures with sources, what the app does

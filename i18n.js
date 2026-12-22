@@ -381,6 +381,7 @@
     "Lost a phone or signed in on someone else's computer? Sign out everywhere ends every session, including this one.": "Handy verloren oder an einem fremden Computer angemeldet? „Überall abmelden“ beendet alle Sitzungen, auch diese.",
     "Sign out everywhere": "Überall abmelden",
     "How your data is protected": "So werden Ihre Daten geschützt",
+    "About the project": "Über das Projekt",
     "Only you can see your shifts.": "Nur Sie sehen Ihre Schichten.",
     "The database checks every request against your login, so no other account can read or change them.": "Die Datenbank prüft jede Anfrage gegen Ihre Anmeldung; kein anderes Konto kann sie lesen oder ändern.",
     "Encrypted in transit.": "Verschlüsselt übertragen.",
