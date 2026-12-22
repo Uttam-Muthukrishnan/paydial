@@ -130,10 +130,18 @@ tbody tr { transition: background .2s; } tbody tr:hover { background: #E9E0DC; }
 
 .still *, .still *::before, .still *::after { animation-play-state: paused !important; } .still .steps i { animation: none !important; }
 
-@media (max-width: 1000px) { .bar nav { display: none; } .split { gap: 32px 40px; } }
+/* ---------- market and business ---------- */
+.crowd { display: grid; grid-template-columns: repeat(9, minmax(0, 1fr)); gap: calc(1 * var(--u)); max-width: calc(42 * var(--u)); margin-top: calc(2.4 * var(--u)); } .who { display: block; width: 100%; max-height: calc(7 * var(--u)); fill: #DCCDC6; } .who.two { fill: #F0A83C; } .who .half { fill: var(--blue); }
+.seen .who { animation: stand .7s var(--ease) both; } .seen .who.two { animation-delay: .35s; } @keyframes stand { from { transform: translateY(18%); opacity: 0; } }
+.sizes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px 48px; margin: calc(2.2 * var(--u)) 0 0; } .sizes div { display: flex; flex-direction: column; } .sizes dd { margin: 0; font-weight: 300; font-size: calc(2.7 * var(--u)); line-height: 1.15; letter-spacing: -.03em; font-variant-numeric: tabular-nums; } .sizes dt { color: var(--soft); font-size: calc(1.1 * var(--u)); }
+.reach { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr) minmax(0, 1.1fr); align-items: center; gap: 4px 32px; margin-top: calc(1.8 * var(--u)); font-size: calc(1.1 * var(--u)); } .reach input { width: 100%; height: 44px; margin: 0; } .reach p { font-weight: 700; font-variant-numeric: tabular-nums; }
+.ways { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 40px 80px; align-items: start; } .panes { display: grid; margin-top: calc(3 * var(--u)); } .pane { grid-area: 1 / 1; margin: 0; grid-template-columns: minmax(0, 1fr); gap: calc(1.8 * var(--u)); visibility: hidden; opacity: 0; transform: translateX(24px); transition: opacity .35s, transform .5s var(--ease); } .pane.on { visibility: visible; opacity: 1; transform: none; }
+
+@media (max-width: 1140px) { .bar nav { display: none; } } @media (max-width: 1000px) { .split { gap: 32px 40px; } }
 @media (max-width: 760px) {
   .scene { padding-top: 64px; padding-bottom: 64px; } .split, .facts, .now, .tour { grid-template-columns: minmax(0, 1fr); } .dial, .qr { justify-self: center; } .qr { max-width: 260px; }
   .same div, .gross { grid-template-columns: 1fr; gap: 6px; } .phone { justify-self: center; height: auto; width: min(100%, 340px); order: 1; } .tour { gap: 28px; } .tour > div:first-child { display: contents; } .steps, .tour .fine { order: 2; margin-top: 0; } .qr-wrap { justify-self: center; width: 260px; }
+  .ways, .reach { grid-template-columns: minmax(0, 1fr); } .ways { gap: 28px; } .ways .steps { order: 0; margin-top: 24px; } .sizes { gap: 14px; } .sizes dd { font-size: clamp(1.25rem, 6.4vw, 2.4rem); } .panes { margin-top: 0; }
   .lane { grid-template-columns: 1fr; } .wire { width: 3px; height: 44px; justify-self: center; } .wire i { width: 100%; height: 40%; animation-name: along-v; }
   @keyframes along-v { from { transform: translateY(-100%); } to { transform: translateY(260%); } } .bar { gap: 12px; padding: 0 16px; }
 }
@@ -153,6 +161,7 @@ tbody tr { transition: background .2s; } tbody tr:hover { background: #E9E0DC; }
 .present #start { padding-top: 5vh; padding-bottom: 9vh; }
 .present .facts, .present .now { margin-top: 5vh; } .present #problem .lead { max-width: 74ch; margin-top: 3vh; } .present .same dd { height: calc(4 * var(--u)); } .present .path { margin-top: 3vh; } .present .path li { padding-bottom: calc(1 * var(--u)); } .present .qr-wrap { width: min(34vw, 62vh); } .present .phone { height: 80vh; aspect-ratio: auto; width: 39.4vh; border-radius: 5vh; } .present .tour { grid-template-columns: minmax(0, 1fr) 40vh; gap: 8vw; } .present .steps { max-width: none; }
 .present #trust .facts { margin-top: 3vh; gap: 2vh 6vw; } .present .lane { margin-top: 3vh; } .present .fine { margin-top: 3vh; }
+.present #market h2 { max-width: 30ch; } .present .ways { gap: 6vw; } .present .pane { margin: 0; }
 .present .acts { display: none; }
 .deck { position: fixed; z-index: 30; right: 24px; bottom: 18px; display: flex; align-items: center; gap: 4px; padding: 4px; border-radius: 99px; background: #2A1712; color: #fff; font-variant-numeric: tabular-nums; }
 #count { min-width: 3.6em; text-align: center; } .deck :focus-visible { outline-offset: -3px; border-radius: 99px; }

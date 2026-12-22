@@ -53,6 +53,21 @@
   shows.problem = { in() { // the three amounts part in front of the audience
     same.classList.add("go"); bars.forEach((dd) => dd.querySelector("i").style.setProperty("--w", 1)); void body.offsetWidth; same.classList.remove("go"); setTimeout(payouts, 350); } };
 
+  /* ---------- how many people this is for ---------- */
+  const sizes = all("#sizes dd"), mil = (v) => new Intl.NumberFormat(locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(v) + (de ? " Mio." : " million"), share = $("#mRange");
+  const count = (dd) => tween(dd, Number(dd.dataset.n), (v) => { dd.textContent = mil(v); });
+  function reach() { const v = Number(share.value), p = new Intl.NumberFormat(locale).format(v) + (de ? " %" : "%"), n = new Intl.NumberFormat(locale).format(Math.round(v / 100 * 4.70e6)); $("#mOut").textContent = de ? `${p} sind ${n} Menschen` : `${p} is ${n} people`; share.setAttribute("aria-valuetext", p); }
+  sizes.forEach((dd) => { dd.dataset.v = dd.dataset.n; dd.textContent = mil(Number(dd.dataset.n)); });
+  share.addEventListener("input", reach); reach();
+  shows.market = { in() { sizes.forEach((dd) => { dd.dataset.v = 0; count(dd); }); } };
+
+  /* ---------- three ways to earn: they take turns until someone picks one ---------- */
+  const ways = all("#ways button"), panes = all(".pane"); let way = 0, wayTimer = 0, picked = false;
+  const pick = (k) => { way = k; ways.forEach((b, i) => { b.classList.remove("run"); if (i === k) b.setAttribute("aria-current", "step"); else b.removeAttribute("aria-current"); }); panes.forEach((e, i) => e.classList.toggle("on", i === k)); };
+  const turn = () => { void body.offsetWidth; ways[way].classList.add("run"); wayTimer = setTimeout(() => { pick((way + 1) % 3); turn(); }, 9000); };
+  ways.forEach((b, k) => b.addEventListener("click", () => { picked = true; clearTimeout(wayTimer); pick(k); }));
+  shows.business = { in() { if (!picked) { pick(way); turn(); } }, out() { clearTimeout(wayTimer); ways.forEach((b) => b.classList.remove("run")); } };
+
   /* ---------- the dial: a month you can fill in yourself ---------- */
   // Days worked: day -> [hours, job]. Job 0 = working student, 1 = minijob.
   const RATE = [17.2, 14.6], work = new Map([[1, 6, 0], [3, 5, 0], [5, 6, 1], [8, 6, 0], [10, 5, 0], [12, 6, 1], [15, 6, 0], [17, 5, 0], [19, 6, 1], [22, 6, 0], [24, 5, 0], [26, 6, 1], [29, 6, 0], [31, 5, 0]].map(([d, h, k]) => [d, [h, k]]));
@@ -165,7 +180,7 @@
     const years = (await get("index.json")).countries.DE.years, y = new Date().getFullYear();
     const now = Object.keys(years).map(Number).filter((n) => n <= y).sort((a, b) => a - b).pop();
     list = await Promise.all([now, now + 1].filter((n) => years[n]).map((n) => get(years[n])));
-    rates = list[0];
+    rates = list[0]; $("#ruleYear").textContent = rates.year;
     const dec = (n) => eur(n, Number.isInteger(n) ? 0 : 2);
     const rows = [
       [de ? "Mindestlohn pro Stunde" : "Minimum wage per hour", (r) => eur(r.minimumWage, 2)],

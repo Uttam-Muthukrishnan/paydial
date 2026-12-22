@@ -263,23 +263,26 @@ for (const [lang, width] of [["en", 1280], ["de", 390], ["de", 320]]) await test
   assert.equal(await p.eval(() => innerWidth), width, "something is wider than the screen");
   await p.until(() => [...document.images].every((i) => i.complete && i.naturalWidth), 8000);
   // Texts that change as you use the page are checked on their own.
-  if (lang === "de") assert.match(await p.eval(() => ["h-problem", "laneSay", "hOut", "dDay", "dHours", "hNow"].map((i) => document.getElementById(i).textContent).join("|")), /^Dieselben 1\.000.€ brutto\..*\|[^|]*(Gerät|übertragen)[^|]*\|2026: .* brutto im Monat\|Nach Tag \d+\|netto für \d+ Stunden\|10 Stunden pro Woche$/);
-  if (lang === "de") assert.deepEqual(await p.eval(() => [...document.querySelectorAll("[data-de]:not(#h-problem, #laneSay)")].filter((e) => e.textContent !== e.dataset.de).length + [...document.querySelectorAll("main h1, main h2, main h3, main p, main li, main dt, main dd, .foot a")].filter((e) => !e.children.length && e.textContent.trim() && !e.dataset.de && e.id !== "hOut").length), 0, "English left over");
+  if (lang === "de") assert.match(await p.eval(() => ["h-problem", "laneSay", "hOut", "dDay", "dHours", "hNow"].map((i) => document.getElementById(i).textContent).join("|")), /^Dieselben 1\.000.€ brutto\..*\|[^|]*(Gerät|übertragen)[^|]*\|20\d\d: .* brutto im Monat\|Nach Tag \d+\|netto für \d+ Stunden\|10 Stunden pro Woche$/);
+  if (lang === "de") assert.deepEqual(await p.eval(() => [...document.querySelectorAll("[data-de]:not(#h-problem, #laneSay)")].filter((e) => e.textContent !== e.dataset.de).length + [...document.querySelectorAll("main h1, main h2, main h3, main p, main li, main dt, main dd, .foot a")].filter((e) => !e.children.length && e.textContent.trim() && !e.dataset.de && !e.matches("#hOut, #mOut, #sizes dd")).length), 0, "English left over");
+  if (width < 700) assert.ok(await p.eval(() => document.querySelector("#ways").getBoundingClientRect().bottom <= document.querySelector(".pane.on").getBoundingClientRect().top), "choices come before their details");
+  if (lang === "de") assert.match(await p.eval(() => document.querySelector("#mOut").textContent + "|" + document.querySelector("#sizes dd").dataset.n + "|" + document.querySelector("#sizes").textContent), /^1 % sind 47\.000 Menschen\|4\.70\|.*Mio\..*Beschäftigte/s);
   // The amounts on the page must be what the calculator gives.
-  const nets = await p.eval(async () => { const r = await (await fetch("../api/v1/de/2026.json")).json(), o = { state: "BE", age: 25, children: 0, gross: 1000 }; return [["student", 1], ["employee", 1], ["employee", 6]].map(([category, taxClass]) => Math.round(GermanPayroll.calculate({ ...o, category, taxClass }, r).monthly.net)); });
-  assert.deepEqual(await p.eval(() => [...document.querySelectorAll("#same dd")].map((e) => Number(e.dataset.net))), nets);
+  const year = await p.text("#ruleYear"); assert.equal(year, String(Math.min(2027, new Date().getFullYear())), "year of the rules");
+  const nets = await p.eval(async (y) => { const r = await (await fetch(`../api/v1/de/${y}.json`)).json(), o = { state: "BE", age: 25, children: 0, gross: 1000 }; return [["student", 1], ["employee", 1], ["employee", 6]].map(([category, taxClass]) => Math.round(GermanPayroll.calculate({ ...o, category, taxClass }, r).monthly.net)); }, year);
+  assert.deepEqual(await p.eval(() => [...document.querySelectorAll("#same b")].map((e) => Number(e.dataset.v))), nets);
 });
 
 for (const [lang, width, height] of [["en", 1920, 1080], ["de", 1280, 720], ["de", 1024, 768]]) await test(`project website: presentation: ${lang}, ${width}`, { path: "/about/", lang, width, height }, async (p) => {
   await p.until(() => document.querySelectorAll("#figs tbody tr").length === 5, 15000);
   await p.eval(() => { document.documentElement.requestFullscreen = null; }); await p.click("#present");
-  for (let i = 1; i <= 7; i++) {
-    await p.until((t) => document.querySelector("#count").textContent === t, 4000, `${i} / 7`); await wait(150);
+  for (let i = 1; i <= 9; i++) {
+    await p.until((t) => document.querySelector("#count").textContent === t, 4000, `${i} / 9`); await wait(150);
     assert.ok(await p.eval(() => { const r = document.querySelector(".here .in").getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight && [...document.querySelectorAll(".here .in *")].every((e) => { const b = e.getBoundingClientRect(); return e.closest("#phone, .wire, .token") || (b.left >= -1 && b.right <= innerWidth + 1); }); }), `slide ${i} is cut off`);
     assert.equal(await p.eval(() => [...document.querySelectorAll(".scene")].filter((s) => getComputedStyle(s).visibility === "visible").length), 1);
     await p.key("PageDown");
   }
-  assert.equal(await p.text("#count"), "7 / 7"); await p.key("Home"); assert.equal(await p.text("#count"), "1 / 7");
+  assert.equal(await p.text("#count"), "9 / 9"); await p.key("Home"); assert.equal(await p.text("#count"), "1 / 9");
   await p.key("Escape"); assert.equal(await p.eval(() => document.body.classList.contains("present") || !document.querySelector("#deck").hidden), false);
 });
 
@@ -291,7 +294,11 @@ await test("project website: the controls work", { path: "/about/", width: 1280,
   await p.eval(() => { for (let i = 0; i < 2; i++) document.querySelectorAll("#dial .day")[1].dispatchEvent(new MouseEvent("click", { bubbles: true })); }); await wait(600);
   assert.equal(await p.text("#dHours"), "net for 79 hours"); assert.ok(await num("#dNet") < more);
   await set(p, "#gRange", "2000"); await wait(600); assert.match(await p.text("#h-problem"), /€2,000/); const two = await num("#same b"); assert.ok(two > 1500 && two < 2000, String(two));
-  await set(p, "#hRange", "20"); assert.match(await p.text("#hOut"), /2026: €1,205, 2027: €1,265 gross/);
+  await set(p, "#hRange", "20"); assert.match(await p.text("#hOut"), /2027: €1,265 gross/);
+  await set(p, "#mRange", "2"); assert.equal(await p.text("#mOut"), "2% is 94,000 people");
+  assert.ok(await p.eval(() => document.querySelector("#ways").getBoundingClientRect().top <= document.querySelector(".pane.on").getBoundingClientRect().top + 60)); await p.click("#ways li:nth-child(3) button"); await wait(600);
+  assert.deepEqual(await p.eval(() => [...document.querySelectorAll(".pane")].map((e) => getComputedStyle(e).visibility)), ["hidden", "hidden", "visible"]);
+  assert.equal(await p.eval(() => [...document.querySelectorAll("main a[target=_blank]")].filter((a) => !/noopener/.test(a.rel) || !a.href.startsWith("https://")).length), 0);
   await p.click("#lane [data-go='']"); assert.match(await p.text("#laneSay"), /stays on the device/);
   await p.click("#still"); assert.ok(await p.eval(() => document.body.classList.contains("still")));
 });

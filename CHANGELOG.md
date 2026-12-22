@@ -5,7 +5,7 @@ Notable changes to Paydial (and, before the split, Punchcard). Dates are UTC.
 ## Unreleased: Paydial
 
 ### Project website
-- `about/`: what Paydial does, in German and English. The real app runs live in the page and shows itself; visitors can add shifts, change the pay and see what leaves the device. Motion can be paused. "Present" shows it as seven full-screen slides, controlled with a clicker, arrow keys or swipes
+- `about/`: what Paydial does, in German and English. The real app runs live in the page and shows itself; visitors can add shifts, change the pay see how many people have a second job, compare the planned ways to earn money, and see what leaves the device. Motion can be paused. "Present" shows it as nine full-screen slides, controlled with a clicker, arrow keys or swipes
 
 ### Demo, assistant and 2027 rules
 - Demo: `?demo` opens the whole app with made-up data that lives only in the browser tab
