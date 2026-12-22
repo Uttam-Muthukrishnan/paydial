@@ -16,7 +16,7 @@
 //   mock.expired = true      getSession returns no session (token expired)
 //   mock.recovery = true     next boot behaves like a password-reset link
 //   mock.payColumns = true   the jobs table has the pay schedule columns (supabase.sql section 7)
-window.PUNCHCARD_CONFIG = { supabaseUrl: "https://mock.supabase.co", supabaseAnonKey: "mock" };
+window.PUNCHCARD_CONFIG = { supabaseUrl: "https://mock.supabase.co", supabaseAnonKey: "mock", assistantUrl: new URLSearchParams(location.search).has("ai") ? "https://mock.supabase.co/functions/v1/ask" : "" };
 const flags = JSON.parse(localStorage.getItem("mockflags") || "{}");
 window.mock = new Proxy(flags, { set(t, k, v) { t[k] = v; localStorage.setItem("mockflags", JSON.stringify(t)); return true; } });
 Object.defineProperty(navigator, "onLine", { get: () => !mock.offline, configurable: true });
@@ -56,6 +56,14 @@ window.fetch = async (url, opts) => {
     }
     mockLog.push(`pwned ${prefix}`);
     return new Response(lines.join("\r\n") + "\r\n0000000000000000000000000000000000A:2", { status: 200 });
+  }
+  // ?ai: a stand-in for the assistant's server. mock.ai can be "limit", "unsourced" or "cut".
+  if (String(url).endsWith("/functions/v1/ask")) {
+    mockLog.push("ask " + opts.body);
+    if (mock.ai === "limit") return new Response('{"error":"user_limit"}', { status: 429 });
+    const lines = [{ search: 1 }, { t: "This is a " }, { t: "test answer, not a real one." }];
+    if (mock.ai !== "cut") lines.push({ end: "ok", sources: mock.ai === "unsourced" ? [] : [{ url: "https://www.bmas.de/", name: "BMAS" }] });
+    return new Response(lines.map((l) => JSON.stringify(l)).join("\n") + "\n", { status: 200 });
   }
   return realFetch(url, opts);
 };
@@ -284,7 +292,7 @@ fetch("../index.html").then((r) => r.text()).then((html) => {
   document.body.insertAdjacentHTML("afterbegin", body);
   const i18n = document.createElement("script"); i18n.src = "../i18n.js";
   const lib = document.createElement("script"); lib.src = "../api/v1/de-payroll.js";
-  lib.onload = () => { const s = document.createElement("script"); s.src = "../app.js"; document.body.appendChild(s); };
+  lib.onload = () => ["demo", "app", "assistant", "landing"].forEach((n) => { const s = document.createElement("script"); s.async = false; s.src = `../${n}.js`; document.body.appendChild(s); });
   i18n.onload = () => document.body.appendChild(lib);
   document.body.appendChild(i18n);
 });

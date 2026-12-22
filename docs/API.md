@@ -47,9 +47,11 @@ flowchart LR
   until 1 January, then switch over by themselves.
 - If a year's file is missing, apps use the latest one and say so.
 - Offline, Paydial uses the copy it saved last time and says so.
-- The [rates workflow](../.github/workflows/rates.yml) runs twice a month. From
-  1 December it fails, and GitHub emails the owner, until next year's file
-  exists. That way the yearly change isn't forgotten.
+- The [rules workflow](../.github/workflows/rates.yml) runs every Monday. It opens one
+  GitHub issue if a source page changed, a review is due, a year's file is still
+  provisional in February, or (from 1 December) next year's file is missing.
+- A file with `"status": "provisional"` has decided insurance figures but older
+  wage tax tables. `wageTax.insuranceFigures` then holds the figures those tables use.
 
 Tax figures change by law, usually once a year, so the API doesn't scrape
 websites. A person checks the new figures against the official sources and
@@ -199,13 +201,17 @@ The income tax tariff of § 32a EStG for one person, in whole euros.
 
 ## Adding next year's figures
 
-1. Copy `api/v1/de/2026.json` to `api/v1/de/2027.json`.
+2027 is in place as a provisional file: once the 2027 tax tariff and the BMF's program are
+published, update `incomeTax`, `solidarity` and `wageTax`, remove `wageTax.insuranceFigures`
+and `provisional`, and set `status` to `final`. For later years:
+
+1. Copy the latest `api/v1/de/<year>.json` to the new year.
 2. Update every figure from the official sources (tax tariff, allowances,
    insurance rates and ceilings, minijob limit, midijob factor F) and the
    `sources`, `year`, `validFrom`, `validTo` and `updated` fields.
-3. Add `"2027": "de/2027.json"` to `index.json`, set `latest`, and update `updated`.
+3. Add the new year to `index.json`, set `latest`, and update `updated`.
 4. Add the new file to `SHELL` in `sw.js` and bump the cache number.
-5. Add the BMF's 2027 check values to `tests/de-payroll.test.js`.
+5. Add the BMF's check values to `tests/de-payroll.test.js`.
 6. Push to `develop`, check the preview, then merge.
 
 ## Sources

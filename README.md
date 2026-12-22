@@ -53,6 +53,8 @@ Plenty of students work two part-time jobs, sometimes on the same day: a warehou
 | **Goal and six-month chart** | Set a goal for the month and compare the last six months. Tap a bar to open that month. |
 | **German limits** | The minijob limit, the 20-hour week for working students, and hints on breaks, the 10-hour day and rest time. |
 | **Quick entry** | Your usual shifts in one tap, Repeat on any shift, and Undo after deleting one. |
+| **Assistant** | Ask about pay, tax and working rules. Checked answers with their source and date, plus answers from your own shifts. Optional AI answers from official websites: [docs/ASSISTANT.md](docs/ASSISTANT.md). |
+| **Demo** | Add `?demo` to the address to try everything with made-up data. |
 | **Works offline** | Changes save on the device straight away and upload when the connection returns. Nothing is lost if the server refuses a change: it stays on the device with *Try again* / *Discard*. |
 | **Install as an app** | Add to the Home Screen on iPhone or Android, or install from Chrome or Edge on a laptop. It opens full-screen and stays signed in. |
 | **Accounts** | Sign up with email and a 6-digit code; reset a forgotten password with a code. Each person sees only their own data. |
@@ -147,6 +149,9 @@ paydial/
 ├── index.html             App markup and security policy (CSP)
 ├── style.css              All styling and motion
 ├── app.js                 App logic: auth, sync, outbox, dial, shifts, jobs, settings
+├── assistant.js           The assistant: checked answers, your own numbers, optional AI
+├── demo.js, landing.js    The demo (?demo) and the website's front page
+├── supabase/functions/    The assistant's server side (optional)
 ├── config.js              Supabase project URL and publishable key (public by design)
 ├── sw.js                  Service worker: offline app shell
 ├── manifest.webmanifest   Install-as-app metadata

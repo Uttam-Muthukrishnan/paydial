@@ -10,7 +10,7 @@
  * All yearly figures come from a rates file (api/v1/de/<year>.json), so a new
  * year only needs a new file, not new code.
  *
- * Results are estimates for planning. They follow the official 2026 wage tax
+ * Results are estimates for planning. They follow the official wage tax
  * rules closely but are not a payslip or tax advice.
  *
  * License: MIT (see LICENSE in the repository).
@@ -82,8 +82,8 @@
       const optOut = !!p.minijobPensionOptOut;
       // Below 175 € the pension contribution is worked out on a 175 € minimum base.
       if (!optOut) out.pension = r2(g >= 175 ? g * rates.minijob.employeePensionRate : 175 * si.pension.rate - g * 0.15);
-      // Employer: 15% pension, 13% health (if statutorily insured), 2% flat tax.
-      out.employer = r2(g * (0.15 + 0.13 + rates.minijob.employerFlatTax));
+      // Employer: 15% pension, health (13%, from 2027 17.5%; if statutorily insured), 2% flat tax.
+      out.employer = r2(g * (0.15 + (rates.minijob.employerHealthRate || 0.13) + rates.minijob.employerFlatTax));
       out.rates = { pension: optOut ? 0 : rates.minijob.employeePensionRate };
       return out;
     }
@@ -125,7 +125,8 @@
 
   /* ---------------- wage tax (Lohnsteuer) ---------------- */
   function wageTax(p, rates, sv, kind) {
-    const wt = rates.wageTax, pr = wt.provision, si = rates.socialInsurance;
+    // The wage tax tables can lag behind the insurance figures (January 2027: tables of 2026), so they may bring their own.
+    const wt = rates.wageTax, pr = wt.provision, si = wt.insuranceFigures || rates.socialInsurance;
     const cls = p.taxClass;
     const yearly = p.gross * 12;
 
@@ -139,7 +140,7 @@
     } else {
       const capP = Math.min(yearly, si.pension.ceilingMonthly * 12);
       const capH = Math.min(yearly, si.health.ceilingMonthly * 12);
-      const careRate = careEmployeeRate(p, rates);
+      const careRate = careEmployeeRate(p, { socialInsurance: si });
       const kv = capH * (pr.healthRateReduced + p.healthAdditionalRate / 2);
       const pv = capH * careRate;
       const av = capP * pr.unemploymentRate;

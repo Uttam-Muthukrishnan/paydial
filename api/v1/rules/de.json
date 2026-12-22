@@ -1,0 +1,556 @@
+{
+ "country": "DE",
+ "updated": "2026-12-22",
+ "note": "Answers are written for this app and checked against the linked sources. Amounts in {braces} come from api/v1/de/<year>.json. 'expect' is what scripts/check-rules.mjs looks for on the source page.",
+ "topics": [
+  {
+   "id": "minijob-limit",
+   "words": "minijob mini job limit grenze verdienstgrenze 603 633 geringfugig earn verdienen maximum hochstens",
+   "en": {
+    "q": "What is the minijob limit?",
+    "a": "In {year} the limit is {minijob} a month on average. {next:In {nextYear} it is {minijob}.} You pay no wage tax on it as a rule, and only a small pension contribution of {minijobPension}, which you can opt out of."
+   },
+   "de": {
+    "q": "Wie hoch ist die Minijob-Grenze?",
+    "a": "{year} liegt die Grenze bei durchschnittlich {minijob} im Monat. {next:{nextYear} sind es {minijob}.} Lohnsteuer zahlen Sie dafür in der Regel nicht, nur einen kleinen Rentenbeitrag von {minijobPension}, von dem Sie sich befreien lassen können."
+   },
+   "sources": [
+    {
+     "name": "§ 8 SGB IV",
+     "url": "https://www.gesetze-im-internet.de/sgb_4/__8.html",
+     "expect": [
+      "130 vervielfacht",
+      "Geringfügigkeitsgrenze"
+     ]
+    },
+    {
+     "name": "Minijob-Zentrale: Minijob 2027",
+     "url": "https://magazin.minijob-zentrale.de/minijob-2027-alle-aenderungen/",
+     "expect": [
+      "633",
+      "14,60"
+     ]
+    }
+   ],
+   "checked": "2026-12-22",
+   "reviewBy": "2027-06-30"
+  },
+  {
+   "id": "minijob-over",
+   "words": "minijob grenze over uber uberschreiten exceed limit more mehr uberschritten gelegentlich occasionally unvorhersehbar",
+   "en": {
+    "q": "What if I go over the minijob limit?",
+    "a": "Going over is allowed only now and then: in up to 2 calendar months within a year, if it couldn't be foreseen, and by no more than the monthly limit each time. If you go over it regularly, the job becomes a midijob with reduced social insurance. Talk to your employer early."
+   },
+   "de": {
+    "q": "Was passiert, wenn ich die Minijob-Grenze überschreite?",
+    "a": "Erlaubt ist das nur gelegentlich: in bis zu 2 Kalendermonaten innerhalb eines Jahres, wenn es nicht vorhersehbar war, und jeweils höchstens um den Betrag der Monatsgrenze. Bei regelmäßigem Überschreiten wird daraus ein Midijob mit ermäßigten Sozialabgaben. Sprechen Sie früh mit Ihrem Arbeitgeber."
+   },
+   "sources": [
+    {
+     "name": "§ 8 Abs. 1b SGB IV",
+     "url": "https://www.gesetze-im-internet.de/sgb_4/__8.html",
+     "expect": [
+      "zwei Kalendermonaten",
+      "unvorhersehbar"
+     ]
+    }
+   ],
+   "checked": "2026-12-22",
+   "reviewBy": "2027-06-30"
+  },
+  {
+   "id": "minimum-wage",
+   "words": "minimum wage mindestlohn 13,90 14,60 hourly stundenlohn lowest least per hour stunde",
+   "en": {
+    "q": "What is the minimum wage?",
+    "a": "The statutory minimum wage in {year} is {minWage} an hour before tax. {next:From 1 January {nextYear} it is {minWage}.} There are exceptions, for example for apprentices, certain internships and under-18s without a completed apprenticeship."
+   },
+   "de": {
+    "q": "Wie hoch ist der Mindestlohn?",
+    "a": "Der gesetzliche Mindestlohn beträgt {year} {minWage} brutto pro Stunde. {next:Ab 1. Januar {nextYear} sind es {minWage}.} Ausnahmen gelten zum Beispiel für Auszubildende, bestimmte Praktika und unter 18-Jährige ohne abgeschlossene Berufsausbildung."
+   },
+   "sources": [
+    {
+     "name": "§ 22 MiLoG (exceptions / Ausnahmen)",
+     "url": "https://www.gesetze-im-internet.de/milog/__22.html",
+     "expect": [
+      "Praktikant",
+      "Berufsausbildung"
+     ]
+    },
+    {
+     "name": "Minijob-Zentrale: Minijob 2027",
+     "url": "https://magazin.minijob-zentrale.de/minijob-2027-alle-aenderungen/",
+     "expect": [
+      "633",
+      "14,60"
+     ]
+    }
+   ],
+   "checked": "2026-12-22",
+   "reviewBy": "2027-06-30"
+  },
+  {
+   "id": "midijob",
+   "words": "midijob ubergangsbereich transition gleitzone 2000 reduced ermassigt",
+   "en": {
+    "q": "What is a midijob?",
+    "a": "A job paying more than the minijob limit and up to {midijobMax} a month. In {year} it starts at {midijobMin}. {next:In {nextYear} it starts at {midijobMin}.} You pay reduced social insurance but have full cover."
+   },
+   "de": {
+    "q": "Was ist ein Midijob?",
+    "a": "Ein Job über der Minijob-Grenze und bis {midijobMax} im Monat. {year} beginnt er bei {midijobMin}. {next:{nextYear} beginnt er bei {midijobMin}.} Sie zahlen ermäßigte Sozialabgaben und sind trotzdem voll abgesichert."
+   },
+   "sources": [
+    {
+     "name": "§ 20 SGB IV",
+     "url": "https://www.gesetze-im-internet.de/sgb_4/__20.html",
+     "expect": [
+      "2 000 Euro",
+      "Übergangsbereich"
+     ]
+    }
+   ],
+   "checked": "2026-12-22",
+   "reviewBy": "2027-06-30"
+  },
+  {
+   "id": "student-20h",
+   "words": "student werkstudent working uni university studium 20 hours stunden week woche semester vorlesungszeit",
+   "en": {
+    "q": "How many hours can I work as a student?",
+    "a": "To keep the working-student rules, your studies must stay your main occupation. As a rule of thumb that means up to 20 hours a week in term time, all jobs together. In the semester break, or mostly in the evening, at night or at weekends, more can be possible within limits. Then you pay only pension insurance through the job. International students also have separate limits in their residence permit."
+   },
+   "de": {
+    "q": "Wie viele Stunden darf ich als Student arbeiten?",
+    "a": "Für die Werkstudenten-Regel muss das Studium die Hauptsache bleiben. Als Faustregel heißt das in der Vorlesungszeit bis zu 20 Stunden pro Woche, alle Jobs zusammen. In den Semesterferien oder überwiegend abends, nachts und am Wochenende kann in Grenzen mehr möglich sein. Dann zahlen Sie über den Job nur Rentenversicherung. Für internationale Studierende gelten zusätzlich die Grenzen ihres Aufenthaltstitels."
+   },
+   "sources": [
+    {
+     "name": "§ 6 Abs. 1 Nr. 3 SGB V",
+     "url": "https://www.gesetze-im-internet.de/sgb_5/__6.html",
+     "expect": [
+      "ordentliche Studierende",
+      "gegen Arbeitsentgelt"
+     ]
+    }
+   ],
+   "checked": "2026-12-22",
+   "reviewBy": "2027-06-30"
+  },
+  {
+   "id": "student-visa",
+   "words": "international foreign student visa residence permit aufenthaltstitel aufenthaltserlaubnis 140 280 days tage non-eu drittstaat auslandisch",
+   "en": {
+    "q": "How much can international students work?",
+    "a": "With a residence permit for studies you may work up to 140 full days or 280 half days (4 hours or less) a year. Alternatively, a week with up to 20 hours in term time counts as two and a half days, and so does any week outside term time. Student jobs at the university don't count towards this. Always check the wording on your own permit; the immigration office decides individual cases."
+   },
+   "de": {
+    "q": "Wie viel dürfen internationale Studierende arbeiten?",
+    "a": "Mit einer Aufenthaltserlaubnis zum Studium dürfen Sie bis zu 140 ganze oder 280 halbe Tage (höchstens 4 Stunden) im Jahr arbeiten. Alternativ zählt eine Woche mit bis zu 20 Stunden in der Vorlesungszeit als zweieinhalb Tage, ebenso jede Woche außerhalb der Vorlesungszeit. Studentische Nebentätigkeiten an der Hochschule zählen nicht mit. Maßgeblich ist der Text Ihres eigenen Aufenthaltstitels; im Einzelfall entscheidet die Ausländerbehörde."
+   },
+   "sources": [
+    {
+     "name": "§ 16b Abs. 3 AufenthG",
+     "url": "https://www.gesetze-im-internet.de/aufenthg_2004/__16b.html",
+     "expect": [
+      "140 Arbeitstage",
+      "20 Stunden"
+     ]
+    }
+   ],
+   "checked": "2026-12-22",
+   "reviewBy": "2027-03-31"
+  },
+  {
+   "id": "breaks",
+   "words": "break pause ruhepause 30 45 minutes minuten lunch mittag",
+   "en": {
+    "q": "How long must my break be?",
+    "a": "At least 30 minutes if you work more than 6 hours, and 45 minutes if you work more than 9 hours. You can split it into blocks of at least 15 minutes. Nobody may work more than 6 hours in a row without a break. Stricter rules apply to under-18s."
+   },
+   "de": {
+    "q": "Wie lang muss meine Pause sein?",
+    "a": "Mindestens 30 Minuten bei mehr als 6 Stunden Arbeit und 45 Minuten bei mehr als 9 Stunden. Sie dürfen die Pause in Abschnitte von mindestens 15 Minuten teilen. Länger als 6 Stunden am Stück darf niemand ohne Pause arbeiten. Für unter 18-Jährige gelten strengere Regeln."
+   },
+   "sources": [
+    {
+     "name": "§ 4 ArbZG",
+     "url": "https://www.gesetze-im-internet.de/arbzg/__4.html",
+     "expect": [
+      "30 Minuten",
+      "45 Minuten"
+     ]
+    }
+   ],
+   "checked": "2026-12-22",
+   "reviewBy": "2027-06-30"
+  },
+  {
+   "id": "max-hours",
+   "words": "maximum hours day daily taglich hochstarbeitszeit arbeitszeit 8 10 48 long lang overtime uberstunden",
+   "en": {
+    "q": "How long may I work in a day?",
+    "a": "Normally up to 8 hours a working day. Up to 10 hours are possible if the average over 6 months (or 24 weeks) stays at 8 hours. Hours from all your jobs count together."
+   },
+   "de": {
+    "q": "Wie lange darf ich am Tag arbeiten?",
+    "a": "Normalerweise bis zu 8 Stunden pro Werktag. Bis zu 10 Stunden sind möglich, wenn im Schnitt von 6 Monaten (oder 24 Wochen) 8 Stunden nicht überschritten werden. Die Stunden aller Jobs zählen zusammen."
+   },
+   "sources": [
+    {
+     "name": "§ 3 ArbZG",
+     "url": "https://www.gesetze-im-internet.de/arbzg/__3.html",
+     "expect": [
+      "acht Stunden",
+      "zehn Stunden"
+     ]
+    },
+    {
+     "name": "§ 2 ArbZG",
+     "url": "https://www.gesetze-im-internet.de/arbzg/__2.html",
+     "expect": [
+      "mehreren Arbeitgebern"
+     ]
+    }
+   ],
+   "checked": "2026-12-22",
+   "reviewBy": "2027-03-31"
+  },
+  {
+   "id": "rest",
+   "words": "rest ruhezeit eleven 11 between zwischen shifts schichten sleep early late",
+   "en": {
+    "q": "How much rest between two shifts?",
+    "a": "At least 11 hours without interruption after your working day ends. In some sectors, such as restaurants, hospitals and transport, it can be cut to 10 hours if another rest period is extended to 12 hours to make up for it."
+   },
+   "de": {
+    "q": "Wie viel Ruhezeit zwischen zwei Schichten?",
+    "a": "Mindestens 11 Stunden ohne Unterbrechung nach Arbeitsende. In einigen Branchen, etwa Gaststätten, Krankenhäusern und Verkehr, sind 10 Stunden möglich, wenn zum Ausgleich eine andere Ruhezeit auf 12 Stunden verlängert wird."
+   },
+   "sources": [
+    {
+     "name": "§ 5 ArbZG",
+     "url": "https://www.gesetze-im-internet.de/arbzg/__5.html",
+     "expect": [
+      "elf Stunden",
+      "Gaststätten"
+     ]
+    }
+   ],
+   "checked": "2026-12-22",
+   "reviewBy": "2027-06-30"
+  },
+  {
+   "id": "holiday",
+   "words": "holiday vacation leave urlaub urlaubstage paid days off bezahlt frei anspruch entitlement",
+   "en": {
+    "q": "How much paid holiday do I get?",
+    "a": "By law at least 24 working days a year, based on a 6-day week. That is 4 weeks. If you work fewer days a week it is worked out in proportion: 2 days a week means at least 8 days. Minijobs and student jobs count too. Your contract may give you more."
+   },
+   "de": {
+    "q": "Wie viel bezahlter Urlaub steht mir zu?",
+    "a": "Gesetzlich mindestens 24 Werktage im Jahr bei einer 6-Tage-Woche, also 4 Wochen. Bei weniger Arbeitstagen pro Woche wird anteilig gerechnet: 2 Tage pro Woche ergeben mindestens 8 Tage. Das gilt auch für Minijobs und Studentenjobs. Ihr Vertrag kann mehr vorsehen."
+   },
+   "sources": [
+    {
+     "name": "§ 3 BUrlG",
+     "url": "https://www.gesetze-im-internet.de/burlg/__3.html",
+     "expect": [
+      "24 Werktage"
+     ]
+    }
+   ],
+   "checked": "2026-12-22",
+   "reviewBy": "2027-06-30"
+  },
+  {
+   "id": "sick",
+   "words": "sick ill krank krankheit krankmeldung sickness lohnfortzahlung entgeltfortzahlung pay au",
+   "en": {
+    "q": "Am I paid when I'm sick?",
+    "a": "Yes. After 4 weeks in the job, your employer keeps paying you for up to 6 weeks per illness, in a minijob too. Tell your employer straight away. If it lasts more than 3 calendar days, a doctor must confirm it by the next working day; your employer may ask for that earlier."
+   },
+   "de": {
+    "q": "Bekomme ich Geld, wenn ich krank bin?",
+    "a": "Ja. Nach 4 Wochen im Job zahlt der Arbeitgeber bei Krankheit bis zu 6 Wochen weiter, auch im Minijob. Melden Sie sich sofort krank. Dauert es länger als 3 Kalendertage, muss ein Arzt das spätestens am folgenden Arbeitstag feststellen; der Arbeitgeber darf das früher verlangen."
+   },
+   "sources": [
+    {
+     "name": "§ 3 EFZG",
+     "url": "https://www.gesetze-im-internet.de/entgfg/__3.html",
+     "expect": [
+      "sechs Wochen",
+      "vierwöchiger"
+     ]
+    },
+    {
+     "name": "§ 5 EFZG",
+     "url": "https://www.gesetze-im-internet.de/entgfg/__5.html",
+     "expect": [
+      "drei Kalendertage"
+     ]
+    }
+   ],
+   "checked": "2026-12-22",
+   "reviewBy": "2027-06-30"
+  },
+  {
+   "id": "public-holiday",
+   "words": "public holiday feiertag feiertage feiertagslohn bank christmas weihnachten easter ostern",
+   "en": {
+    "q": "Am I paid on a public holiday?",
+    "a": "If you would normally have worked that day and the work falls away only because of the public holiday, you get the pay you would have earned. Missing work without excuse the day before or after can cost you that pay."
+   },
+   "de": {
+    "q": "Bekomme ich an Feiertagen Geld?",
+    "a": "Wenn Sie an dem Tag normalerweise gearbeitet hätten und die Arbeit nur wegen des Feiertags ausfällt, bekommen Sie den Lohn, den Sie sonst verdient hätten. Wer am Arbeitstag davor oder danach unentschuldigt fehlt, verliert diesen Anspruch."
+   },
+   "sources": [
+    {
+     "name": "§ 2 EFZG",
+     "url": "https://www.gesetze-im-internet.de/entgfg/__2.html",
+     "expect": [
+      "Feiertag",
+      "unentschuldigt"
+     ]
+    }
+   ],
+   "checked": "2026-12-22",
+   "reviewBy": "2027-06-30"
+  },
+  {
+   "id": "notice",
+   "words": "notice quit kundigen kundigung kundigungsfrist resign leave job terminate probezeit trial fired",
+   "en": {
+    "q": "What is my notice period?",
+    "a": "By law 4 weeks to the 15th or to the end of a month. During an agreed trial period of up to 6 months it is 2 weeks. If the employer gives notice, longer periods apply once you have been there for 2 years. Your contract or a collective agreement may differ, and notice must be in writing on paper."
+   },
+   "de": {
+    "q": "Welche Kündigungsfrist gilt?",
+    "a": "Gesetzlich 4 Wochen zum 15. oder zum Ende eines Monats. In einer vereinbarten Probezeit von höchstens 6 Monaten sind es 2 Wochen. Kündigt der Arbeitgeber, gelten ab 2 Jahren Beschäftigung längere Fristen. Vertrag oder Tarifvertrag können abweichen, und die Kündigung muss schriftlich auf Papier erfolgen."
+   },
+   "sources": [
+    {
+     "name": "§ 622 BGB",
+     "url": "https://www.gesetze-im-internet.de/bgb/__622.html",
+     "expect": [
+      "vier Wochen",
+      "zwei Wochen"
+     ]
+    },
+    {
+     "name": "§ 623 BGB",
+     "url": "https://www.gesetze-im-internet.de/bgb/__623.html",
+     "expect": [
+      "Schriftform"
+     ]
+    }
+   ],
+   "checked": "2026-12-22",
+   "reviewBy": "2027-06-30"
+  },
+  {
+   "id": "payslip",
+   "words": "payslip abrechnung lohnabrechnung gehaltsabrechnung entgeltabrechnung statement missing fehlt",
+   "en": {
+    "q": "Do I have a right to a payslip?",
+    "a": "Yes. When you are paid, your employer must give you a written statement showing at least the pay period and how the pay is made up, including deductions. It can be left out only if nothing changed since the last one."
+   },
+   "de": {
+    "q": "Habe ich Anspruch auf eine Lohnabrechnung?",
+    "a": "Ja. Bei der Zahlung muss der Arbeitgeber eine Abrechnung in Textform geben, mindestens mit Zeitraum und Zusammensetzung des Lohns samt Abzügen. Sie darf nur entfallen, wenn sich seit der letzten nichts geändert hat."
+   },
+   "sources": [
+    {
+     "name": "§ 108 GewO",
+     "url": "https://www.gesetze-im-internet.de/gewo/__108.html",
+     "expect": [
+      "Abrechnung in Textform",
+      "Abrechnungszeitraum"
+     ]
+    }
+   ],
+   "checked": "2026-12-22",
+   "reviewBy": "2027-06-30"
+  },
+  {
+   "id": "pension-opt-out",
+   "words": "pension rente rentenversicherung opt out befreiung befreien minijob 3,6 exemption",
+   "en": {
+    "q": "Can I opt out of pension insurance in a minijob?",
+    "a": "Yes, in writing or electronically through your employer. You then save your own contribution of {minijobPension}, but you lose part of the benefits, such as full waiting-time months. Whether it pays off depends on your situation; the Deutsche Rentenversicherung advises free of charge."
+   },
+   "de": {
+    "q": "Kann ich mich im Minijob von der Rentenversicherung befreien lassen?",
+    "a": "Ja, schriftlich oder elektronisch über den Arbeitgeber. Sie sparen dann den eigenen Beitrag von {minijobPension}, verlieren aber einen Teil der Leistungen, etwa volle Wartezeit-Monate. Ob sich das lohnt, hängt von Ihrer Lage ab; die Deutsche Rentenversicherung berät kostenlos."
+   },
+   "sources": [
+    {
+     "name": "§ 6 Abs. 1b SGB VI",
+     "url": "https://www.gesetze-im-internet.de/sgb_6/__6.html",
+     "expect": [
+      "von der Versicherungspflicht befreit",
+      "Arbeitgeber"
+     ]
+    }
+   ],
+   "checked": "2026-12-22",
+   "reviewBy": "2027-03-31"
+  },
+  {
+   "id": "second-job",
+   "words": "second job zweitjob nebenjob two jobs zwei class vi klasse 6 steuerklasse 2 jobs several mehrere",
+   "en": {
+    "q": "How is a second job taxed?",
+    "a": "One minijob beside a main job stays free of wage tax for you as a rule. Any other second job is taxed in class VI, without a basic allowance, so more is withheld each month. A tax return can bring back what was too much."
+   },
+   "de": {
+    "q": "Wie wird ein Zweitjob besteuert?",
+    "a": "Ein Minijob neben dem Hauptjob bleibt für Sie in der Regel lohnsteuerfrei. Jeder andere Zweitjob läuft über Klasse VI, ohne Grundfreibetrag, daher wird monatlich mehr einbehalten. Zu viel Gezahltes können Sie mit der Steuererklärung zurückholen."
+   },
+   "sources": [
+    {
+     "name": "§ 38b EStG",
+     "url": "https://www.gesetze-im-internet.de/estg/__38b.html",
+     "expect": [
+      "Steuerklasse VI",
+      "mehreren Arbeitgebern"
+     ]
+    }
+   ],
+   "checked": "2026-12-22",
+   "reviewBy": "2027-06-30"
+  },
+  {
+   "id": "tax-class",
+   "words": "tax class steuerklasse classes klasse i ii iii iv v married verheiratet single ledig",
+   "en": {
+    "q": "Which tax class do I have?",
+    "a": "I: single. II: single parent. III and V: married, one earns much more. IV and IV: married, similar pay. VI: any further job. The class only decides how much is withheld each month; the final tax is settled in the tax return."
+   },
+   "de": {
+    "q": "Welche Steuerklasse habe ich?",
+    "a": "I: ledig. II: alleinerziehend. III und V: verheiratet, eine Person verdient deutlich mehr. IV und IV: verheiratet, ähnlicher Lohn. VI: jeder weitere Job. Die Klasse bestimmt nur den monatlichen Abzug; endgültig abgerechnet wird mit der Steuererklärung."
+   },
+   "sources": [
+    {
+     "name": "§ 38b EStG",
+     "url": "https://www.gesetze-im-internet.de/estg/__38b.html",
+     "expect": [
+      "Steuerklasse I",
+      "Steuerklasse V"
+     ]
+    }
+   ],
+   "checked": "2026-12-22",
+   "reviewBy": "2027-06-30"
+  },
+  {
+   "id": "tax-return",
+   "words": "tax return refund steuererklarung ruckerstattung erstattung zuruck back lohnsteuer elster four 4 years jahre",
+   "en": {
+    "q": "Can I get wage tax back?",
+    "a": "Often, yes. If you worked only part of the year, had class VI or high work costs, too much was probably withheld. You can hand in a voluntary tax return within 4 years, free of charge through ELSTER. Up to the basic allowance of {basicAllowance} ({year}) of taxable income a year, no income tax is due."
+   },
+   "de": {
+    "q": "Bekomme ich Lohnsteuer zurück?",
+    "a": "Oft ja. Wer nur einen Teil des Jahres gearbeitet hat, Klasse VI hatte oder hohe Werbungskosten, hat meist zu viel gezahlt. Eine freiwillige Steuererklärung ist 4 Jahre lang möglich, kostenlos über ELSTER. Bis zum Grundfreibetrag von {basicAllowance} ({year}) zu versteuerndem Einkommen im Jahr fällt keine Einkommensteuer an."
+   },
+   "sources": [
+    {
+     "name": "§ 46 Abs. 2 Nr. 8 EStG",
+     "url": "https://www.gesetze-im-internet.de/estg/__46.html",
+     "expect": [
+      "Anrechnung von Lohnsteuer"
+     ]
+    },
+    {
+     "name": "§ 169 AO",
+     "url": "https://www.gesetze-im-internet.de/ao_1977/__169.html",
+     "expect": [
+      "vier Jahre"
+     ]
+    }
+   ],
+   "checked": "2026-12-22",
+   "reviewBy": "2027-02-15"
+  },
+  {
+   "id": "reform-2027",
+   "words": "reform 2027 new neu steuerreform change changes anderungen anderung income tax einkommensteuer next year nachstes jahr grundfreibetrag",
+   "en": {
+    "q": "What changes in 2027?",
+    "a": "Decided: the minimum wage rises to €14.60, the minijob limit to €633, the pension ceiling to €8,850 and the health insurance ceiling to €6,375 a month, and the care surcharge for people without children from 0.6% to 0.9%. Not decided yet as of 22 December 2026: the income tax reform. Until it is passed, employers use the 2026 wage tax tables, and Paydial does the same."
+   },
+   "de": {
+    "q": "Was ändert sich 2027?",
+    "a": "Beschlossen: Der Mindestlohn steigt auf 14,60 €, die Minijob-Grenze auf 633 €, die Beitragsbemessungsgrenze der Rente auf 8.850 € und die der Krankenversicherung auf 6.375 € im Monat, der Pflegezuschlag für Kinderlose von 0,6 % auf 0,9 %. Stand 22. Dezember 2026 noch nicht beschlossen: die Einkommensteuerreform. Bis dahin rechnen Arbeitgeber mit den Lohnsteuertabellen von 2026, und Paydial ebenso."
+   },
+   "sources": [
+    {
+     "name": "Minijob-Zentrale: Minijob 2027",
+     "url": "https://magazin.minijob-zentrale.de/minijob-2027-alle-aenderungen/",
+     "expect": [
+      "633",
+      "14,60"
+     ]
+    },
+    {
+     "name": "Deutsche Rentenversicherung: Rechengrößen 2027",
+     "url": "https://www.deutsche-rentenversicherung.de/DRV/DE/Ueber-uns-und-Presse/Presse/Meldungen/2026/261008-bundeskabinett-sv-rechengroessen-2027",
+     "expect": [
+      "8.850"
+     ]
+    },
+    {
+     "name": "Techniker Krankenkasse: Pflegebeitrag 2027",
+     "url": "https://www.tk.de/firmenkunden/versicherung/jahreswechsel/jw-beitraege-und-rechengroessen/pv-beitrag-2027-2148006",
+     "expect": [
+      "0,9"
+     ]
+    },
+    {
+     "name": "Haufe: Lohnsteuer 2027",
+     "url": "https://www.haufe.de/personal/entgelt/lohnsteuerabzug-lohnsteuertabellen-und-programmablaufplaene_78_433370.html",
+     "expect": [
+      "2026"
+     ]
+    }
+   ],
+   "checked": "2026-12-22",
+   "reviewBy": "2027-01-31"
+  },
+  {
+   "id": "deductions",
+   "words": "deductions abzuge insurance sozialabgaben krankenversicherung health care pflege why less net netto brutto gross rates beitrag",
+   "en": {
+    "q": "What is taken off my pay?",
+    "a": "In a regular job in {year}: pension {pensionHalf}, unemployment {unemploymentHalf}, health {healthHalf} (with the average extra contribution; yours depends on your insurer) and care {careHalf}, plus {childless} if you are 23 or older without children. Wage tax comes on top, and church tax if you are a member. {next:In {nextYear} the care surcharge is {childless}.}"
+   },
+   "de": {
+    "q": "Was wird vom Lohn abgezogen?",
+    "a": "In einem regulären Job {year}: Rente {pensionHalf}, Arbeitslosenversicherung {unemploymentHalf}, Krankenversicherung {healthHalf} (mit durchschnittlichem Zusatzbeitrag; Ihrer hängt von der Kasse ab) und Pflege {careHalf}, dazu {childless} ab 23 Jahren ohne Kinder. Hinzu kommt Lohnsteuer und bei Mitgliedschaft Kirchensteuer. {next:{nextYear} beträgt der Pflegezuschlag {childless}.}"
+   },
+   "sources": [
+    {
+     "name": "§ 249 SGB V",
+     "url": "https://www.gesetze-im-internet.de/sgb_5/__249.html",
+     "expect": [
+      "Hälfte"
+     ]
+    },
+    {
+     "name": "§ 55 SGB XI",
+     "url": "https://www.gesetze-im-internet.de/sgb_11/__55.html",
+     "expect": [
+      "Kinderlose"
+     ]
+    }
+   ],
+   "checked": "2026-12-22",
+   "reviewBy": "2027-01-31"
+  }
+ ]
+}

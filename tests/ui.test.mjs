@@ -204,6 +204,58 @@ await test("the real page opens with no connection at all", { path: "/" }, async
   } finally { b.down(false); }
 });
 
+const ask = async (p, q) => { const n = await p.eval(() => document.querySelectorAll("#askLog .msg.me").length); await set(p, "#askBox", q); await p.click("#askSend"); await p.until((n) => document.querySelectorAll("#askLog .msg.me").length > n && !document.querySelector("#askForm.busy"), 8000, n); return p.text("#askLog .msg:last-child"); };
+
+for (const lang of ["en", "de"]) await test(`the demo opens without an account and saves nothing: ${lang}`, { path: "/", query: "?demo", lang }, async (p) => {
+  await open(p); await wait(900);
+  assert.ok(await p.eval(() => document.querySelectorAll("#paydayList li").length) >= 2);
+  const n = await p.eval(() => document.querySelectorAll("#shiftList li").length);
+  await p.click("#addShiftBtn"); await wait(600); await set(p, "#shiftForm [name=start]", "00:10"); await set(p, "#shiftForm [name=end]", "02:10"); await p.click("#shiftForm button[type=submit]");
+  await p.until((n) => document.querySelectorAll("#shiftList li").length === n, 6000, n + 1);
+  assert.deepEqual(await p.eval(() => Object.keys(localStorage).filter((k) => !["seeded", "paydial.lang"].includes(k))), []);
+  await p.click(".demo-banner a");
+  await p.until(() => !location.search && document.querySelector("#signInForm")?.hidden === false, 15000);
+});
+
+for (const [lang, size] of [["en", 390], ["de", 320], ["de", 1280]]) await test(`front page: calculator, figures and fit: ${lang}, ${size}`, { path: "/", lang, width: size, height: 800 }, async (p) => {
+  await p.until(() => document.querySelector("#landFigures")?.hidden === false && !document.querySelector("#landCalc").hidden, 15000);
+  assert.ok(await p.eval(() => document.documentElement.scrollWidth <= innerWidth), "scrolls sideways");
+  assert.ok(await p.eval(() => { const w = document.querySelector(".fig-wrap"); return w.scrollWidth <= w.clientWidth + 1; }), "the figures table is cut off");
+  assert.ok(await p.eval(() => document.querySelector(".lock-top").getBoundingClientRect().left === 0), "the header fills the width");
+  assert.equal(await p.eval(() => document.querySelectorAll("#figBody tr").length), 7);
+  await set(p, "#lcPay", "20"); await set(p, "#lcHours", "40");
+  const net = Number((await p.text("#lcNet")).replace(/\D/g, "")); assert.ok(net > 2200 && net < 2500, String(net));
+  assert.match(await p.text("#lcTitle"), lang === "de" ? /netto/ : /take home/);
+});
+
+await test("assistant: checked answers have a source and date, unknown ones aren't guessed", { seed: person(), lang: "en" }, async (p) => {
+  await open(p); await wait(900); await p.click(".dock [data-ask]"); await wait(600);
+  await p.until(() => document.querySelectorAll("#askTries .chip").length >= 5);
+  for (const [q, want] of [["how long is my break?", /30 minutes.*Checked on.*§ 4 ArbZG/s], ["What is the minimum wage?", /€1\d\.\d\d an hour/], ["when do I get paid next?", /From your data/], ["how many hours did I work this week", /this week|you've worked/i], ["who won the football match yesterday", /rather not guess/], ["<img src=x onerror=alert(1)>", /rather not guess/]])
+    assert.match(await ask(p, q), want, q);
+  assert.equal(await p.eval(() => document.querySelectorAll("#askLog img").length), 0);
+  assert.ok(await p.eval(() => [...document.querySelectorAll("#askLog a")].every((a) => a.href.startsWith("https://"))));
+  assert.ok(!/\{/.test(await p.text("#askLog")), "unfilled placeholder");
+});
+
+await test("assistant: every topic is found by its own question, in both languages", { seed: person(), lang: "de" }, async (p) => {
+  await open(p); await p.click(".dock [data-ask]"); await wait(500);
+  const qs = await p.eval(async () => (await (await fetch("../api/v1/rules/de.json")).json()).topics.flatMap((t) => [[t.de.q, t.sources[0].url], [t.en.q, t.sources[0].url]]));
+  for (const [q, url] of qs.filter((_, i) => i % 5 === 0)) { // all of them, and more, are in match.test.mjs
+    await ask(p, q); assert.ok(await p.eval((u) => !!document.querySelector(`#askLog .msg:last-child a[href="${u}"]`), url), `wrong answer to: ${q}`); }
+});
+
+await test("assistant: AI only after consent, never with your own numbers", { seed: person(), query: "?ai=1" }, async (p) => {
+  await open(p); await wait(900); await p.click(".dock [data-ask]"); await wait(500);
+  await ask(p, "how many hours did I work this week"); await ask(p, "zebra regulations in Bremen");
+  assert.equal(await p.eval(() => mockLog.filter((x) => /^ask /.test(x)).length), 0, "nothing sent before consent");
+  await p.click("#askLog .msg:last-child .btn"); await p.until(() => document.querySelector("#askLog .msg-badge.ai"));
+  const sent = await p.eval(() => mockLog.find((x) => /^ask /.test(x))); assert.match(sent, /zebra/); assert.ok(!/worked/.test(sent), "own numbers were sent");
+  await p.eval(() => { mock.ai = "unsourced"; }); assert.match(await ask(p, "zebra two"), /don't rely on it/);
+  await p.eval(() => { mock.ai = "cut"; }); assert.match(await ask(p, "zebra three"), /incomplete/);
+  await p.eval(() => { mock.ai = "limit"; }); assert.match(await ask(p, "zebra four"), /used all of today/);
+});
+
 await b.stop();
 console.log(`${passed} passed, ${failed} failed.`);
 process.exit(failed ? 1 : 0);
