@@ -1,0 +1,61 @@
+/* Paydial — © 2026 Uttam Muthukrishnan. All rights reserved.
+   The demo: open the app with ?demo to look around without an account. A made-up person with two jobs.
+   Everything lives in this tab's memory. Nothing is saved on the device or sent to the server. */
+(function () {
+  "use strict";
+  if (!new URLSearchParams(location.search).has("demo")) return;
+  const pad = (n) => String(n).padStart(2, "0");
+  const ymd = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+  const id = "de300000-0000-4000-8000-000000000000", now = new Date();
+  const user = { id, email: "demo@paydial.example" };
+  const jobId = (n) => `de300000-0000-4000-8000-00000000000${n}`;
+  const jobs = [
+    { id: jobId(1), user_id: id, name: "Buchhandlung", rate: 17.2, color: 0, archived: false, sort: 0, pay_kind: "student", pay_period_end: 0, pay_day: 0, pay_main: true },
+    { id: jobId(2), user_id: id, name: "Café Linden", rate: 14.6, color: 1, archived: false, sort: 1, pay_kind: "minijob", pay_period_end: 15, pay_day: 20, pay_main: false },
+  ];
+  // The same week every time, so the demo looks alike for everyone: Mon, Wed, Thu in the shop, some Saturdays in the café.
+  const shifts = [];
+  for (let back = 0; back < 200; back++) {
+    const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() - back), day = d.getDay(), week = Math.floor(back / 7);
+    const push = (job, start, end, brk, note) => shifts.push({ id: `de300000-0000-4000-9000-${String(back * 10 + job).padStart(12, "0")}`, user_id: id, job_id: jobId(job), date: ymd(d), start_time: start, end_time: end, break_min: brk, rate: jobs[job - 1].rate, note });
+    if (back && (day === 1 || day === 4)) push(1, "09:00", "15:30", 30, week % 5 === 2 && day === 1 ? "Inventur" : "");
+    if (back && day === 3 && week % 3 !== 1) push(1, "13:00", "18:00", 0, "");
+    if (back && day === 6 && week % 4 !== 3) push(2, "10:00", "16:00", 0, "");
+  }
+  const db = { jobs, shifts, settings: [{ user_id: id, name: "Alex", rate: 17.2, currency: "EUR", active_start: new Date(now - 95 * 60000).toISOString(), active_job_id: jobId(1) }] };
+  const mem = new Map([
+    [`punchcard.tax.${id}`, JSON.stringify({ german: true, state: "BE", age: 24, children: 0, mainJob: jobId(1), jobs: {}, paySynced: true })],
+    [`punchcard.goal.${id}`, JSON.stringify(1300)],
+  ]);
+  const no = { data: {}, error: { message: "This is the demo. Create your own account to use this.", status: 400 } };
+  const pk = (t) => (t === "settings" ? "user_id" : "id"), copy = (x) => JSON.parse(JSON.stringify(x));
+  let session = { user, aal: "aal1" };
+  const auth = {
+    getSession: async () => ({ data: { session } }),
+    getUser: async () => ({ data: { user }, error: null }),
+    onAuthStateChange: () => ({ data: { subscription: { unsubscribe() {} } } }),
+    signOut: async () => { session = null; return { error: null }; },
+    refreshSession: async () => ({ data: { session }, error: null }),
+    mfa: {
+      getAuthenticatorAssuranceLevel: async () => ({ data: { currentLevel: "aal1", nextLevel: "aal1" }, error: null }),
+      listFactors: async () => ({ data: { all: [], totp: [], phone: [] }, error: null }),
+      enroll: async () => no, challengeAndVerify: async () => no, unenroll: async () => no,
+    },
+  };
+  ["signInWithPassword", "signUp", "resend", "resetPasswordForEmail", "verifyOtp", "updateUser"].forEach((f) => { auth[f] = async () => no; });
+  const from = (t) => ({
+    select: () => {
+      let range = null;
+      const run = async (one) => { const rows = copy(range ? db[t].slice(range[0], range[1] + 1) : db[t]); return { data: one ? rows[0] || null : rows, error: null }; };
+      const q = { order: () => q, range: (a, b) => { range = [a, b]; return q; }, maybeSingle: () => run(true), then: (a, b) => run(false).then(a, b) };
+      return q;
+    },
+    upsert: async (row) => { const i = db[t].findIndex((r) => r[pk(t)] === row[pk(t)]); if (i >= 0) Object.assign(db[t][i], row); else db[t].push(copy(row)); return { error: null }; },
+    update: (row) => ({ eq: (c, v) => ({ select: async () => { const hit = db[t].filter((r) => r[c] === v); hit.forEach((r) => Object.assign(r, row)); return { data: copy(hit), error: null }; } }) }),
+    delete: () => ({ eq: async (c, v) => { db[t] = db[t].filter((r) => r[c] !== v); return { error: null }; } }),
+  });
+  window.PaydialDemo = {
+    store: { get: (k) => (mem.has(k) ? JSON.parse(mem.get(k)) : null), set: (k, v) => { mem.set(k, JSON.stringify(v)); }, del: (k) => { mem.delete(k); } },
+    client: () => ({ auth, from, rpc: async () => no, channel: () => ({ on() { return this; }, subscribe() { return this; } }), removeChannel() {} }),
+  };
+})();

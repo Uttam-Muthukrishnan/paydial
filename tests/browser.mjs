@@ -9,7 +9,7 @@ import { extname, join, normalize, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = normalize(join(fileURLToPath(import.meta.url), "..", ".."));
-const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".webmanifest": "application/manifest+json", ".png": "image/png", ".woff2": "font/woff2" };
+const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".webmanifest": "application/manifest+json", ".png": "image/png", ".svg": "image/svg+xml", ".webp": "image/webp", ".woff2": "font/woff2" };
 export const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
 let down = false; // the server "can't be reached"
@@ -30,6 +30,10 @@ function serve() {
 
 const BROWSERS = [process.env.CHROME_PATH, "/usr/bin/google-chrome", "/usr/bin/chromium", "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
   "C:/Program Files/Google/Chrome/Application/chrome.exe", "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe"];
+
+// TEST_DAY=2027-01-05 runs everything as if it were that day, to see a new year before it comes.
+const DAY = process.env.TEST_DAY, CLOCK = DAY ? `{const R=Date,off=${new Date(DAY + "T12:00:00") - Date.now()};globalThis.Date=class extends R{constructor(...a){if(a.length)super(...a);else super(R.now()+off);}static now(){return R.now()+off;}};}` : "";
+if (CLOCK) new Function(CLOCK)();
 
 export async function start() {
   const exe = BROWSERS.find((p) => p && existsSync(p));
@@ -69,6 +73,7 @@ export async function start() {
     await c("Page.enable"); await c("Runtime.enable");
     await c("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: touch ? 2 : 1, mobile: touch });
     await c("Emulation.setEmulatedMedia", { features: [{ name: "prefers-color-scheme", value: dark ? "dark" : "light" }, { name: "prefers-reduced-motion", value: calm ? "reduce" : "no-preference" }] });
+    if (CLOCK) await c("Page.addScriptToEvaluateOnNewDocument", { source: CLOCK });
     await c("Page.addScriptToEvaluateOnNewDocument", { source: `if(!localStorage.getItem("seeded")){const s=${JSON.stringify({ seeded: true, "paydial.lang": undefined, ...seed })};for(const k in s)localStorage.setItem(k,JSON.stringify(s[k]));localStorage.setItem("paydial.lang",${JSON.stringify(lang)});}` });
     const p = {
       errors, dialogs: [], accept: true, call: c,

@@ -40,6 +40,7 @@ Reset everything: `localStorage.clear(); location.reload()`.
 - `manifest.webmanifest` parses as JSON
 - every file the app and service worker load exists, and `sw.js` has a cache version
 - the Content-Security-Policy and the Subresource Integrity hash are still in `index.html`
+- the assistant's answers all have sources, and its server logic passes `tests/ask.test.mjs`
 - no `service_role` / `sb_secret_` key appears in the site files
 
 ## Manual test checklist

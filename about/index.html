@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; upgrade-insecure-requests">
+  <meta name="referrer" content="no-referrer">
+  <title>Paydial: know what reaches your account, and when</title>
+  <meta name="description" content="Paydial tracks shifts across several jobs and works out take-home pay and paydays by the German rules.">
+  <meta name="theme-color" content="#2E0402">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Paydial: know what reaches your account, and when">
+  <meta property="og:description" content="Shifts, take-home pay and paydays across several jobs, by the German rules.">
+  <meta property="og:url" content="https://uttam-muthukrishnan.github.io/paydial/about/">
+  <meta property="og:image" content="https://uttam-muthukrishnan.github.io/paydial/about/img/share.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" type="image/png" sizes="192x192" href="../icons/icon-192.png">
+  <link rel="preload" href="../vendor/fonts/atkinson-next-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="about.css">
+</head>
+<body>
+  <a class="skip" href="#main" data-de="Zum Inhalt">Skip to content</a>
+  <header class="bar">
+    <a class="mark" href="#start"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5a8.5 8.5 0 1 1-8.5 8.5"/></svg>Paydial</a>
+    <nav aria-label="Sections" data-de-label="Abschnitte">
+      <a href="#problem" data-de="Problem">Problem</a><a href="#market" data-de="Markt">Market</a><a href="#product" data-de="Produkt">Product</a><a href="#rules" data-de="Regeln">Rules</a><a href="#trust" data-de="Sicherheit">Security</a><a href="#business" data-de="Geschäft">Business</a><a href="#status" data-de="Stand">Status</a>
+    </nav>
+    <div class="bar-end">
+      <span class="lang" role="group" aria-label="Language"><button type="button" data-lang="de" lang="de">DE</button><button type="button" data-lang="en" lang="en">EN</button></span>
+      <button class="icon" type="button" id="still" aria-pressed="false" aria-label="Pause motion" data-de-label="Bewegung anhalten"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="pa" d="M8.5 5.5v13M15.5 5.5v13"/><path class="pl" d="M8 5l11 7-11 7z"/></svg></button>
+      <button class="btn line" type="button" id="present" data-de="Präsentieren">Present</button>
+    </div>
+    <i class="read" id="read" aria-hidden="true"></i>
+  </header>
+
+  <main id="main">
+    <section class="scene ember" id="start" aria-labelledby="h-start">
+      <div class="in split">
+        <div>
+          <h1 id="h-start" data-de="Wissen, was auf dem Konto ankommt. Und wann.">Know what reaches your account, and when.</h1>
+          <p class="lead" data-de="Paydial erfasst Schichten in mehreren Jobs und berechnet Nettolohn und Zahltage nach den deutschen Regeln.">Paydial tracks shifts across several jobs and works out take-home pay and paydays by the German rules.</p>
+          <p class="acts"><a class="btn solid" data-demo href="../?demo" data-de="Demo öffnen">Open the demo</a></p>
+        </div>
+        <figure class="dial">
+          <svg viewBox="0 0 400 400" id="dial" aria-hidden="true"></svg>
+          <div class="dial-mid" id="dMid"><span id="dDay"></span><b id="dNet"></b><span id="dHours"></span></div>
+          <figcaption>
+            <label for="dRange" data-de="Tag im Monat verschieben">Move through the month</label>
+            <input type="range" id="dRange" min="1" max="31" value="31">
+            <span data-de="Tippen Sie auf einen Tag, um eine Schicht hinzuzufügen, zu wechseln oder zu entfernen. Gelb: Werkstudentenjob, 17,20 € pro Stunde. Blau: Minijob, 14,60 €.">Tap a day to add, switch or remove a shift. Yellow: working student job, €17.20 an hour. Blue: minijob, €14.60.</span><span class="sr" data-de="Mit der Tastatur: Eingabetaste auf dem Regler.">With the keyboard: press Enter on the slider.</span>
+          </figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <section class="scene" id="problem" aria-labelledby="h-problem">
+      <div class="in">
+        <h2 id="h-problem" data-de="Dieselben 1.000 € brutto. Drei verschiedene Auszahlungen.">The same €1,000 gross. Three different payouts.</h2>
+        <p class="lead" data-de="Wie viel netto bleibt, hängt von der Art des Jobs, der Steuerklasse und der Versicherung ab. Wer zwei Jobs hat, erfährt es oft erst mit der Lohnabrechnung.">What is left depends on the kind of job, the tax class and the insurance. People with two jobs often find out only when the payslip arrives.</p>
+        <div class="gross"><label for="gRange" data-de="Brutto im Monat wählen">Choose the monthly gross</label><input type="range" id="gRange" min="700" max="3000" step="50" value="1000"></div>
+        <dl class="same" id="same">
+          <div><dt data-de="Werkstudent">Working student</dt><dd data-net="947"><i></i><b></b></dd></div>
+          <div><dt data-de="Hauptjob, Steuerklasse I">Main job, tax class I</dt><dd data-net="876"><i></i><b></b></dd></div>
+          <div><dt data-de="Zweitjob, Steuerklasse VI">Second job, tax class VI</dt><dd data-net="754"><i></i><b></b></dd></div>
+        </dl>
+        <p class="fine"><span data-de="Netto pro Monat, berechnet mit Paydial: 25 Jahre, keine Kinder, Berlin, keine Kirchensteuer, durchschnittlicher Zusatzbeitrag. Regeln für">Net per month, calculated with Paydial: age 25, no children, Berlin, no church tax, average additional health contribution. Rules for</span> <span id="ruleYear">2026</span>.</p>
+      </div>
+    </section>
+
+    <section class="scene" id="market" aria-labelledby="h-market">
+      <div class="in">
+        <h2 id="h-market" data-de="Etwa jede neunte beschäftigte Person in Deutschland hat einen Nebenjob.">About one in nine employees in Germany has a second job.</h2>
+        <div class="crowd" aria-hidden="true"><svg viewBox="0 0 40 84" class="who"><circle cx="20" cy="12" r="10"/><path d="M4 40a16 14 0 0 1 32 0v40H4z"/></svg><svg viewBox="0 0 40 84" class="who"><circle cx="20" cy="12" r="10"/><path d="M4 40a16 14 0 0 1 32 0v40H4z"/></svg><svg viewBox="0 0 40 84" class="who"><circle cx="20" cy="12" r="10"/><path d="M4 40a16 14 0 0 1 32 0v40H4z"/></svg><svg viewBox="0 0 40 84" class="who"><circle cx="20" cy="12" r="10"/><path d="M4 40a16 14 0 0 1 32 0v40H4z"/></svg><svg viewBox="0 0 40 84" class="who"><circle cx="20" cy="12" r="10"/><path d="M4 40a16 14 0 0 1 32 0v40H4z"/></svg><svg viewBox="0 0 40 84" class="who two"><circle cx="20" cy="12" r="10"/><path d="M4 40a16 14 0 0 1 32 0v40H4z"/><path class="half" d="M20 26a16 14 0 0 1 16 14v40H20z"/></svg><svg viewBox="0 0 40 84" class="who"><circle cx="20" cy="12" r="10"/><path d="M4 40a16 14 0 0 1 32 0v40H4z"/></svg><svg viewBox="0 0 40 84" class="who"><circle cx="20" cy="12" r="10"/><path d="M4 40a16 14 0 0 1 32 0v40H4z"/></svg><svg viewBox="0 0 40 84" class="who"><circle cx="20" cy="12" r="10"/><path d="M4 40a16 14 0 0 1 32 0v40H4z"/></svg></div>
+        <dl class="sizes" id="sizes">
+          <div><dd data-n="4.70"></dd><dt data-de="Beschäftigte mit Nebenjob">employees with a second job</dt></div>
+          <div><dd data-n="6.86"></dd><dt data-de="Menschen mit Minijob">people with a minijob</dt></div>
+          <div><dd data-n="2.86"></dd><dt data-de="Studierende">students</dt></div>
+        </dl>
+        <div class="reach"><label for="mRange" data-de="Wenn Paydial diesen Anteil der Menschen mit Nebenjob erreicht">If Paydial reaches this share of people with a second job</label><input type="range" id="mRange" min="0.5" max="10" step="0.5" value="1"><p id="mOut"></p></div>
+        <p class="fine"><span data-de="Die Gruppen überschneiden sich und dürfen nicht addiert werden. Rechenbeispiel, keine Prognose. Quellen:">The groups overlap, so they can't be added up. The share is an example, not a forecast. Sources:</span> <a href="https://iab.de/daten/iab-arbeitszeitrechnung/" target="_blank" rel="noopener noreferrer" data-de="IAB, 3. Quartal 2026">IAB, third quarter of 2026</a>; <a href="https://www.minijob-zentrale.de/DE/service/minijob-statistik/Digitaler_Quartalsbericht_/Digitaler_Quartalsbericht" target="_blank" rel="noopener noreferrer" data-de="Minijob-Zentrale, 30. September 2026">Minijob-Zentrale, 30 September 2026</a>; <a href="https://www.destatis.de/DE/Presse/Pressemitteilungen/2026/11/PD26_413_21.html" target="_blank" rel="noopener noreferrer" data-de="Destatis, Wintersemester 2026/27, vorläufig">Destatis, winter semester 2026/27, preliminary</a>.</p>
+      </div>
+    </section>
+
+    <section class="scene" id="product" aria-labelledby="h-product">
+      <div class="in">
+        <div class="tour">
+        <div>
+        <h2 id="h-product" data-de="Von der Schicht bis zum Zahltag">From the shift to the payday</h2>
+        <ol class="steps" id="steps">
+          <li><button type="button" data-step="0" aria-current="step"><b data-de="Erfassen">Record</b><span data-de="Einstempeln, Pause, ausstempeln. Jeder Job mit eigenem Lohn, auch ohne Internet.">Clock in, take a break, clock out. Each job has its own rate, and it works offline.</span><i aria-hidden="true"></i></button></li>
+          <li><button type="button" data-step="1"><b data-de="Voraussehen">Foresee</b><span data-de="Jeder Zahltag mit Datum und geschätztem Netto. Grenzen für Minijob und Werkstudenten immer im Blick.">Every payday with its date and estimated net. Minijob and working student limits are always in view.</span><i aria-hidden="true"></i></button></li>
+          <li><button type="button" data-step="2"><b data-de="Verstehen">Understand</b><span data-de="Fragen zu Lohn und Arbeitsrecht, beantwortet mit Quelle und Prüfdatum.">Questions about pay and working rules, answered with the source and the date it was checked.</span><i aria-hidden="true"></i></button></li>
+        </ol>
+        <p class="fine" data-de="Das ist die echte App mit erfundenen Daten. Tippen Sie einfach hinein.">This is the real app with made-up data. Go ahead and use it.</p>
+        </div>
+        <div class="phone" id="phone">
+          <img class="on" data-shot="clock" src="img/clock-en.webp" width="780" height="1688" alt="Paydial with a running shift and the next payday" data-de-alt="Paydial mit laufender Schicht und nächstem Zahltag">
+          <img data-shot="paydays" src="img/paydays-en.webp" width="780" height="1688" alt="Paydays with net amounts for two jobs" data-de-alt="Zahltage mit Nettobeträgen für zwei Jobs">
+          <img data-shot="ask" src="img/ask-en.webp" width="780" height="1688" alt="The assistant answers a question about breaks and names the law" data-de-alt="Der Assistent beantwortet eine Frage zu Pausen und nennt das Gesetz">
+        </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="scene" id="rules" aria-labelledby="h-rules">
+      <div class="in split top">
+        <div>
+          <h2 id="h-rules" data-de="Regeln ändern sich jedes Jahr. Paydial zieht mit.">Rules change every year. Paydial keeps up.</h2>
+          <p class="lead" data-de="Steuersätze und Grenzen stehen in einer Datei pro Jahr, getrennt von der App. Ein neues Jahr erreicht alle Nutzer ohne App-Update.">Tax rates and limits live in one file per year, separate from the app. A new year reaches every user without an app update.</p>
+          <ol class="path">
+            <li><b data-de="Quelle">Source</b><span data-de="Gesetze, Behörden und Fachquellen">Laws, public authorities and specialist sources</span></li>
+            <li><b data-de="Prüfung">Check</b><span data-de="Jeder Wert wird mit der Quelle verglichen und erhält ein Prüfdatum">Each figure is compared with its source and gets a check date</span></li>
+            <li><b data-de="Veröffentlichung">Publish</b><span data-de="Bekannte Ergebnisse werden vor jeder Veröffentlichung automatisch nachgerechnet">Known results are recalculated automatically before every release</span></li>
+          </ol>
+        </div>
+        <div>
+          <table id="figs"><caption data-de="Aktuelle Werte">Current figures</caption><thead><tr><td></td></tr></thead><tbody></tbody></table>
+          <p class="fine"><span data-de="Zuletzt geprüft am">Last checked on</span> <span id="checked"></span></p>
+          <div class="hours" id="hours"><label for="hRange"><span data-de="Mindestlohn bei">Minimum wage at</span> <b id="hNow"></b></label><input type="range" id="hRange" min="4" max="40" value="10"><p id="hOut"></p></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="scene" id="trust" aria-labelledby="h-trust">
+      <div class="in">
+        <h2 id="h-trust" data-de="Lohndaten sind persönlich. So behandeln wir sie auch.">Pay is personal. Paydial treats it that way.</h2>
+        <div class="lane" id="lane">
+          <div class="box"><h3 data-de="Ihr Gerät">Your device</h3><div class="chips"><button type="button" data-go="1" data-de="Arbeitszeiten">Shift times</button><button type="button" data-go="1" data-de="Stundenlohn">Hourly pay</button><button type="button" data-go="" data-de="Familienstand">Marital status</button><button type="button" data-go="" data-de="Kinder">Children</button><button type="button" data-go="" data-de="Kirchensteuer">Church tax</button></div></div>
+          <div class="wire" aria-hidden="true"><i></i></div>
+          <div class="box"><h3 data-de="Server">Server</h3><div class="chips" id="arrived"><span data-de="Arbeitszeiten">Shift times</span><span data-de="Stundenlohn">Hourly pay</span></div></div>
+          <p id="laneSay" role="status" data-de="Tippen Sie auf eine Angabe und sehen Sie, ob sie das Gerät verlässt.">Tap an item to see whether it leaves the device.</p>
+        </div>
+        <dl class="facts">
+          <div><dt data-de="Getrennte Konten">Separate accounts</dt><dd data-de="Die Datenbank prüft jede Anfrage. Kein anderer Nutzer kann fremde Schichten sehen.">The database checks every request. No other user can see someone else's shifts.</dd></div>
+          <div><dt data-de="Steuerangaben bleiben auf dem Gerät">Tax details stay on the device</dt><dd data-de="Familienstand, Kinder und Kirchensteuer werden nicht an den Server gesendet.">Marital status, children and church tax are not sent to the server.</dd></div>
+          <div><dt data-de="Keine Werbung, keine Tracker">No ads, no trackers</dt><dd data-de="Auch Schriften und Programmcode kommen von der eigenen Website.">Fonts and code also come from Paydial's own site.</dd></div>
+          <div><dt data-de="Zwei-Faktor-Anmeldung">Two-step sign-in</dt><dd data-de="Auf Wunsch, dazu eine App-Sperre und die Prüfung auf bekannte geleakte Passwörter.">Optional, along with an app lock and a check against known leaked passwords.</dd></div>
+        </dl>
+      </div>
+    </section>
+
+    <section class="scene" id="business" aria-labelledby="h-business">
+      <div class="in">
+        <h2 id="h-business" data-de="So soll Paydial Geld verdienen">How Paydial plans to earn money</h2>
+        <p class="lead" data-de="Paydial ist heute kostenlos. Drei Wege sind geplant, Preise stehen noch nicht fest.">Paydial is free today. Three ways are planned, and prices are not set yet.</p>
+        <div class="ways">
+          <ol class="steps" id="ways">
+            <li><button type="button" aria-current="step"><b data-de="Bezahlte Version">Paid plan</b><span data-de="Die Grundfunktionen bleiben kostenlos. Für Extras zahlen Nutzer monatlich.">The basic app stays free. People pay monthly for extras.</span><i aria-hidden="true"></i></button></li>
+            <li><button type="button"><b data-de="Arbeitgeber">Employers</b><span data-de="Unternehmen mit vielen Teilzeitkräften zahlen für ihre Teams.">Companies with many part-time staff pay for their teams.</span><i aria-hidden="true"></i></button></li>
+            <li><button type="button"><b data-de="Banken">Banks</b><span data-de="Banken bieten Paydial ihren Kunden mit einer Lizenz an.">Banks offer Paydial to their customers under a licence.</span><i aria-hidden="true"></i></button></li>
+          </ol>
+          <div class="panes">
+            <div class="now pane on"><div><h3 data-de="Schon da">Already there</h3><ul><li data-de="Schichten, Zahltage, Netto und Export">Shifts, paydays, net pay and export</li><li data-de="Konten, die sich zwischen Geräten abgleichen">Accounts that sync between devices</li></ul></div><div><h3 data-de="Fehlt noch">Still needed</h3><ul><li data-de="Extras festlegen und Preis testen">Choose the extras and test the price</li><li data-de="Bezahlung und Vertragsbedingungen">Payment and terms of sale</li></ul></div></div>
+            <div class="now pane"><div><h3 data-de="Schon da">Already there</h3><ul><li data-de="Druckbarer Stundenzettel für jeden Job">Printable timesheet for each job</li><li data-de="Hinweise zu Pausen, Ruhezeit und Minijob-Grenze">Hints on breaks, rest and minijob limits</li></ul></div><div><h3 data-de="Fehlt noch">Still needed</h3><ul><li data-de="Team-Konten für Arbeitgeber">Team accounts for employers</li><li data-de="Ein erster Arbeitgeber für einen Pilotversuch">A first employer for a pilot</li></ul></div></div>
+            <div class="now pane"><div><h3 data-de="Schon da">Already there</h3><ul><li data-de="Lohnrechner, den andere Apps laden können">Pay calculator that other apps can load</li><li data-de="Jährliche Regeln mit Quelle und Prüfdatum">Yearly rules with sources and check dates</li></ul></div><div><h3 data-de="Fehlt noch">Still needed</h3><ul><li data-de="Unabhängiger Sicherheitstest">Independent security test</li><li data-de="Eine erste Bank für einen Pilotversuch">A first bank for a pilot</li></ul></div></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="scene" id="status" aria-labelledby="h-status">
+      <div class="in">
+        <h2 id="h-status" data-de="Wo Paydial heute steht">Where Paydial stands today</h2>
+        <div class="now">
+          <div><h3 data-de="Funktioniert">Working</h3><ul>
+            <li data-de="Web-App auf Deutsch und Englisch, auf dem Handy installierbar">Web app in German and English, installable on a phone</li>
+            <li data-de="Nettoberechnung für alle 16 Bundesländer und sechs Steuerklassen">Net pay for all 16 federal states and six tax classes</li>
+            <li data-de="Minijob, Midijob, Werkstudenten und Ausbildung">Minijobs, midijobs, working students and apprentices</li>
+            <li data-de="Geprüfte Antworten zu 20 Fragen, mit Quelle">Checked answers to 20 questions, with sources</li>
+          </ul></div>
+          <div><h3 data-de="In Vorbereitung">In preparation</h3><ul>
+            <li data-de="Apps für App Store und Google Play">Apps for the App Store and Google Play</li>
+            <li data-de="KI-Antworten aus amtlichen Websites">AI answers from official websites</li>
+            <li data-de="Rechtliche Prüfung und unabhängiger Sicherheitstest">Legal review and an independent security test</li>
+          </ul></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="scene ember" id="try" aria-labelledby="h-try">
+      <div class="in split">
+        <div>
+          <h2 id="h-try" data-de="Probieren Sie es jetzt aus.">Try it now.</h2>
+          <p class="lead" data-de="Code scannen und die Demo öffnen. Ohne Anmeldung, mit erfundenen Daten, nichts wird gespeichert.">Scan the code to open the demo. No sign-up, made-up data, nothing is saved.</p>
+          <p class="acts"><a class="btn solid" data-demo href="../?demo" data-de="Demo öffnen">Open the demo</a><a class="btn line" href="https://github.com/Uttam-Muthukrishnan/paydial" target="_blank" rel="noopener noreferrer" data-de="Projekt auf GitHub">Project on GitHub</a></p>
+          <p class="by"><b>Uttam Muthukrishnan</b><br><span data-de="Gründer und Entwickler">Founder and developer</span><br><a href="mailto:revanthbojja03@gmail.com">revanthbojja03@gmail.com</a></p>
+        </div>
+        <div class="qr-wrap"><img class="qr" id="qr" src="img/qr-live.svg" width="360" height="360" alt="QR code that opens the Paydial demo" data-de-alt="QR-Code, der die Paydial-Demo öffnet"></div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="foot"><span>© 2026 Uttam Muthukrishnan</span><a href="../legal.html#impressum" data-de="Impressum">Legal notice</a><a href="../legal.html#datenschutz" data-de="Datenschutz">Privacy</a><span data-de="Schätzungen, keine Steuerberatung.">Estimates, not tax advice.</span></footer>
+  <div class="deck" id="deck" hidden><button type="button" id="prev" aria-label="Previous slide" data-de-label="Vorherige Folie">‹</button><span id="count" role="status"></span><button type="button" id="next" aria-label="Next slide" data-de-label="Nächste Folie">›</button><button type="button" id="leave" data-de="Beenden">Exit</button></div>
+
+  <script src="../api/v1/de-payroll.js"></script>
+  <script src="about.js"></script>
+</body>
+</html>

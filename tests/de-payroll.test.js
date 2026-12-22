@@ -52,6 +52,22 @@ check("care insurance: childless surcharge, children, Saxony", () => {
   assert.strictEqual(calc({ gross: 3500, children: 3 }).monthly.care, 45.5);
   assert.strictEqual(calc({ gross: 3500, state: "SN" }).monthly.care, 101.5);
 });
+check("2027: new insurance figures, wage tax still by the 2026 tables", () => {
+  const N = require(path.join(__dirname, "..", "api", "v1", "de", "2027.json"));
+  const c27 = (i) => G.calculate(Object.assign({ age: 30 }, i), N);
+  assert.strictEqual(c27({ gross: 3500 }).monthly.wageTax, 405.5);           // same as 2026
+  assert.strictEqual(c27({ gross: 3500 }).monthly.care, 94.5);               // 1.8% + 0.9%
+  assert.strictEqual(c27({ gross: 3500, children: 1 }).monthly.care, 63);
+  assert.strictEqual(c27({ gross: 12000 }).monthly.pension, 823.05);         // 8,850 € x 9.3%
+  assert.strictEqual(c27({ gross: 12000 }).monthly.health, 557.81);          // 6,375 € x 8.75%
+  assert.strictEqual(c27({ gross: 12000 }).monthly.wageTax, calc({ gross: 12000 }).monthly.wageTax);
+  assert.strictEqual(c27({ gross: 633, category: "minijob" }).appliedRules, "minijob");
+  assert.strictEqual(c27({ gross: 620, category: "parttime" }).appliedRules, "minijob");
+  assert.strictEqual(c27({ gross: 633.01, category: "parttime" }).monthly.insurance, 0);
+  near(c27({ gross: 2000 }).monthly.insurance, c27({ gross: 2000.01 }).monthly.insurance, 0.02, "insurance at 2,000 €");
+  assert.strictEqual(N.midijob.factorF, Math.round(0.325 / 0.423 * 1e4) / 1e4);
+  assert.strictEqual(Math.ceil(N.minimumWage * 130 / 3), N.minijob.limitMonthly); // § 8 Abs. 1a SGB IV
+});
 check("minijob", () => {
   const r = calc({ category: "minijob", gross: 603 });
   assert.strictEqual(r.appliedRules, "minijob");

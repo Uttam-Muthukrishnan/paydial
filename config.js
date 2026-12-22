@@ -4,4 +4,7 @@
 window.PUNCHCARD_CONFIG = {
   supabaseUrl: "https://xhzirajhrmmambdspqvp.supabase.co",
   supabaseAnonKey: "sb_publishable_nrbS3FLwcPFFYaH3-bZUQQ_vJjAFTvO",
+  // The AI part of the assistant. Empty = only the checked answers. Fill in after docs/ASSISTANT.md:
+  // "https://xhzirajhrmmambdspqvp.supabase.co/functions/v1/ask"
+  assistantUrl: "",
 };

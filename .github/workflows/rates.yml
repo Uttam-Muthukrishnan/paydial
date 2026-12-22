@@ -1,40 +1,48 @@
-# Reminds the owner when German tax rates need a new yearly file.
-# Rates change by law once a year (usually announced in November/December).
-# From 1 December this fails, and GitHub emails the owner, until next year's
-# file is published in api/v1/de/<year>.json and listed in api/v1/index.json.
-# Every app using the API then switches over by itself on 1 January.
-name: Tax rates up to date
+# Compares every answer and rate with the pages they are based on, once a week. If something changed, is missing or is
+# due for a review, it opens one issue (or updates the open one) instead of failing, so there's one notice, not a stream.
+# A person then checks the change and updates the files: figures are never copied from a web page automatically.
+name: Rules and rates
 
 on:
   schedule:
-    - cron: "23 7 1,15 * *"   # 1st and 15th of each month, 07:23 UTC
+    - cron: "23 7 * * 1"
   workflow_dispatch:
 
 permissions:
   contents: read
+  issues: write
 
 jobs:
-  rates:
+  check:
+    # Only in the main repository, so copies don't report the same thing twice.
+    if: github.repository == 'Uttam-Muthukrishnan/paydial'
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 6
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with:
-          node-version: 20
-      - name: This year's rates exist (and next year's from December)
+          node-version: 22
+      - name: Compare with the sources
+        id: rules
         run: |
-          node -e '
-            const idx = require("./api/v1/index.json");
-            const years = Object.keys(idx.countries.DE.years).map(Number);
-            const now = new Date(), y = now.getUTCFullYear();
-            const need = [y]; if (now.getUTCMonth() === 11) need.push(y + 1);
-            const missing = need.filter((n) => !years.includes(n));
-            if (missing.length) {
-              console.log(`::error::German tax rates missing for ${missing.join(", ")}. Add api/v1/de/<year>.json (copy the latest, update the figures and sources) and list it in api/v1/index.json. See docs/API.md.`);
-              process.exit(1);
-            }
-            console.log(`Rates present for ${need.join(", ")}.`);
-          '
+          code=0
+          REPORT=report.md node scripts/check-rules.mjs || code=$?
+          if [ ! -s report.md ]; then echo "::error::the check itself didn't run"; exit 1; fi
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+      - name: Keep one issue up to date
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CODE: ${{ steps.rules.outputs.code }}
+        run: |
+          title="Rules to check"
+          open=$(gh issue list -R "$GITHUB_REPOSITORY" --state open --search "\"$title\" in:title" --json number --jq '.[0].number // empty')
+          if [ "$CODE" = "0" ]; then
+            if [ -n "$open" ]; then gh issue close "$open" -R "$GITHUB_REPOSITORY" --comment "Everything matches its sources again."; fi
+          elif [ -n "$open" ]; then
+            gh issue edit "$open" -R "$GITHUB_REPOSITORY" --body-file report.md
+          else
+            gh issue create -R "$GITHUB_REPOSITORY" --title "$title" --body-file report.md
+          fi
       - name: The calculator still gives the known results
         run: node tests/de-payroll.test.js

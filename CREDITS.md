@@ -17,6 +17,7 @@ Paydial is © 2026 Uttam Muthukrishnan. All rights reserved (see [LICENSE](LICEN
 
 | Service | Used for |
 |---|---|
+| [Claude API](https://platform.claude.com) by Anthropic | Optional AI answers in the assistant, with web search on official German websites. Only after the owner sets it up and the user agrees. |
 | [Supabase](https://supabase.com) | Postgres database, row-level security, Auth (email codes, TOTP), Realtime |
 | [GitHub Pages](https://pages.github.com) | Hosting the site |
 | [GitHub Actions](https://github.com/features/actions) | Checks, uptime monitoring and database keep-alive |

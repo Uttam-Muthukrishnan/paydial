@@ -25,7 +25,9 @@
   const esc = (v) => String(v).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
   // Refuse to run inside another site's frame (stops "clickjacking" tricks).
-  if (window.top !== window.self) {
+  // One exception: the demo, which holds only made-up data, on Paydial's own project page (about/).
+  const SHOWCASE = (() => { try { return !!window.PaydialDemo && window.top !== window.self && window.parent === window.top && window.parent.location.origin === location.origin && /\/about\/(index\.html)?$/.test(window.parent.location.pathname); } catch { return false; } })();
+  if (window.top !== window.self && !SHOWCASE) {
     document.body.textContent = "Open Paydial directly at its own address.";
     try { window.top.location = window.self.location.href; } catch {}
     return;
@@ -63,7 +65,8 @@
   const NS = IS_APP ? "paydial" : /\/paydial-preview\//.test(location.pathname) ? "paydial-preview" : /\/punchcard-preview\//.test(location.pathname) ? "punchcard-preview" : /\/paydial\//.test(location.pathname) ? "paydial" : "punchcard";
   const PREVIEW = /-preview$/.test(NS);
   const sk = (k) => (NS === "punchcard" ? k : k.replace(/^punchcard\./, NS + "."));
-  const store = {
+  const DEMO = window.PaydialDemo || null; // ?demo: made-up data in this tab's memory, see demo.js
+  const store = DEMO ? DEMO.store : {
     get(k) { try { return JSON.parse(localStorage.getItem(sk(k))); } catch { return null; } },
     set(k, v) { try { localStorage.setItem(sk(k), JSON.stringify(v)); } catch {} },
     del(k) { try { localStorage.removeItem(sk(k)); } catch {} },
@@ -94,6 +97,14 @@
     b.className = "preview-banner";
     b.setAttribute("role", "note");
     b.textContent = "Preview: changes being tested. The live app is not affected.";
+    document.body.prepend(b);
+  }
+  if (DEMO && !SHOWCASE) {
+    const b = document.createElement("div");
+    b.className = "demo-banner";
+    b.setAttribute("role", "note");
+    b.innerHTML = '<span>Demo with made-up data. Try anything, nothing is saved.</span> <a>Leave the demo</a>';
+    $("a", b).href = location.pathname;
     document.body.prepend(b);
   }
   const cacheKey = () => `punchcard.cache.${user.id}`;
@@ -476,6 +487,8 @@
     $("#app").hidden = true;
     $("#lock").hidden = false;
     SCREENS.forEach((x) => { $("#" + x).hidden = x !== id; });
+    const front = !IS_APP && (id === "signInForm" || id === "signUpForm"); // website visitors also see what Paydial is
+    $("#lock").classList.toggle("landing", front);
     const el = $("#" + id);
     const leadEl = $(".lead", el);
     if (leadEl) {
@@ -495,7 +508,7 @@
     if (id === "profileForm" && user && activeJobs().length) fillJobEditor(el, activeJobs());
     if (id === "jobsForm") fillJobEditor(el, [{ name: "", rate: settings && settings.rate ? settings.rate : "" }]);
     const first = $("input", el);
-    if (first && !isIOS) setTimeout(() => first.focus(), 30); // iOS: don't pop the keyboard uninvited
+    if (first && !isIOS && !(front && innerWidth < 900)) setTimeout(() => first.focus({ preventScroll: true }), 30); // iOS: don't pop the keyboard uninvited
   }
   document.querySelectorAll("[data-show]").forEach((b) => b.addEventListener("click", () => {
     const from = b.closest("form"), to = $("#" + b.dataset.show);
@@ -975,6 +988,7 @@
 
   // scope "global" ends the sessions on every device, not just this one.
   async function signOut(scope = "local") {
+    if (DEMO) { location.href = location.pathname; return; }
     if (outbox.length && !confirm(`${outbox.length} change(s) haven't synced yet and will be lost if you sign out now. Sign out anyway?`)) return;
     if (scope === "global" && !confirm("Sign out on every device, including this one?")) return;
     const u = user;
@@ -2059,6 +2073,11 @@
     const early = [...new Set(rows.filter((r) => r.result && r.result.year < r.per.taxYear).map((r) => r.per.taxYear))];
     return early.length ? ` Pay for ${early.join(", ")} uses the ${rows.find((r) => r.result).result.year} rates until the new ones are published.` : "";
   }
+  // Early in a year the insurance figures can be new while the wage tax tables are still last year's.
+  function provisionalNote(years) {
+    const y = [...new Set(years)].filter((n) => ratesByYear[n] && ratesByYear[n].status === "provisional" && ratesByYear[n].year === n);
+    return y.length ? ` Pay for ${y[0]} uses the ${y[0]} insurance figures. Wage tax follows the ${y[0] - 1} tables until the new ones are decided.` : "";
+  }
 
   // Two minijobs at once are fine only while together they stay under the limit.
   function minijobWarning(rows) {
@@ -2142,7 +2161,7 @@
       : (anyLive ? "Updating live while you're on shift. " : "") +
         "Take-home estimates after tax and insurance." +
         (settings.currency && settings.currency !== "EUR" ? ` Your ${settings.currency} amounts are treated as euros.` : "") +
-        minijobWarning(rows) + earlyRatesNote(rows));
+        minijobWarning(rows) + earlyRatesNote(rows) + provisionalNote(rows.map((r) => r.per.taxYear)));
     renderNextPay(rows, p);
   }
 
@@ -2371,16 +2390,18 @@
   }
 
   // A plain explanation under each "Kind of job", so nobody has to know the German terms.
+  // The limits come from the year's rates, so the texts can't fall behind.
+  const limitNow = () => { const y = new Date().getFullYear(), r = ratesByYear[y] || Object.values(ratesByYear)[0]; return r ? r.minijob.limitMonthly : 603; };
   const KIND_HINTS = {
-    parttime: "Most jobs. Up to 603 € a month it's treated as a minijob automatically; from 603 to 2,000 € you pay reduced insurance (midijob).",
-    minijob: "Your contract says minijob (up to 603 € a month). No wage tax for you; you pay a small pension contribution unless you opted out.",
-    student: "You're enrolled at a university and work up to 20 hours a week in term time. You only pay pension insurance through the job.",
-    apprentice: "Vocational training (Ausbildung). Up to 325 € a month your employer pays all the insurance.",
+    parttime: (n) => `Most jobs. Up to ${n} € a month it's treated as a minijob automatically; from ${n} to 2,000 € you pay reduced insurance (midijob).`,
+    minijob: (n) => `Your contract says minijob (up to ${n} € a month). No wage tax for you; you pay a small pension contribution unless you opted out.`,
+    student: () => "You're enrolled at a university and work up to 20 hours a week in term time. You only pay pension insurance through the job.",
+    apprentice: () => "Vocational training (Ausbildung). Up to 325 € a month your employer pays all the insurance.",
   };
   function describeJobs() {
     const today = ymd(new Date());
     tf.querySelectorAll(".tax-job").forEach((fs) => {
-      $(".kind-hint", fs).textContent = KIND_HINTS[$('[data-k="category"]', fs).value] || "";
+      $(".kind-hint", fs).textContent = (KIND_HINTS[$('[data-k="category"]', fs).value] || (() => ""))(limitNow());
       const s = { periodEnd: $('[data-k="periodEnd"]', fs).value, payDay: $('[data-k="payDay"]', fs).value };
       const per = GermanPayroll.payPeriod(today, s);
       const due = GermanPayroll.payPeriod(today, Object.assign({}, s, { weekendEarlier: false })).payday;
@@ -2538,7 +2559,7 @@
     const updated = isoDate(rates.updated).toLocaleDateString(LOCALE, { day: "numeric", month: "long", year: "numeric" });
     info.textContent = `${rates.year} rates, updated ${updated}.` +
       (rates.offline ? " Couldn't reach the server, so this is the copy saved on this device." : "") +
-      (rates.exactYear === false ? ` The ${new Date().getFullYear()} rates aren't published yet, so these are the latest available.` : "");
+      (rates.exactYear === false ? ` The ${new Date().getFullYear()} rates aren't published yet, so these are the latest available.` : "") + provisionalNote([rates.year]);
     const src = $("#taxSources"); src.textContent = "Sources:"; src.append(" ");
     rates.sources.forEach((s, i) => {
       const a = document.createElement("a");
@@ -2662,7 +2683,7 @@
   //  - Payday: 9:00 on each upcoming payday, with the expected amount.
   //  - Still clocked in: after REMIND_CLOCK_H hours on the clock, in case you forgot to clock out.
   const REMIND_CLOCK_H = 10;
-  const notes = plugin("LocalNotifications");
+  const notes = DEMO ? null : plugin("LocalNotifications");
   const remindKey = () => `punchcard.reminders.${user ? user.id : "anon"}`;
   let nextPays = [];      // filled by renderNextPay
   let remindSig = null;
@@ -2804,7 +2825,7 @@
     btn.textContent = mfaOn ? "Turn off" : "Turn on";
     btn.disabled = false;
     lockSupported().then((ok) => {
-      $("#lockRow").hidden = !ok;
+      $("#lockRow").hidden = !ok || !!DEMO;
       const on = !!(user && store.get(lockKey()));
       $("#lockStatus").innerHTML = on
         ? '<span class="on">On for this device.</span> Face ID, Touch ID or your passcode is needed when you come back after a minute away.'
@@ -3213,7 +3234,7 @@
     if (!configured) { showScreen("notConfigured"); return; }
     if (!window.supabase) { showScreen("loadFailed"); return; }
 
-    sb = window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseAnonKey, {
+    sb = DEMO ? DEMO.client() : window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseAnonKey, {
       auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true,
         ...(NS !== "punchcard" ? { storageKey: NS + "-auth" } : {}) },
       // Give up on a request after 20 seconds (it's kept and sent again), so a dead connection can't block saving.
@@ -3254,5 +3275,25 @@
     if (last && !navigator.onLine) { lockOnOpen = true; await startSession(last, { offline: true }); return; }
     showScreen("signInForm");
   }
+
+  /* ---------------- for the assistant (assistant.js) ---------------- */
+  // Facts are ready-made texts shown on this device; the assistant never sends them anywhere.
+  window.PaydialApp = {
+    store,
+    user: () => (user ? user.id : ""),
+    signedIn: () => !!user && authed && !DEMO,
+    token: async () => (await sb.auth.getSession()).data.session.access_token,
+    facts() {
+      if (!user || !appOpen || !settings) return null;
+      const now = new Date(), month = ymd(now).slice(0, 7), mon = ymd(new Date(now.getFullYear(), now.getMonth(), now.getDate() - ((now.getDay() + 6) % 7)));
+      const own = shifts.filter((s) => s.date.startsWith(month)), sum = (l, f) => l.reduce((a, s) => a + f(s), 0);
+      const up = nextPays.filter((p) => p.day >= ymd(now)), same = up.filter((p) => p.day === up[0].day);
+      return {
+        month: fmtDate(now, { month: "long" }), earned: money(sum(own, shiftPay)), hours: hoursLabel(sum(own, shiftHours)), shifts: own.length,
+        weekHours: hoursLabel(sum(shifts.filter((s) => s.date >= mon && s.date <= ymd(now)), shiftHours)),
+        next: up.length ? { day: fmtDate(isoDate(up[0].day), { weekday: "long", day: "numeric", month: "long" }), amount: money(sum(same, (p) => p.amount)), net: same.every((p) => p.net), jobs: [...new Set(same.map((p) => p.job))] } : null,
+      };
+    },
+  };
   boot();
 })();

@@ -1,0 +1,164 @@
+{
+  "country": "DE",
+  "year": 2027,
+  "validFrom": "2027-01-01",
+  "validTo": "2027-12-31",
+  "updated": "2026-12-22",
+  "status": "provisional",
+  "incomeTax": {
+    "note": "Tariff 2026 (§ 32a EStG), still applied to wage tax in 2027 under the BMF letter of 4 December 2026 until the 2027 programs are published",
+    "basicAllowance": 12348,
+    "zone2": {
+      "to": 17799,
+      "a": 914.51,
+      "b": 1400
+    },
+    "zone3": {
+      "to": 69878,
+      "from": 17799,
+      "a": 173.1,
+      "b": 2397,
+      "c": 1034.87
+    },
+    "zone4": {
+      "to": 277825,
+      "rate": 0.42,
+      "minus": 11135.63
+    },
+    "zone5": {
+      "rate": 0.45,
+      "minus": 19470.38
+    }
+  },
+  "wageTax": {
+    "employeeAllowance": 1230,
+    "specialExpensesAllowance": 36,
+    "singleParentRelief": 4260,
+    "singleParentReliefPerExtraChild": 240,
+    "childAllowancePerChild": 9756,
+    "class56": {
+      "w1": 14071,
+      "w2": 34939,
+      "w3": 222260,
+      "minRate": 0.14
+    },
+    "provision": {
+      "pensionRate": 0.093,
+      "healthRateReduced": 0.07,
+      "unemploymentRate": 0.013,
+      "healthCareUnemploymentCap": 1900
+    },
+    "insuranceFigures": {
+      "pension": {
+        "ceilingMonthly": 8450
+      },
+      "health": {
+        "ceilingMonthly": 5812.5
+      },
+      "care": {
+        "rate": 0.036,
+        "childlessSurcharge": 0.006,
+        "childlessSurchargeFromAge": 23,
+        "discountPerChild": 0.0025,
+        "discountFromChild": 2,
+        "discountMaxChildren": 5,
+        "saxonyEmployeeExtra": 0.005
+      }
+    }
+  },
+  "solidarity": {
+    "rate": 0.055,
+    "threshold": 20350,
+    "thresholdJoint": 40700,
+    "phaseInRate": 0.119
+  },
+  "churchTax": {
+    "default": 0.09,
+    "byState": {
+      "BY": 0.08,
+      "BW": 0.08
+    }
+  },
+  "socialInsurance": {
+    "pension": {
+      "rate": 0.186,
+      "ceilingMonthly": 8850
+    },
+    "unemployment": {
+      "rate": 0.026,
+      "ceilingMonthly": 8850
+    },
+    "health": {
+      "rate": 0.146,
+      "averageAdditionalRate": 0.029,
+      "ceilingMonthly": 6375,
+      "compulsoryLimitMonthly": 7012.5
+    },
+    "care": {
+      "rate": 0.036,
+      "childlessSurcharge": 0.009,
+      "childlessSurchargeFromAge": 23,
+      "discountPerChild": 0.0025,
+      "discountFromChild": 2,
+      "discountMaxChildren": 5,
+      "saxonyEmployeeExtra": 0.005
+    },
+    "lowEarnerLimitMonthly": 325
+  },
+  "minijob": {
+    "limitMonthly": 633,
+    "employeePensionRate": 0.036,
+    "employerFlatTax": 0.02,
+    "employerHealthRate": 0.175
+  },
+  "midijob": {
+    "lowerMonthly": 633.01,
+    "upperMonthly": 2000,
+    "factorF": 0.7683
+  },
+  "minimumWage": 14.6,
+  "states": {
+    "BW": "Baden-Württemberg",
+    "BY": "Bayern",
+    "BE": "Berlin",
+    "BB": "Brandenburg",
+    "HB": "Bremen",
+    "HH": "Hamburg",
+    "HE": "Hessen",
+    "MV": "Mecklenburg-Vorpommern",
+    "NI": "Niedersachsen",
+    "NW": "Nordrhein-Westfalen",
+    "RP": "Rheinland-Pfalz",
+    "SL": "Saarland",
+    "SN": "Sachsen",
+    "ST": "Sachsen-Anhalt",
+    "SH": "Schleswig-Holstein",
+    "TH": "Thüringen"
+  },
+  "sources": [
+    {
+      "name": "Wage tax from January 2027: 2026 tables still apply (Haufe on the BMF letter of 4 Dec 2026)",
+      "url": "https://www.haufe.de/personal/entgelt/lohnsteuerabzug-lohnsteuertabellen-und-programmablaufplaene_78_433370.html"
+    },
+    {
+      "name": "Social insurance figures 2027 (Deutsche Rentenversicherung)",
+      "url": "https://www.deutsche-rentenversicherung.de/DRV/DE/Ueber-uns-und-Presse/Presse/Meldungen/2026/261008-bundeskabinett-sv-rechengroessen-2027"
+    },
+    {
+      "name": "Minijob changes 2027 (Minijob-Zentrale)",
+      "url": "https://magazin.minijob-zentrale.de/minijob-2027-alle-aenderungen/"
+    },
+    {
+      "name": "Long-term care contribution 2027 (Techniker Krankenkasse)",
+      "url": "https://www.tk.de/firmenkunden/versicherung/jahreswechsel/jw-beitraege-und-rechengroessen/pv-beitrag-2027-2148006"
+    },
+    {
+      "name": "Midijob factor F 2027, calculated value (lohn-info.de)",
+      "url": "https://www.lohn-info.de/gleitzone.html"
+    }
+  ],
+  "provisional": {
+    "en": "The 2027 income tax reform has not been passed yet, so employers keep using the 2026 wage tax tables for now. The insurance figures are those for 2027.",
+    "de": "Die Einkommensteuerreform 2027 ist noch nicht beschlossen. Arbeitgeber rechnen die Lohnsteuer daher vorerst nach den Tabellen von 2026. Die Sozialabgaben sind die Werte für 2027."
+  }
+}

@@ -1,12 +1,12 @@
 {
   "name": "Paydial German payroll API",
   "version": "1",
-  "updated": "2026-12-20",
+  "updated": "2026-12-22",
   "library": "de-payroll.js",
   "countries": {
     "DE": {
-      "years": { "2026": "de/2026.json" },
-      "latest": 2026
+      "years": { "2026": "de/2026.json", "2027": "de/2027.json" },
+      "latest": 2027
     }
   },
   "docs": "https://github.com/Uttam-Muthukrishnan/paydial/blob/main/docs/API.md"

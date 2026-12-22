@@ -4,6 +4,16 @@ Notable changes to Paydial (and, before the split, Punchcard). Dates are UTC.
 
 ## Unreleased: Paydial
 
+### Project website
+- `about/`: what Paydial does, in German and English. The real app runs live in the page and shows itself; visitors can add shifts, change the pay see how many people have a second job, compare the planned ways to earn money, and see what leaves the device. Motion can be paused. "Present" shows it as nine full-screen slides, controlled with a clicker, arrow keys or swipes
+
+### Demo, assistant and 2027 rules
+- Demo: `?demo` opens the whole app with made-up data that lives only in the browser tab
+- Front page for website visitors: take-home calculator, current figures with sources, what the app does
+- Assistant "Ask Paydial": 20 checked answers with sources and dates, answers from your own shifts on the device, and an optional AI part that searches official websites (off until set up, see docs/ASSISTANT.md)
+- 2027 rates (provisional): decided insurance figures, minijob limit and minimum wage; wage tax by the 2026 tables until the tax reform is decided
+- Weekly comparison of every rule with its source page
+
 ### Own repository
 - Paydial now has its own repository and site (github.com/Uttam-Muthukrishnan/paydial, uttam-muthukrishnan.github.io/paydial). Punchcard stays as it is. On one device the two keep their sign-in, saved data and offline files apart.
 

@@ -32,7 +32,7 @@ This document describes how Paydial (website, Android app and iPhone app) protec
 | Shoulder-surfing and app switcher | **Hide amounts** blurs every amount. The website blurs when hidden while the lock is on. The apps always show a cover in the app switcher (PrivacyScreen). | `app.js`, `style.css` |
 | No third parties | All code and fonts are self-hosted. There are no ads, trackers, analytics or crash SDKs. supabase-js is pinned with a Subresource Integrity hash. | `vendor/`, CI check |
 | Injection | A strict Content-Security-Policy allows only the site's own scripts and styles, with no inline code. User text is always inserted as text. CSV formula injection is neutralised. | `index.html`, `app.js` |
-| Clickjacking | The app refuses to run inside a frame. | `app.js` |
+| Clickjacking | The app refuses to run inside a frame. Only the demo (made-up data, no account) may appear on Paydial's own project page. | `app.js` |
 | Backups | The Android app is excluded from cloud backup and device transfer, so the sign-in token isn't copied. | `android/.../data_extraction_rules.xml` |
 | Sensitive data minimisation | Art. 9 data (church membership) stays on the device. | `app.js` |
 
