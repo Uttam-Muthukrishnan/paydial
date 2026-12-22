@@ -140,6 +140,28 @@
       </div>
     </section>
 
+    <section class="scene" id="bill" aria-labelledby="h-bill">
+      <div class="in split">
+        <div>
+          <h2 id="h-bill" data-de="Selbstständig? Die Schicht wird zur Rechnung.">Self-employed? The shift becomes the invoice.</h2>
+          <ol class="steps" id="billSteps">
+            <li><button type="button" aria-current="step"><b data-de="Gearbeitet">Worked</b><span><span data-de="Die Stunden sind schon erfasst.">The hours are already recorded.</span></span><i aria-hidden="true"></i></button></li>
+            <li><button type="button"><b data-de="Berechnet">Billed</b><span><span data-de="Ein Tipp macht daraus eine Rechnung nach deutschen Regeln.">One tap turns them into an invoice by the German rules.</span></span><i aria-hidden="true"></i></button></li>
+            <li><button type="button"><b data-de="Bezahlt">Paid</b><span><span data-de="Die Rechnung steht bei den Zahltagen, bis das Geld da ist.">It stays among the paydays until the money is in.</span></span><i aria-hidden="true"></i></button></li>
+          </ol>
+          <p class="note" data-de="Rechnungen als PDF gibt es schon. Versand und Onlinezahlung über Mollie sind gebaut und werden noch angeschlossen. Das Geld geht direkt auf das Mollie-Konto des Nutzers.">Invoices as a PDF work now. Sending and online payment through Mollie are built and still have to be connected. The money goes straight to the user’s own Mollie account.</p>
+        </div>
+        <div class="bill" id="billBox" data-s="0" aria-hidden="true">
+          <div class="bill-paper"><b data-de="Rechnung">Invoice</b><span>RE-2026-002</span><em data-de="Bezahlt">Paid</em></div>
+          <div class="slip"><span data-de="1. Dezember, 2 Stunden">1 December, 2 hours</span><b data-eur="64">€64</b></div>
+          <div class="slip"><span data-de="8. Dezember, 2 Stunden">8 December, 2 hours</span><b data-eur="64">€64</b></div>
+          <div class="slip"><span data-de="15. Dezember, 2 Stunden">15 December, 2 hours</span><b data-eur="64">€64</b></div>
+          <div class="bill-sum"><span data-de="Gesamt">Total</span><b data-eur="192">€192</b></div>
+          <div class="chip bill-chip"><span><small data-de="Zahltag 5. Januar">Payday 5 January</small><b data-eur="192">€192</b></span></div>
+        </div>
+      </div>
+    </section>
+
     <section class="scene" id="market" aria-labelledby="h-market">
       <div class="in">
         <div class="head"><h2 id="h-market" data-de="Etwa jede neunte beschäftigte Person in Deutschland hat einen Nebenjob.">About one in nine employees in Germany has a second job.</h2><div class="crowd" aria-hidden="true"><svg viewBox="0 0 40 84" class="who"><circle cx="20" cy="12" r="10"/><path d="M4 40a16 14 0 0 1 32 0v40H4z"/></svg><svg viewBox="0 0 40 84" class="who"><circle cx="20" cy="12" r="10"/><path d="M4 40a16 14 0 0 1 32 0v40H4z"/></svg><svg viewBox="0 0 40 84" class="who"><circle cx="20" cy="12" r="10"/><path d="M4 40a16 14 0 0 1 32 0v40H4z"/></svg><svg viewBox="0 0 40 84" class="who"><circle cx="20" cy="12" r="10"/><path d="M4 40a16 14 0 0 1 32 0v40H4z"/></svg><svg viewBox="0 0 40 84" class="who"><circle cx="20" cy="12" r="10"/><path d="M4 40a16 14 0 0 1 32 0v40H4z"/></svg><svg viewBox="0 0 40 84" class="who two"><circle cx="20" cy="12" r="10"/><path d="M4 40a16 14 0 0 1 32 0v40H4z"/><path class="half" d="M20 26a16 14 0 0 1 16 14v40H20z"/></svg><svg viewBox="0 0 40 84" class="who"><circle cx="20" cy="12" r="10"/><path d="M4 40a16 14 0 0 1 32 0v40H4z"/></svg><svg viewBox="0 0 40 84" class="who"><circle cx="20" cy="12" r="10"/><path d="M4 40a16 14 0 0 1 32 0v40H4z"/></svg><svg viewBox="0 0 40 84" class="who"><circle cx="20" cy="12" r="10"/><path d="M4 40a16 14 0 0 1 32 0v40H4z"/></svg></div></div>
@@ -215,10 +237,12 @@
             <li data-de="Web-App auf Deutsch und Englisch, auf dem Handy installierbar">Web app in German and English, installable on a phone</li>
             <li data-de="Nettoberechnung für alle 16 Bundesländer und sechs Steuerklassen">Net pay for all 16 federal states and six tax classes</li>
             <li data-de="Minijob, Midijob, Werkstudenten und Ausbildung">Minijobs, midijobs, working students and apprentices</li>
+            <li data-de="Rechnungen aus erfassten Schichten, als PDF">Invoices from recorded shifts, as a PDF</li>
             <li data-de="Geprüfte Antworten zu 20 Fragen, mit Quelle">Checked answers to 20 questions, with sources</li>
           </ul></div>
           <div><h3 data-de="In Vorbereitung">In preparation</h3><ul>
             <li data-de="Apps für App Store und Google Play">Apps for the App Store and Google Play</li>
+            <li data-de="Rechnungen online bezahlen, über Mollie">Paying invoices online, through Mollie</li>
             <li data-de="KI-Antworten aus amtlichen Websites">AI answers from official websites</li>
             <li data-de="Rechtliche Prüfung und unabhängiger Sicherheitstest">Legal review and an independent security test</li>
           </ul></div>

@@ -152,6 +152,7 @@ paydial/
 ├── app.js                 App logic: auth, sync, outbox, dial, shifts, jobs, settings
 ├── assistant.js           The assistant: checked answers, your own numbers, optional AI
 ├── about/                 Project website with presentation mode (Present button, clicker or arrow keys)
+├── invoice.js             Invoices for self-employed work, from recorded shifts (docs/INVOICES.md)
 ├── wannetto/about/        The same website with the proposed new name "Wannetto", an overview and questions (preview only)
 ├── demo.js, landing.js    The demo (?demo) and the website's front page
 ├── supabase/functions/    The assistant's server side (optional)

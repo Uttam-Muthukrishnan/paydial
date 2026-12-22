@@ -22,11 +22,12 @@ jobs:
       - name: JavaScript parses
         run: |
           node --check app.js
-          for f in i18n demo assistant landing; do node --check $f.js; done
+          for f in i18n demo assistant invoice landing; do node --check $f.js; done
           node --check about/about.js
           node --check wannetto/about/about.js
           node --check scripts/check-rules.mjs
           node --check supabase/functions/ask/core.mjs
+          node --check supabase/functions/mollie/core.mjs
           node --check sw.js
           node --check config.js
           node --check api/v1/de-payroll.js
@@ -37,7 +38,7 @@ jobs:
       - name: Every file the app and service worker load exists
         run: |
           set -e
-          for f in index.html legal.html style.css app.js i18n.js demo.js assistant.js landing.js config.js sw.js manifest.webmanifest vendor/supabase.js vendor/fonts/atkinson-next-latin.woff2 vendor/fonts/atkinson-mono-latin.woff2 icons/icon-192.png icons/icon-512.png icons/apple-touch-icon.png api/v1/de-payroll.js api/v1/index.json about/index.html about/about.css about/about.js about/img/{clock,paydays,ask}-{en,de}.webp about/img/qr-live.svg about/img/qr-preview.svg about/img/share.png; do
+          for f in index.html legal.html style.css app.js i18n.js demo.js assistant.js invoice.js landing.js config.js sw.js manifest.webmanifest vendor/supabase.js vendor/fonts/atkinson-next-latin.woff2 vendor/fonts/atkinson-mono-latin.woff2 icons/icon-192.png icons/icon-512.png icons/apple-touch-icon.png api/v1/de-payroll.js api/v1/index.json about/index.html about/about.css about/about.js about/img/{clock,paydays,ask}-{en,de}.webp about/img/qr-live.svg about/img/qr-preview.svg about/img/share.png; do
             test -f "$f" || { echo "::error::missing $f"; exit 1; }
           done
           grep -qE 'punchcard-v[0-9]|FAMILY \+ "[0-9]+"' sw.js || { echo "::error::sw.js has no cache version"; exit 1; }
@@ -46,7 +47,7 @@ jobs:
         run: |
           grep -q 'Content-Security-Policy' index.html || { echo "::error::index.html lost its Content-Security-Policy"; exit 1; }
           grep -q 'integrity="sha256-' index.html || { echo "::error::the Supabase script lost its integrity check"; exit 1; }
-          if grep -nE 'service_role|sb_secret_|sk-ant-' config.js app.js assistant.js index.html; then
+          if grep -nE 'service_role|sb_secret_|sk-ant-' config.js app.js assistant.js invoice.js index.html; then
             echo "::error::a secret Supabase key must never be in the site files"; exit 1
           fi
           # GDPR: no fonts or scripts from other companies (visitor IPs would go to them).
@@ -75,6 +76,9 @@ jobs:
           node scripts/check-rules.mjs --offline
           node tests/ask.test.mjs
           node tests/match.test.mjs
+
+      - name: The invoice server checks every detail and keeps permissions encrypted
+        run: node tests/mollie.test.mjs
 
   # Uses the app like a person would, in Chrome, against the fake server. Three parts side by side.
   ui:

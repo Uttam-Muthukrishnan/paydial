@@ -6,12 +6,12 @@
 // Paydial, its preview and Punchcard each get their own cache names, so they never clear each other's.
 const SCOPE = self.registration.scope;
 const FAMILY = SCOPE.includes("/paydial-preview/") ? "paydial-preview-v" : SCOPE.includes("/punchcard-preview/") ? "punchcard-preview-v" : SCOPE.includes("/paydial/") ? "paydial-v" : "punchcard-v";
-const CACHE = FAMILY + "31";
+const CACHE = FAMILY + "32";
 const SHELL = [
   "./", "index.html", "style.css", "app.js", "config.js", "manifest.webmanifest",
   "icons/icon-192.png", "icons/icon-512.png", "icons/apple-touch-icon.png",
   "api/v1/de-payroll.js", "api/v1/index.json", "api/v1/de/2026.json", "api/v1/de/2027.json", "api/v1/rules/de.json",
-  "i18n.js", "demo.js", "assistant.js", "landing.js", "vendor/supabase.js", "vendor/fonts/atkinson-next-latin.woff2", "vendor/fonts/atkinson-mono-latin.woff2",
+  "i18n.js", "demo.js", "assistant.js", "invoice.js", "landing.js", "vendor/supabase.js", "vendor/fonts/atkinson-next-latin.woff2", "vendor/fonts/atkinson-mono-latin.woff2",
 ];
 const EXTRA = [ // nice to have offline; a failure here must not stop install
   "vendor/fonts/atkinson-next-latin-ext.woff2", "vendor/fonts/atkinson-mono-latin-ext.woff2", "legal.html",

@@ -32,6 +32,8 @@
 
   /* ---------- exact texts ---------- */
   const DE = {
+    // Invoices among the paydays
+    "Overdue": "Überfällig", "before income tax": "vor Einkommensteuer", "Invoice due on": "Rechnung fällig am",
     // Front page and demo
     "Sources": "Quellen",
     "Know what reaches your account, and when.": "Wissen, was auf dem Konto ankommt. Und wann.",
@@ -566,6 +568,8 @@
     [/^Signed in as (.+)$/, "Angemeldet als $1"],
     [/^Delete your account and all (\d+) shift\(s\) for good\? This can't be undone\. Export a CSV first if you want a copy\.$/, "Ihr Konto und alle $1 Schicht(en) endgültig löschen? Das kann nicht rückgängig gemacht werden. Exportieren Sie vorher eine CSV-Datei, wenn Sie eine Kopie möchten."],
     [/^Couldn't delete the account: (.+)$/, "Das Konto konnte nicht gelöscht werden: $1"],
+    [/^(\d+) invoice\(s\) are kept on this device only .+$/, "$1 Rechnung(en) liegen nur auf diesem Gerät und werden mit gelöscht. Rechnungen müssen Sie acht Jahre aufbewahren. Haben Sie sie als PDF gesichert?"],
+    [/^Invoice (.+)$/, "Rechnung $1"],
     // Paydays and the setup sheet
     [/^(.+), so far, incl\. this shift$/, "$1, bisher, inkl. dieser Schicht"],
     [/^(.+), so far$/, "$1, bisher"],

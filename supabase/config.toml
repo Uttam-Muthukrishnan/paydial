@@ -1,3 +1,7 @@
 # Only what the "ask" function needs. It checks the login itself; see supabase/functions/ask/index.ts.
 [functions.ask]
 verify_jwt = false
+
+# The same for "mollie"; see supabase/functions/mollie/index.ts.
+[functions.mollie]
+verify_jwt = false

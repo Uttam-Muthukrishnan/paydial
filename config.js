@@ -7,4 +7,7 @@ window.PUNCHCARD_CONFIG = {
   // The AI part of the assistant. Empty = only the checked answers. Fill in after docs/ASSISTANT.md:
   // "https://xhzirajhrmmambdspqvp.supabase.co/functions/v1/ask"
   assistantUrl: "",
+  // Sending invoices through Mollie. Empty = invoices can be printed or saved as a PDF. Fill in after docs/INVOICES.md:
+  // "https://xhzirajhrmmambdspqvp.supabase.co/functions/v1/mollie"
+  invoiceUrl: "",
 };

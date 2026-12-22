@@ -257,8 +257,43 @@ await test("assistant: AI only after consent, never with your own numbers", { se
   await p.eval(() => { mock.ai = "limit"; }); assert.match(await ask(p, "zebra four"), /used all of today/);
 });
 
+const fillClient = async (p) => { for (const [k, v] of Object.entries({ org: "Studio GmbH", vat: "DE123456789", service: "Beratung", email: "a@studio.example", street: "Weg 1", zip: "10115", city: "Berlin", from: "2020-01-01", m_name: "Alex Muster", m_street: "Weg 2", m_zip: "10117", m_city: "Berlin", m_taxNo: "12/345/67890" })) await set(p, `#invBody [name=${k}]`, v); await p.click("#invBody form [type=submit]"); };
+const press = (p, re) => p.until((r) => { const e = [...document.querySelectorAll("#invBody .btn")].find((x) => new RegExp(r).test(x.textContent) && !x.disabled); if (e) e.click(); return !!e; }, 6000, re);
+await test("invoices: shifts become an invoice, once, and it joins the paydays", { seed: person(), width: 1280, height: 900 }, async (p) => {
+  await open(p); await p.until(() => !document.querySelector("#invoices").hidden); await wait(700);
+  const jobs = await p.text("#paydayList"); assert.match(jobs, /Warehouse/);
+  await p.click("#invoices .btn"); await wait(500); assert.match(await p.text("#invBody"), /self-employed work only/);
+  await p.click("#invBody form [type=submit]"); assert.ok(await p.eval(() => !!document.querySelector("#invBody form")), "an empty form must not be saved");
+  await fillClient(p); await p.until(() => document.querySelector(".inv-paper"));
+  assert.ok(!/Warehouse/.test(await p.text("#paydayList")), "a self-employed job must leave the wages");
+  const sheet = await p.eval(() => { const rows = [...document.querySelectorAll(".inv-paper tbody .num")].map((e) => Number(e.textContent.replace(/[^\d,]/g, "").replace(",", "."))), sum = document.querySelector(".inv-paper .sum .num").textContent; return { n: rows.length, sum: Math.round(rows.reduce((a, x) => a + x, 0) * 100), shown: Number(sum.replace(/[^\d]/g, "")), text: document.querySelector(".inv-paper").textContent }; });
+  assert.ok(sheet.n > 20); assert.equal(sheet.sum, sheet.shown);
+  for (const need of ["Alex Muster", "12/345/67890", "Studio GmbH", "DE123456789", "Rechnungsdatum", "Leistungszeitraum", "Beratung", "§ 19 UStG"]) assert.ok(sheet.text.includes(need), "missing on the invoice: " + need);
+  await p.click(".inv-pick input"); await wait(100); assert.equal(await p.eval(() => document.querySelectorAll(".inv-paper tbody tr").length), sheet.n - 1);
+  await press(p, "without Mollie"); await p.until(() => document.querySelector("#invTitle").textContent.endsWith("-001"));
+  assert.match(await p.text("#paydayList"), /Invoice RE-\d{4}-001/); assert.match(await p.text(".inv-open"), /1 shift not billed yet/);
+  await press(p, "Cancel invoice"); await p.until(() => document.querySelector("#invTitle").textContent.endsWith("-002")); assert.match(await p.text(".inv-paper"), /Stornorechnung[\s\S]*Storno zu/);
+  assert.ok(!/Invoice RE/.test(await p.text("#paydayList"))); assert.match(await p.text(".inv-open"), new RegExp(sheet.n + " shifts not billed"));
+  await p.reload(); await open(p); await p.until(() => document.querySelectorAll(".inv-row").length === 2);
+});
+await test("invoices: Mollie sends once even if the answer is lost, and reports the payment", { seed: person(), query: "?inv=1", width: 1280, height: 900 }, async (p) => {
+  await open(p); await p.until(() => mockLog.some((x) => /"status"/.test(x))); await wait(600);
+  await p.click("#invoices .btn"); await wait(500); await fillClient(p); await p.until(() => document.querySelector(".inv-paper"));
+  assert.ok(!/with Mollie/.test(await p.text("#invBody")), "not connected yet");
+  await p.eval(() => { history.replaceState(null, "", "?inv=1&code=c1&state=pdl-abc"); }); await p.reload(); await open(p);
+  await p.until(() => /Connected to Mollie, test mode/.test(document.querySelector("#invoices").textContent)); assert.ok(!/code=|state=/.test(await p.eval(() => location.href)), "the code stays in the address");
+  assert.match(await p.eval(() => mockLog.find((x) => /finish/.test(x))), /pdl-abc/);
+  await p.eval(() => { mock.inv = "refuse"; }); await p.click(".inv-open .btn"); await press(p, "Send with"); await p.until(() => /didn't accept/.test(document.querySelector("#invBody .error").textContent));
+  await p.eval(() => { mock.inv = "down"; }); await press(p, "Send with"); await p.until(() => /nothing is sent twice/.test(document.querySelector("#invBody .error").textContent));
+  await p.eval(() => { mock.inv = ""; document.querySelector("#invDialog").close(); }); await wait(500); await p.click(".inv-open .btn"); await press(p, "Send again"); await p.until(() => document.querySelector("#invTitle").textContent === "M-1");
+  assert.equal(await p.eval(() => JSON.parse(localStorage.getItem("mockmollie")).list.length), 1, "sent twice");
+  assert.match(await p.text(".inv-open"), /All billed/); assert.match(await p.text("#paydayList"), /Invoice M-1/);
+  await p.eval(() => { const d = JSON.parse(localStorage.getItem("mockmollie")); d.list[0].status = "paid"; d.list[0].paidAt = "2026-12-23"; localStorage.setItem("mockmollie", JSON.stringify(d)); document.dispatchEvent(new Event("visibilitychange")); });
+  await p.until(() => document.querySelector(".inv-state.paid")); await p.until(() => !/Invoice M-1/.test(document.querySelector("#paydayList").textContent));
+});
+
 // The project website, and the version with the proposed new name beside it (wannetto/).
-const SITES = [["/about/", "Paydial", 10], ["/wannetto/about/", "Wannetto", 12]];
+const SITES = [["/about/", "Paydial", 10], ["/wannetto/about/", "Wannetto", 13]];
 for (const [path, name] of SITES) for (const [lang, width] of [["en", 1280], ["de", 390], ["de", 320]]) await test(`${name} website: opens, fits, one language: ${lang}, ${width}`, { path, lang, width, height: 800 }, async (p) => {
   await p.until(() => document.querySelectorAll("#figs tbody tr").length === 5, 15000);
   assert.ok(await p.eval(() => document.documentElement.scrollWidth <= innerWidth), "scrolls sideways");

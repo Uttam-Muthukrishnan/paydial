@@ -7,6 +7,7 @@ Notable changes to Paydial (and, before the split, Punchcard). Dates are UTC.
 ### Project website
 - `about/`: what Paydial does, in German and English. Floating paydays open the page, and the real app runs live beside its three steps while you scroll. Visitors can fill in a month, change the pay, see how many people have a second job, compare the planned ways to earn money, and see what leaves the device. Motion can be paused. "Present" shows it as ten full-screen slides, controlled with a clicker, arrow keys or swipes
 
+- Invoices for self-employed work: unbilled shifts become a German invoice (PDF), with the due date among the paydays. Sending and online payment through the user's own Mollie account is built but switched off until it is set up (`docs/INVOICES.md`)
 - `wannetto/about/`: a second version with the proposed name "Wannetto" (wann + netto), an overview of the features and common questions. The first version stays as it is; it is also kept as the tag `website-v2-backup`
 
 ### Demo, assistant and 2027 rules

@@ -1,5 +1,5 @@
 /* Paydial — © 2026 Uttam Muthukrishnan. All rights reserved.
-   The demo: open the app with ?demo to look around without an account. A made-up person with two jobs.
+   The demo: open the app with ?demo to look around without an account. A made-up person with two jobs and a client.
    Everything lives in this tab's memory. Nothing is saved on the device or sent to the server. */
 (function () {
   "use strict";
@@ -12,6 +12,7 @@
   const jobs = [
     { id: jobId(1), user_id: id, name: "Buchhandlung", rate: 17.2, color: 0, archived: false, sort: 0, pay_kind: "student", pay_period_end: 0, pay_day: 0, pay_main: true },
     { id: jobId(2), user_id: id, name: "Café Linden", rate: 14.6, color: 1, archived: false, sort: 1, pay_kind: "minijob", pay_period_end: 15, pay_day: 20, pay_main: false },
+    { id: jobId(3), user_id: id, name: "Lernstudio Nord", rate: 32, color: 2, archived: false, sort: 2, pay_kind: "parttime", pay_period_end: 0, pay_day: 0, pay_main: false },
   ];
   // The same week every time, so the demo looks alike for everyone: Mon, Wed, Thu in the shop, some Saturdays in the café.
   const shifts = [];
@@ -20,11 +21,20 @@
     const push = (job, start, end, brk, note) => shifts.push({ id: `de300000-0000-4000-9000-${String(back * 10 + job).padStart(12, "0")}`, user_id: id, job_id: jobId(job), date: ymd(d), start_time: start, end_time: end, break_min: brk, rate: jobs[job - 1].rate, note });
     if (back && (day === 1 || day === 4)) push(1, "09:00", "15:30", 30, week % 5 === 2 && day === 1 ? "Inventur" : "");
     if (back && day === 3 && week % 3 !== 1) push(1, "13:00", "18:00", 0, "");
+    if (back && day === 2) push(3, "17:00", "19:00", 0, "");
     if (back && day === 6 && week % 4 !== 3) push(2, "10:00", "16:00", 0, "");
   }
+  // Self-employed: last month's lessons are billed and paid, the newer ones are waiting to be billed.
+  const plus = (s, n) => { const d = new Date(s + "T12:00:00"); d.setDate(d.getDate() + n); return ymd(d); };
+  const own = shifts.filter((s) => s.job_id === jobId(3)).reverse(), sent = ymd(new Date(now.getFullYear(), now.getMonth(), now.getDate() - 24)), old = own.filter((s) => s.date < sent).slice(-3);
+  const client = { type: "business", org: "Lernstudio Nord GmbH", vat: "DE000000000", reg: "", service: "Nachhilfe Mathematik", email: "rechnung@lernstudio.example", street: "Beispielweg 4", zip: "10115", city: "Berlin", term: 14, from: old.length ? old[0].date : sent };
+  const me = { name: "Alex Beispiel", street: "Musterstraße 1", zip: "10115", city: "Berlin", taxNo: "00/000/00000", iban: "", small: true };
+  const paid = { id: "de300000-0000-4000-a000-000000000001", jobId: jobId(3), name: client.org, me, client, no: `RE-${sent.slice(0, 4)}-001`, via: "mollie", status: "paid", date: sent, due: plus(sent, 14), paidAt: plus(sent, 6), from: old.length ? old[0].date : sent, to: old.length ? old[old.length - 1].date : sent,
+    small: true, lines: old.map((s) => ({ text: `Nachhilfe Mathematik, ${s.date.split("-").reverse().join(".")}, 17:00–19:00 (2 Std. à 32,00 €)`, cents: 6400 })), net: old.length * 6400, vat: 0, total: old.length * 6400, shifts: old.map((s) => s.id) };
   const db = { jobs, shifts, settings: [{ user_id: id, name: "Alex", rate: 17.2, currency: "EUR", active_start: new Date(now - 95 * 60000).toISOString(), active_job_id: jobId(1) }] };
   const mem = new Map([
     [`punchcard.tax.${id}`, JSON.stringify({ german: true, state: "BE", age: 24, children: 0, mainJob: jobId(1), jobs: {}, paySynced: true })],
+    [`punchcard.invoices.${id}`, JSON.stringify({ me, clients: { [jobId(3)]: client }, list: [paid], next: 2, pending: {} })],
     [`punchcard.goal.${id}`, JSON.stringify(1300)],
   ]);
   const no = { data: {}, error: { message: "This is the demo. Create your own account to use this.", status: 400 } };

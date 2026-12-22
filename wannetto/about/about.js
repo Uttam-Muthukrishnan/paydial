@@ -228,6 +228,15 @@
     flight.onfinish = () => { tok.remove(); if (srv) srv.animate([{ transform: "scale(1)" }, { transform: "scale(1.12)" }, { transform: "scale(1)" }], { duration: 400 }); };
   }
   items.forEach((b) => b.addEventListener("click", () => { clearInterval(laneTimer); laneTimer = -1; send(b, true); }));
+  // From shifts to an invoice to money: plays through when it comes into view, or on a click.
+  const billBox = $("#billBox"), billSteps = all("#billSteps button"); let billTimer = 0, billAt = 0;
+  billBox.querySelectorAll("[data-eur]").forEach((b) => { b.textContent = new Intl.NumberFormat(document.documentElement.lang === "de" ? "de-DE" : "en-GB", { style: "currency", currency: "EUR", maximumFractionDigits: 0 }).format(b.dataset.eur); });
+  const bill = (k) => { billAt = k; billBox.dataset.s = k; billSteps.forEach((b, i) => { if (i === k) b.setAttribute("aria-current", "step"); else b.removeAttribute("aria-current"); b.classList.remove("run"); }); };
+  billSteps.forEach((b, i) => b.addEventListener("click", () => { clearTimeout(billTimer); bill(i); }));
+  const billNext = () => { clearTimeout(billTimer); if (billAt < 2) billTimer = setTimeout(() => { bill(billAt + 1); billNext(); }, 2600); };
+  shows.bill = { in() { bill(0); billNext(); }, out() { clearTimeout(billTimer); } };
+  if (calm) bill(2);
+
   shows.trust = { in() { if (laneTimer === -1) return; const next = () => send(items[laneAt++ % items.length]); clearInterval(laneTimer); next(); laneTimer = setInterval(next, 3400); }, out() { if (laneTimer !== -1) clearInterval(laneTimer); } };
 
   /* ---------- figures ---------- */

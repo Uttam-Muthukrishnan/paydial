@@ -320,6 +320,8 @@
             <p class="small-print payday-note" id="paydayNote"></p>
           </section>
 
+          <section class="inv panel" id="invoices" aria-labelledby="invoicesTitle" translate="no" hidden></section>
+
           <section class="limits panel" id="limits" aria-labelledby="limitsTitle" hidden>
             <div class="log-head"><h3 id="limitsTitle">Your limits</h3></div>
             <ul class="limit-list" id="limitList"></ul>
@@ -664,6 +666,11 @@
     <p class="small-print ask-foot" id="askFoot"></p>
   </dialog>
 
+  <dialog id="invDialog" class="sheet" aria-labelledby="invTitle" translate="no">
+    <div class="inv-head"><h3 id="invTitle"></h3><button class="btn icon" type="button" id="invClose">×</button></div>
+    <div id="invBody"></div>
+  </dialog>
+
   <!-- App lock: covers everything until Face ID / Touch ID / passcode -->
   <div id="appLock" class="app-lock" hidden>
     <div class="app-lock-panel panel" role="dialog" aria-modal="true" aria-labelledby="appLockTitle">
@@ -687,6 +694,7 @@
   <script src="api/v1/de-payroll.js"></script>
   <script src="i18n.js"></script>
   <script src="demo.js"></script>
+  <script src="invoice.js"></script>
   <script src="app.js"></script>
   <script src="assistant.js"></script>
   <script src="landing.js"></script>

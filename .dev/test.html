@@ -16,7 +16,7 @@
 //   mock.expired = true      getSession returns no session (token expired)
 //   mock.recovery = true     next boot behaves like a password-reset link
 //   mock.payColumns = true   the jobs table has the pay schedule columns (supabase.sql section 7)
-window.PUNCHCARD_CONFIG = { supabaseUrl: "https://mock.supabase.co", supabaseAnonKey: "mock", assistantUrl: new URLSearchParams(location.search).has("ai") ? "https://mock.supabase.co/functions/v1/ask" : "" };
+window.PUNCHCARD_CONFIG = { supabaseUrl: "https://mock.supabase.co", supabaseAnonKey: "mock", invoiceUrl: new URLSearchParams(location.search).has("inv") ? "https://mock.supabase.co/functions/v1/mollie" : "", assistantUrl: new URLSearchParams(location.search).has("ai") ? "https://mock.supabase.co/functions/v1/ask" : "" };
 const flags = JSON.parse(localStorage.getItem("mockflags") || "{}");
 window.mock = new Proxy(flags, { set(t, k, v) { t[k] = v; localStorage.setItem("mockflags", JSON.stringify(t)); return true; } });
 Object.defineProperty(navigator, "onLine", { get: () => !mock.offline, configurable: true });
@@ -56,6 +56,22 @@ window.fetch = async (url, opts) => {
     }
     mockLog.push(`pwned ${prefix}`);
     return new Response(lines.join("\r\n") + "\r\n0000000000000000000000000000000000A:2", { status: 200 });
+  }
+  // ?inv: a stand-in for the invoice server. mock.inv can be "down" (no answer after it was accepted) or "refuse".
+  if (String(url).endsWith("/functions/v1/mollie")) {
+    const q = JSON.parse(opts.body), d = JSON.parse(localStorage.getItem("mockmollie") || '{"linked":false,"list":[]}'), done = (x, status = 200) => { localStorage.setItem("mockmollie", JSON.stringify(d)); return new Response(JSON.stringify(x), { status }); };
+    mockLog.push("mollie " + opts.body);
+    if (q.do === "finish") d.linked = true;
+    if (q.do === "disconnect") { d.linked = false; return done({ linked: false }); }
+    if (q.do === "send") {
+      if (mock.inv === "refuse") return done({ error: "mollie", field: "recipient.email" }, 502);
+      let v = d.list.find((x) => x.id === q.invoice.id);
+      if (!v) { const net = q.invoice.lines.reduce((a, l) => a + l.cents, 0); v = { id: q.invoice.id, jobId: q.invoice.jobId, shifts: q.invoice.shifts, no: "M-" + (d.list.length + 1), status: "open", total: q.invoice.small ? net : Math.round(net * 1.19), date: "2026-12-22", due: "2099-01-05", paidAt: null, pay: "https://www.mollie.com/pay/x", pdf: null }; d.list.push(v); }
+      if (mock.inv === "down") { done({}); throw new TypeError("Failed to fetch"); }
+      return done({ invoice: v });
+    }
+    if (q.do === "cancel") { const v = d.list.find((x) => x.id === q.id); v.status = "cancelled"; return done({ invoice: v }); }
+    return done({ linked: d.linked, test: true, list: d.list });
   }
   // ?ai: a stand-in for the assistant's server. mock.ai can be "limit", "unsourced" or "cut".
   if (String(url).endsWith("/functions/v1/ask")) {
@@ -292,7 +308,7 @@ fetch("../index.html").then((r) => r.text()).then((html) => {
   document.body.insertAdjacentHTML("afterbegin", body);
   const i18n = document.createElement("script"); i18n.src = "../i18n.js";
   const lib = document.createElement("script"); lib.src = "../api/v1/de-payroll.js";
-  lib.onload = () => ["demo", "app", "assistant", "landing"].forEach((n) => { const s = document.createElement("script"); s.async = false; s.src = `../${n}.js`; document.body.appendChild(s); });
+  lib.onload = () => ["demo", "invoice", "app", "assistant", "landing"].forEach((n) => { const s = document.createElement("script"); s.async = false; s.src = `../${n}.js`; document.body.appendChild(s); });
   i18n.onload = () => document.body.appendChild(lib);
   document.body.appendChild(i18n);
 });

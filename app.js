@@ -210,6 +210,10 @@
   const JOB_COLORS = ["#F08C00", "#339AF0", "#12B886", "#E64980", "#845EF7", "#74B816", "#FAB005", "#15AABF", "#BE4BDB", "#FF922B", "#4C6EF5", "#868E96"];
   const jobColor = (j) => JOB_COLORS[((j && j.color) || 0) % JOB_COLORS.length];
   const jobById = (id) => (id && jobs.find((j) => j.id === id)) || null;
+  // Self-employed jobs are billed (invoice.js), not paid as wages: no payslip, no wage tax.
+  const INV = () => window.PaydialInvoices;
+  const billedJob = (id) => !!INV() && INV().isClient(id);
+  const wageJobs = () => activeJobs().filter((j) => !billedJob(j.id));
   const activeJobs = () => jobs.filter((j) => !j.archived).sort((a, b) => a.sort - b.sort || a.name.localeCompare(b.name));
   const lastJobKey = () => `punchcard.lastJob.${user.id}`;
   // The job to suggest: the one you last used, or your first job.
@@ -1942,7 +1946,7 @@
     p.taxClass = p.classManual ? Number(p.classManual) : suggestClass(p).taxClass;
     if (p.category === "employee") p.category = "parttime"; // same rules; one choice in the form
     if (p.german === null) p.german = !settings || !settings.currency || settings.currency === "EUR";
-    const list = activeJobs();
+    const list = wageJobs();
     // Synced schedules (on your account) win over the copy on this device.
     if (payColumns()) {
       list.forEach((j) => { if (j.payDay !== undefined) p.jobs[j.id] = { category: j.payKind, periodEnd: j.payPeriodEnd, payDay: j.payDay }; });
@@ -2034,10 +2038,10 @@
     const p = taxProfile(), today = ymd(now), items = [];
     const list = activeJobs();
     const sole = list.length === 1 ? list[0] : null;
-    const jobsShown = [...list];
+    const jobsShown = list.filter((j) => !billedJob(j.id));
     const active = settings.active_start ? { start: new Date(settings.active_start), jobId: settings.active_job_id || (sole && sole.id) } : null;
     // Archived jobs still get paid for shifts that haven't been paid yet.
-    jobs.filter((j) => j.archived).forEach((j) => jobsShown.push(j));
+    jobs.filter((j) => j.archived && !billedJob(j.id)).forEach((j) => jobsShown.push(j));
     jobsShown.forEach((job) => {
       const setup = jobSetup(p, job.id);
       const periods = GermanPayroll.openPayPeriods(today, setup);
@@ -2058,11 +2062,16 @@
         items.push({ job, setup, per, gross, hours, live, shifts: inPer.length, main: p.mainJob === job.id });
       });
     });
+    // What clients owe you arrives on the invoice's due date.
+    if (INV()) INV().due().forEach((v) => {
+      const job = jobById(v.jobId) || { id: v.jobId, name: v.name, color: 0, sort: 99 };
+      items.push({ job, inv: v, setup: { category: "" }, per: { start: v.due, end: v.due, payday: v.due, current: false, taxYear: Number(v.due.slice(0, 4)) }, gross: v.total, hours: 0, live: false, shifts: 0, main: false });
+    });
     return items.sort((a, b) => a.per.payday.localeCompare(b.per.payday) || a.job.sort - b.job.sort);
   }
 
   function netFor(item, p, rates) {
-    if (!rates || !p.german) return null;
+    if (!rates || !p.german || item.inv) return null;
     try {
       return GermanPayroll.calculate(taxInput(p, item.setup.category, item.gross, !item.main), rates);
     } catch { return null; }
@@ -2096,9 +2105,10 @@
     if (user && adoptedFor !== user.id && payColumns() && !outbox.length) { adoptedFor = user.id; adoptLocalPaySetup(); }
     lastPayRender = Date.now();
     const run = ++payRun;
+    if (INV()) INV().render();
     const p = taxProfile();
     const items = payItems();
-    const years = [...new Set(items.map((i) => i.per.taxYear))];
+    const years = [...new Set(items.filter((i) => !i.inv).map((i) => i.per.taxYear))];
     if (p.german && window.GermanPayroll) {
       await Promise.all(years.map((y) => ratesFor(y).catch(() => null)));
       if (run !== payRun || !settings) return; // a newer refresh started, or you signed out meanwhile
@@ -2107,7 +2117,7 @@
       const rates = ratesByYear[it.per.taxYear];
       return Object.assign(it, { result: netFor(it, p, rates) });
     });
-    const sig = JSON.stringify([ymd(new Date()), !!store.get(taxKey()), p.german, rows.map((r) => [r.job.id, r.job.name, r.job.color, r.per.payday, r.gross, r.live, r.result && r.result.monthly.net, r.result && r.result.monthly.taxes, r.main, r.setup.category])]);
+    const sig = JSON.stringify([ymd(new Date()), !!store.get(taxKey()), p.german, rows.map((r) => [r.job.id, r.job.name, r.job.color, r.per.payday, r.gross, r.live, r.result && r.result.monthly.net, r.result && r.result.monthly.taxes, r.main, r.setup.category, r.inv && r.inv.no])]);
     renderLimits(p);
     if (sig === paydaySig) return;
     paydaySig = sig;
@@ -2115,7 +2125,7 @@
     const old = new Map([...listEl.children].map((li) => [li.dataset.key, li])), added = [];
     rows.forEach((r, at) => {
       // The same payday keeps its row, so amounts count up in place while you work instead of blinking.
-      const key = `${r.job.id}|${r.per.start}|${r.result ? "net" : "gross"}`;
+      const key = r.inv ? `inv|${r.inv.id}` : `${r.job.id}|${r.per.start}|${r.result ? "net" : "gross"}`;
       let li = old.get(key);
       const isNew = !li;
       old.delete(key);
@@ -2124,7 +2134,7 @@
       li.className = "payday" + (r.live ? " live" : "") + (r.per.current ? "" : " due");
       li.style.setProperty("--c", jobColor(r.job));
       const days = Math.round((isoDate(r.per.payday) - todayD) / 86400000);
-      const when = days === 0 ? "Today" : days === 1 ? "Tomorrow" : days < 0 ? "Paid" : `In ${days} days`;
+      const when = days === 0 ? "Today" : days === 1 ? "Tomorrow" : days < 0 ? (r.inv ? "Overdue" : "Paid") : `In ${days} days`;
       if (isNew) li.innerHTML =
         '<div class="pd-when"><b></b><span></span></div>' +
         '<div class="pd-what"><span class="pd-job"><i aria-hidden="true"></i><span translate="no"></span><em></em></span><span class="pd-period"></span><span class="pd-period pd-rules" hidden></span></div>' +
@@ -2134,7 +2144,7 @@
       scramble($(".pd-job > span", li), r.job.name);
       scramble($(".pd-job > em", li), r.job.archived ? " (removed)" : "");
       const span = `${shortDate(r.per.start)} – ${shortDate(r.per.end)}`;
-      scramble($(".pd-period", li), r.per.current
+      scramble($(".pd-period", li), r.inv ? `Invoice ${r.inv.no}` : r.per.current
         ? `${span}, so far${r.live ? ", incl. this shift" : ""}`
         : `${span}, finished`);
       const [moneyB, moneyS] = li.querySelectorAll(".pd-money > *");
@@ -2149,7 +2159,7 @@
         scramble(d, `${rules}: tax ${money(r.result.monthly.taxes)}, insurance ${money(r.result.monthly.insurance)}`);
       } else {
         countTo(moneyB, r.gross, money, 700);
-        scramble(moneyS, p.german ? "gross (rates not loaded)" : "gross");
+        scramble(moneyS, r.inv ? "before income tax" : p.german ? "gross (rates not loaded)" : "gross");
       }
     });
     old.forEach((li) => li.remove());
@@ -2161,7 +2171,7 @@
       : (anyLive ? "Updating live while you're on shift. " : "") +
         "Take-home estimates after tax and insurance." +
         (settings.currency && settings.currency !== "EUR" ? ` Your ${settings.currency} amounts are treated as euros.` : "") +
-        minijobWarning(rows) + earlyRatesNote(rows) + provisionalNote(rows.map((r) => r.per.taxYear)));
+        minijobWarning(rows) + earlyRatesNote(rows) + provisionalNote(rows.filter((r) => !r.inv).map((r) => r.per.taxYear)));
     renderNextPay(rows, p);
   }
 
@@ -2193,14 +2203,14 @@
     countTo($("#npAmount"), total, money, 1100);
     if (days === 0) payDayParty(day);
     const names = same.map((r) => r.job.name).join(" and "), soFar = same.some((r) => r.per.current);
-    const sig = [day, net, when, names, soFar].join("|");
+    const sig = [day, net, when, names, soFar, same.every((r) => r.inv)].join("|");
     if (sig === npSig) return;
     npSig = sig;
     $("#npWhen").textContent = "";
     const strong = document.createElement("strong");
     strong.textContent = payDate(day);
     $("#npWhen").append(
-      document.createTextNode(net ? "To your bank account on " : "Gross pay on "), strong,
+      document.createTextNode(net ? "To your bank account on " : same.every((r) => r.inv) ? "Invoice due on " : "Gross pay on "), strong,
       document.createTextNode(` (${when}), from ${names}${soFar ? ", so far" : ""}.`));
   }
   let npSig = "";
@@ -2298,7 +2308,7 @@
   function renderLimits(p) {
     const box = $("#limitList"), now = new Date(), rates = ratesByYear[now.getFullYear()], rows = [];
     if (p.german && settings) {
-      const kinds = activeJobs().map((j) => ({ j, kind: jobSetup(p, j.id).category }));
+      const kinds = wageJobs().map((j) => ({ j, kind: jobSetup(p, j.id).category }));
       const mini = kinds.filter((k) => k.kind === "minijob").map((k) => k.j);
       const live = settings.active_start ? { id: settings.active_job_id, h: liveHours() } : null;
       if (mini.length && rates) {
@@ -2350,7 +2360,7 @@
   function renderJobSetup(p) {
     const box = $("#taxJobs");
     box.textContent = "";
-    const list = activeJobs();
+    const list = wageJobs();
     if (!list.length) { box.innerHTML = '<p class="small-print">Add a job in Settings first.</p>'; return; }
     list.forEach((job) => {
       const s = jobSetup(p, job.id);
@@ -3059,10 +3069,14 @@
   $("#deleteAccountBtn").addEventListener("click", (e) => busyButton(e.currentTarget, "Deleting…", async () => {
     await checkCurrentPassword();
     if (!confirm(`Delete your account and all ${shifts.length} shift(s) for good? This can't be undone. Export a CSV first if you want a copy.`)) return;
+    // Invoices have to be kept for eight years, and these exist nowhere else.
+    const own = INV() ? INV().count() : 0;
+    if (own && !confirm(`${own} invoice(s) are kept on this device only and will be deleted too. The law asks you to keep invoices for eight years. Have you saved them as PDFs?`)) return;
     const { error } = await sb.rpc("delete_my_account");
     if (error) fail(`Couldn't delete the account: ${error.message}`);
     settingsDialog.close();
     store.del(lockKey());
+    if (INV()) INV().forget(user.id);
     clearLocal();
     try { await sb.auth.signOut(); } catch {}
     showScreen("signInForm", "Your account and all its shifts have been deleted.");
@@ -3282,6 +3296,10 @@
     store,
     user: () => (user ? user.id : ""),
     signedIn: () => !!user && authed && !DEMO,
+    // For the invoices (invoice.js).
+    work: () => ({ jobs: activeJobs().map((j) => ({ id: j.id, name: j.name, color: jobColor(j) })), shifts: shifts.map((s) => ({ id: s.id, jobId: s.jobId, date: s.date, start: s.start, end: s.end, rate: Number(s.rate) || 0, hours: Math.round(shiftHours(s) * 100) / 100, cents: Math.round(shiftPay(s) * 100) })) }),
+    toast: (m) => toast(m),
+    redraw: () => renderPaydays(),
     token: async () => (await sb.auth.getSession()).data.session.access_token,
     facts() {
       if (!user || !appOpen || !settings) return null;
