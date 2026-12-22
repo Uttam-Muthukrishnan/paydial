@@ -308,6 +308,13 @@ await test("project website: the live app shows itself, and the clicker still wo
   assert.notEqual(await p.text("#count"), n);
 });
 
+await test("project website: an older saved app in the phone can't take the page away", { path: "/about/", width: 1280, height: 900 }, async (p) => {
+  await p.until(() => document.querySelectorAll("#figs tbody tr").length === 5, 15000);
+  await p.eval(() => document.querySelector("#product").scrollIntoView({ behavior: "instant" })); await p.until(() => document.querySelector("#phone iframe.on"), 15000);
+  await p.eval(() => { const w = document.querySelector("iframe").contentWindow; w.eval("try { window.top.location = '/legal.html' } catch {}"); }).catch(() => {}); await wait(800);
+  assert.equal(await p.eval(() => location.pathname), "/about/");
+});
+
 await test("project website: nothing moves for people who ask for less motion", { path: "/about/", calm: true, width: 1280, height: 900 }, async (p) => {
   await p.until(() => document.querySelectorAll("#figs tbody tr").length === 5, 15000); await wait(400);
   assert.equal(await p.text("#dDay"), "After day 31"); assert.equal(await p.eval(() => document.getAnimations().filter((a) => a.playState === "running").length), 0);

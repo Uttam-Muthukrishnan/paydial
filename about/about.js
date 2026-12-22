@@ -94,17 +94,19 @@
   month(31);
 
   /* ---------- the live phone: the real app with made-up data, showing itself until someone takes over ---------- */
-  const phone = $("#phone"), steps = all("#steps button"), shots = all("#phone img"); let frame = null, live = false, at3 = 0, tourId = 0, taken = false, asked = 0;
+  const phone = $("#phone"), steps = all("#steps button"), shots = all("#phone img"); let frame = null, live = false, tried = false, at3 = 0, tourId = 0, taken = false, asked = 0;
   const doc = () => frame && frame.contentDocument, sleep = (ms) => new Promise((f) => setTimeout(f, ms));
   function fit() { if (!frame) return; const k = phone.clientWidth / 390; frame.style.width = "390px"; frame.style.height = phone.clientHeight / k + "px"; frame.style.transform = `scale(${k})`; }
   function load() {
     if (frame) return;
-    frame = document.createElement("iframe"); frame.title = de ? "Paydial-Demo mit erfundenen Daten" : "Paydial demo with made-up data"; frame.src = "../?demo"; phone.append(frame); fit(); new ResizeObserver(fit).observe(phone);
+    frame = document.createElement("iframe"); frame.title = de ? "Paydial-Demo mit erfundenen Daten" : "Paydial demo with made-up data"; frame.src = "../?demo";
+    frame.setAttribute("sandbox", "allow-scripts allow-same-origin allow-forms allow-modals allow-popups allow-downloads"); // the app in the phone can't take this page elsewhere
+    phone.append(frame); fit(); new ResizeObserver(fit).observe(phone);
     frame.addEventListener("load", async () => {
       live = false; let d; try { d = doc(); if (!new URLSearchParams(d.location.search).has("demo")) { frame.classList.remove("on"); d.location.replace(new URL("../?demo", location.href)); return; } } catch { frame.classList.remove("on"); return; }
       d.addEventListener("pointerdown", (e) => { if (e.isTrusted) take(); }); d.addEventListener("keydown", keys);
       for (let n = 0; n < 100; n++) { const a = d.querySelector("#app"); if (a && !a.hidden && d.querySelector("#splash").hidden) { live = true; break; } await sleep(150); }
-      if (!live) return; // the pictures stay
+      if (!live) { if (!tried) { tried = true; await sleep(4000); d.location.reload(); } return; } // the pictures stay; a browser that still had an older app saved has the new one by now
       [d.documentElement, ...d.querySelectorAll("dialog, #askLog")].forEach((x) => { x.style.scrollbarWidth = "none"; }); // a phone shows no scroll bars
       await sleep(900); frame.classList.add("on"); if (at3) act(at3);
     });
