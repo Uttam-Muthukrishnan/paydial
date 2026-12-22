@@ -308,7 +308,7 @@ fetch("../index.html").then((r) => r.text()).then((html) => {
   document.body.insertAdjacentHTML("afterbegin", body);
   const i18n = document.createElement("script"); i18n.src = "../i18n.js";
   const lib = document.createElement("script"); lib.src = "../api/v1/de-payroll.js";
-  lib.onload = () => ["demo", "invoice", "app", "assistant", "landing"].forEach((n) => { const s = document.createElement("script"); s.async = false; s.src = `../${n}.js`; document.body.appendChild(s); });
+  lib.onload = () => ["api/v1/answers", "demo", "invoice", "app", "assistant", "landing"].forEach((n) => { const s = document.createElement("script"); s.async = false; s.src = `../${n}.js`; document.body.appendChild(s); });
   i18n.onload = () => document.body.appendChild(lib);
   document.body.appendChild(i18n);
 });

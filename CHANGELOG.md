@@ -9,6 +9,7 @@ Notable changes to Paydial (and, before the split, Punchcard). Dates are UTC.
 
 - Invoices for self-employed work: unbilled shifts become a German invoice (PDF), with the due date among the paydays. Sending and online payment through the user's own Mollie account is built but switched off until it is set up (`docs/INVOICES.md`)
 - `wannetto/about/`: a second version with the proposed name "Wannetto" (wann + netto), an overview of the features and common questions. The first version stays as it is; it is also kept as the tag `website-v2-backup`
+- Floating chat on the Wannetto website: answers about the project and the 20 checked rules, works out net pay, and gives a guided tour of the page. It uses written answers only, and nothing typed there leaves the browser. App and website share the matching code (`api/v1/answers.js`)
 
 ### Demo, assistant and 2027 rules
 - Demo: `?demo` opens the whole app with made-up data that lives only in the browser tab

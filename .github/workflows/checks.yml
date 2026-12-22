@@ -31,6 +31,9 @@ jobs:
           node --check sw.js
           node --check config.js
           node --check api/v1/de-payroll.js
+          node --check api/v1/answers.js
+          node --check wannetto/about/chat.js
+          node --check wannetto/about/chat-answers.js
 
       - name: Manifest is valid JSON
         run: node -e "JSON.parse(require('fs').readFileSync('manifest.webmanifest','utf8').replace(/^﻿/,''))"
@@ -38,7 +41,7 @@ jobs:
       - name: Every file the app and service worker load exists
         run: |
           set -e
-          for f in index.html legal.html style.css app.js i18n.js demo.js assistant.js invoice.js landing.js config.js sw.js manifest.webmanifest vendor/supabase.js vendor/fonts/atkinson-next-latin.woff2 vendor/fonts/atkinson-mono-latin.woff2 icons/icon-192.png icons/icon-512.png icons/apple-touch-icon.png api/v1/de-payroll.js api/v1/index.json about/index.html about/about.css about/about.js about/img/{clock,paydays,ask}-{en,de}.webp about/img/qr-live.svg about/img/qr-preview.svg about/img/share.png; do
+          for f in index.html legal.html style.css app.js i18n.js demo.js assistant.js invoice.js landing.js config.js api/v1/answers.js sw.js manifest.webmanifest vendor/supabase.js vendor/fonts/atkinson-next-latin.woff2 vendor/fonts/atkinson-mono-latin.woff2 icons/icon-192.png icons/icon-512.png icons/apple-touch-icon.png api/v1/de-payroll.js api/v1/index.json about/index.html about/about.css about/about.js about/img/{clock,paydays,ask}-{en,de}.webp about/img/qr-live.svg about/img/qr-preview.svg about/img/share.png; do
             test -f "$f" || { echo "::error::missing $f"; exit 1; }
           done
           grep -qE 'punchcard-v[0-9]|FAMILY \+ "[0-9]+"' sw.js || { echo "::error::sw.js has no cache version"; exit 1; }

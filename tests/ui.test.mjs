@@ -376,6 +376,27 @@ await test("Wannetto website: name, overview, questions and the app under its ne
   await p.click("#faq details:nth-child(3) summary"); await wait(700); assert.deepEqual(await p.eval(() => [...document.querySelectorAll("#faq details")].map((d) => d.open)), [false, false, true, false, false]);
 });
 
+for (const [lang, width, height] of [["en", 1280, 800], ["de", 390, 844], ["de", 320, 640]]) await test(`Wannetto website chat: answers, calculates and guides (${lang}, ${width} px)`, { path: "/wannetto/about/", lang, width, height, calm: true }, async (p) => {
+  const de = lang === "de", ask = async (q) => { await p.eval((q) => { document.querySelector(".chat-form input").value = q; document.querySelector(".chat-send").click(); }, q); await wait(350); return p.eval(() => [...document.querySelectorAll(".chat-log .me")].pop().innerText); };
+  await p.until(() => document.querySelectorAll("#figs tbody tr").length === 5, 15000);
+  const at = () => p.eval(() => { const r = document.querySelector("#chat").getBoundingClientRect(); return r.left >= 0 && r.top >= 0 && r.right <= innerWidth && r.bottom <= innerHeight && document.documentElement.scrollWidth <= innerWidth; });
+  const lastShown = () => p.eval(() => { const l = document.querySelector(".chat-log").getBoundingClientRect(), m = [...document.querySelectorAll(".chat-log .me .chat-text")].pop().getBoundingClientRect(); return m.top >= l.top - 1 && m.top + 24 <= l.bottom; });
+  await p.click(".chat-fab"); await wait(300); assert.ok(await at(), "the chat doesn't fit");
+  assert.match(await ask(de ? "Sind meine Daten sicher?" : "is my data safe"), de ? /eigenen Konto/ : /own account/); assert.ok(await lastShown(), "answer out of view");
+  // The same amount as the app's own calculator.
+  const net = await p.eval(async () => { const r = await (await fetch("../../api/v1/de/2026.json")).json(), y = new Date().getFullYear() > 2026 ? await (await fetch("../../api/v1/de/2027.json")).json() : r; return Math.round(GermanPayroll.calculate({ state: "BE", age: 25, children: 0, gross: 1200, category: "student", taxClass: 1 }, y).monthly.net); });
+  const sum = await ask(de ? "Was bleibt von 1.200 € brutto?" : "how much is left of €1,200 gross?"); assert.equal(sum.replace(/[.,]/g, "").includes(String(net)), true, sum);
+  assert.match(await ask(de ? "Wie lang muss meine Pause sein?" : "how long is my break?"), /ArbZG/);
+  assert.match(await ask(de ? "Wie wird das Wetter morgen?" : "best pizza in Berlin"), de ? /keine geprüfte Antwort/ : /don't have a checked answer/);
+  assert.match(await ask(de ? "Bist du ein Mensch?" : "are you a real person?"), de ? /kein Mensch/ : /not a person/);
+  await ask("<img src=x onerror=alert(1)>"); assert.equal(await p.eval(() => document.querySelectorAll(".chat-log img").length), 0);
+  await ask(de ? "Rundgang" : "show me around");
+  for (let k = 1; k <= 6; k++) { await wait(300); assert.ok(await lastShown(), "stop " + k + " out of view"); assert.ok(await at(), "stop " + k); if (k < 6) await p.click(".chat-chips button"); }
+  assert.equal(await p.eval(() => { const r = document.querySelector("#try").getBoundingClientRect(); return r.top < innerHeight / 2 && r.bottom > 0; }), true, "the tour didn't reach the end");
+  await p.eval(() => document.querySelector(".chat-x").click()); await wait(200); assert.equal(await p.eval(() => document.querySelector("#chat").hidden && document.activeElement.className), "chat-fab");
+  await p.eval(() => document.querySelector("#present").click()); await wait(400); assert.equal(await p.eval(() => getComputedStyle(document.querySelector(".chat-fab")).display), "none");
+});
+
 await test("project website: an older saved app in the phone can't take the page away", { path: "/about/", width: 1280, height: 900 }, async (p) => {
   await p.until(() => document.querySelectorAll("#figs tbody tr").length === 5, 15000);
   await p.eval(() => document.querySelector("#product").scrollIntoView({ behavior: "instant" })); await p.until(() => document.querySelector("#phone iframe.on"), 15000);
