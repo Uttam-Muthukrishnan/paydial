@@ -279,7 +279,7 @@ for (const [lang, width, height] of [["en", 1920, 1080], ["de", 1280, 720], ["de
   await p.until(() => document.querySelectorAll("#figs tbody tr").length === 5, 15000);
   await p.eval(() => { document.documentElement.requestFullscreen = null; }); await p.click("#present");
   for (let i = 1; i <= 10; i++) {
-    await p.until((t) => document.querySelector("#count").textContent === t, 4000, `${i} / 10`); await wait(750); // once the slide has come to rest
+    await p.until((t) => document.querySelector("#count").textContent === t, 4000, `${i} / 10`); await wait(150); await p.until(() => !document.getAnimations().some((a) => a instanceof CSSTransition && a.playState === "running" && document.querySelector(".here").contains(a.effect.target)), 6000); // once the slide has come to rest
     assert.ok(await p.eval(() => { const r = document.querySelector(".here .in").getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight && [...document.querySelectorAll(".here .in *")].every((e) => { const b = e.getBoundingClientRect(); return e.closest("#phone, .wire, .token") || (b.left >= -1 && b.right <= innerWidth + 1); }); }), `slide ${i} is cut off`);
     assert.equal(await p.eval(() => [...document.querySelectorAll(".scene")].filter((s) => getComputedStyle(s).visibility === "visible").length), 1);
     await p.key("PageDown");
