@@ -328,6 +328,7 @@ await test("project website: nothing moves for people who ask for less motion", 
 });
 
 await test("the app still refuses to run inside a frame, apart from the demo on the project page", { path: "/about/", width: 1280, height: 900 }, async (p) => {
+  await p.until(() => location.pathname === "/about/" && document.readyState === "complete", 15000);
   const text = (at, src) => p.eval(async (at, src) => { history.replaceState(null, "", at); const f = document.createElement("iframe"); f.src = src; let last = ""; f.sandbox = "allow-scripts allow-same-origin"; document.body.append(f); for (let i = 0; i < 60; i++) { await new Promise((r) => setTimeout(r, 100)); last = f.contentDocument?.body?.textContent.trim() || ""; if (/^Open Paydial directly/.test(last)) break; } f.remove(); return last.slice(0, 40); }, at, src);
   assert.match(await text("/about/", "/index.html"), /^Open Paydial directly/); // the real app, even on the project page
   assert.match(await text("/elsewhere/", "/index.html?demo"), /^Open Paydial directly/); // the demo, on any other page
