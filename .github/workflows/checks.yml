@@ -24,6 +24,7 @@ jobs:
           node --check app.js
           for f in i18n demo assistant landing; do node --check $f.js; done
           node --check about/about.js
+          node --check wannetto/about/about.js
           node --check scripts/check-rules.mjs
           node --check supabase/functions/ask/core.mjs
           node --check sw.js
@@ -49,7 +50,7 @@ jobs:
             echo "::error::a secret Supabase key must never be in the site files"; exit 1
           fi
           # GDPR: no fonts or scripts from other companies (visitor IPs would go to them).
-          if grep -nE 'fonts.googleapis|fonts.gstatic|cdn.jsdelivr|unpkg.com' index.html legal.html style.css about/index.html about/about.css; then
+          if grep -nE 'fonts.googleapis|fonts.gstatic|cdn.jsdelivr|unpkg.com' index.html legal.html style.css about/index.html about/about.css wannetto/about/index.html wannetto/about/about.css; then
             echo "::error::load fonts and scripts from this site, not from a third party"; exit 1
           fi
           grep -q 'legal.html#impressum' index.html || { echo "::error::the Impressum link is missing"; exit 1; }

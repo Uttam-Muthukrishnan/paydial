@@ -257,34 +257,37 @@ await test("assistant: AI only after consent, never with your own numbers", { se
   await p.eval(() => { mock.ai = "limit"; }); assert.match(await ask(p, "zebra four"), /used all of today/);
 });
 
-for (const [lang, width] of [["en", 1280], ["de", 390], ["de", 320]]) await test(`project website: opens, fits, one language: ${lang}, ${width}`, { path: "/about/", lang, width, height: 800 }, async (p) => {
+// The project website, and the version with the proposed new name beside it (wannetto/).
+const SITES = [["/about/", "Paydial", 10], ["/wannetto/about/", "Wannetto", 12]];
+for (const [path, name] of SITES) for (const [lang, width] of [["en", 1280], ["de", 390], ["de", 320]]) await test(`${name} website: opens, fits, one language: ${lang}, ${width}`, { path, lang, width, height: 800 }, async (p) => {
   await p.until(() => document.querySelectorAll("#figs tbody tr").length === 5, 15000);
   assert.ok(await p.eval(() => document.documentElement.scrollWidth <= innerWidth), "scrolls sideways");
   assert.equal(await p.eval(() => innerWidth), width, "something is wider than the screen");
   await p.until(() => [...document.images].every((i) => i.complete && i.naturalWidth), 8000);
   // Texts that change as you use the page are checked on their own.
+  assert.ok(await p.eval((n) => document.title.startsWith(n) && !document.body.innerText.includes(n === "Paydial" ? "Wannetto" : "Paydial"), name), "mixed names");
   if (lang === "de") assert.match(await p.eval(() => ["h-problem", "laneSay", "dDay", "dHours"].map((i) => document.getElementById(i).textContent).join("|")), /^Dieselben 1\.000.€ brutto\..*\|[^|]*(Gerät|übertragen)[^|]*\|Nach Tag \d+\|netto für \d+ Stunden$/);
-  if (lang === "de") assert.deepEqual(await p.eval(() => [...document.querySelectorAll("[data-de]:not(#h-problem, #laneSay)")].filter((e) => e.textContent !== e.dataset.de).length + [...document.querySelectorAll("main h1, main h2, main h3, main p, main li, main dt, main dd, .foot a")].filter((e) => !e.children.length && e.textContent.trim() && !e.dataset.de && !e.matches("#mOut, #sizes dd")).length), 0, "English left over");
+  if (lang === "de") assert.deepEqual(await p.eval(() => [...document.querySelectorAll("[data-de]:not(#h-problem, #laneSay)")].filter((e) => e.textContent !== e.dataset.de).length + [...document.querySelectorAll("main h1, main h2, main h3, main p, main li, main dt:not(#name dt), main dd, main summary, .foot a")].filter((e) => !e.children.length && e.textContent.trim() && !e.dataset.de && !e.matches("#mOut, #sizes dd")).length), 0, "English left over");
   if (width < 700) assert.ok(await p.eval(() => document.querySelector("#ways").getBoundingClientRect().bottom <= document.querySelector(".pane.on").getBoundingClientRect().top), "choices come before their details");
   if (lang === "de") assert.match(await p.eval(() => document.querySelector("#mOut").textContent + "|" + document.querySelector("#sizes dd").dataset.n + "|" + document.querySelector("#sizes").textContent), /^1 % sind 47\.000 Menschen\|4\.70\|.*Mio\..*Beschäftigte/s);
   if (lang === "de") assert.match((await p.text("#stage")).replace(/\n\s*/g, ""), /Werkstudentenjob[\d.]+.€Zahltag 15\. \S+Minijob[\d.]+.€Zahltag 1\. \S+Beispielmonat/);
   const [one, two, both] = await p.eval(() => [...document.querySelectorAll("#stage b")].map((e) => Number(e.textContent.replace(/\D/g, "")))); assert.ok(one > 0 && two > 0 && Math.abs(one + two - both) <= 1, "the cards don't add up");
   // The amounts on the page must be what the calculator gives.
   const year = await p.text("#ruleYear"); assert.equal(year, String(Math.min(2027, new Date().getFullYear())), "year of the rules");
-  const nets = await p.eval(async (y) => { const r = await (await fetch(`../api/v1/de/${y}.json`)).json(), o = { state: "BE", age: 25, children: 0, gross: 1000 }; return [["student", 1], ["employee", 1], ["employee", 6]].map(([category, taxClass]) => Math.round(GermanPayroll.calculate({ ...o, category, taxClass }, r).monthly.net)); }, year);
+  const nets = await p.eval(async (y) => { const r = await (await fetch(`/api/v1/de/${y}.json`)).json(), o = { state: "BE", age: 25, children: 0, gross: 1000 }; return [["student", 1], ["employee", 1], ["employee", 6]].map(([category, taxClass]) => Math.round(GermanPayroll.calculate({ ...o, category, taxClass }, r).monthly.net)); }, year);
   assert.deepEqual(await p.eval(() => [...document.querySelectorAll("#same b")].map((e) => Number(e.dataset.v))), nets);
 });
 
-for (const [lang, width, height] of [["en", 1920, 1080], ["de", 1280, 720], ["de", 1024, 768]]) await test(`project website: presentation: ${lang}, ${width}`, { path: "/about/", lang, width, height }, async (p) => {
+for (const [path, name, count] of SITES) for (const [lang, width, height] of [["en", 1920, 1080], ["de", 1280, 720], ["de", 1024, 768]]) await test(`${name} website: presentation: ${lang}, ${width}`, { path, lang, width, height }, async (p) => {
   await p.until(() => document.querySelectorAll("#figs tbody tr").length === 5, 15000);
   await p.eval(() => { document.documentElement.requestFullscreen = null; }); await p.click("#present");
-  for (let i = 1; i <= 10; i++) {
-    await p.until((t) => document.querySelector("#count").textContent === t, 4000, `${i} / 10`); await wait(150); await p.until(() => !document.getAnimations().some((a) => a instanceof CSSTransition && a.playState === "running" && document.querySelector(".here").contains(a.effect.target)), 6000); // once the slide has come to rest
+  for (let i = 1; i <= count; i++) {
+    await p.until((t) => document.querySelector("#count").textContent === t, 4000, `${i} / ${count}`); await wait(150); await p.until(() => !document.getAnimations().some((a) => a instanceof CSSTransition && a.playState === "running" && document.querySelector(".here").contains(a.effect.target)), 6000); // once the slide has come to rest
     assert.ok(await p.eval(() => { const r = document.querySelector(".here .in").getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight && [...document.querySelectorAll(".here .in *")].every((e) => { const b = e.getBoundingClientRect(); return e.closest("#phone, .wire, .token") || (b.left >= -1 && b.right <= innerWidth + 1); }); }), `slide ${i} is cut off`);
     assert.equal(await p.eval(() => [...document.querySelectorAll(".scene")].filter((s) => getComputedStyle(s).visibility === "visible").length), 1);
     await p.key("PageDown");
   }
-  assert.equal(await p.text("#count"), "10 / 10"); await p.key("Home"); assert.equal(await p.text("#count"), "1 / 10");
+  assert.equal(await p.text("#count"), `${count} / ${count}`); await p.key("Home"); assert.equal(await p.text("#count"), `1 / ${count}`);
   await p.key("Escape"); assert.equal(await p.eval(() => document.body.classList.contains("present") || !document.querySelector("#deck").hidden), false);
 });
 
@@ -325,6 +328,17 @@ await test("project website: scrolling leads through the app, and it can be used
   await p.until(() => document.querySelector("#phone iframe.on"), 15000); await p.click("#shield");
   assert.equal(await p.eval(() => { const r = document.querySelector("#phone").getBoundingClientRect(); return document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2).tagName; }), "IFRAME");
   for (const id of ["problem", "month", "market", "rules", "trust", "business", "status", "try"]) { await p.eval((i) => document.getElementById(i).scrollIntoView({ behavior: "instant" }), id); await wait(1500); assert.ok(await p.eval((i) => { const h = document.querySelector("#" + i + " h2"), r = h.getBoundingClientRect(); return r.top >= 72 && [...h.querySelectorAll(".w > span")].every((s) => Math.abs(s.getBoundingClientRect().top - s.parentElement.getBoundingClientRect().top) < 12); }, id), "headline of " + id + " is hidden"); }
+});
+
+await test("Wannetto website: name, overview, questions and the app under its new name", { path: "/wannetto/about/", width: 1280, height: 900 }, async (p) => {
+  await p.until(() => document.querySelectorAll("#figs tbody tr").length === 5, 15000);
+  const see = async (id) => { await p.eval((i) => document.getElementById(i).scrollIntoView({ behavior: "instant" }), id); await wait(2300); };
+  await see("name"); assert.ok(await p.eval(() => { const [a, b] = [...document.querySelectorAll("#fuse i")].map((e) => e.getBoundingClientRect()); return Math.abs(a.left - b.left) < 3; }), "the two n's don't meet");
+  await see("inside"); assert.match(await p.text("#lNow"), /^€350$/); assert.match(await p.text("#lMax"), /^of €6\d\d$/); assert.equal(await p.text("#tHours"), "55 hours"); assert.equal(await p.text("#tBoth"), await p.eval(() => document.querySelectorAll("#stage b")[2].textContent));
+  await see("product"); await p.until(() => document.querySelector("#phone iframe.on"), 15000); await p.eval(() => document.querySelector("[data-step='2']").click()); // without scrolling, which would pick its own step
+  await p.until(() => /30 minutes/.test(document.querySelector("iframe").contentDocument.querySelector("#askLog .msg:last-child")?.textContent), 9000);
+  assert.match(await p.eval(() => document.querySelector("iframe").contentDocument.body.innerText), /Wannetto/); assert.ok(!/Paydial/.test(await p.eval(() => document.querySelector("iframe").contentDocument.body.innerText)), "the old name shows in the phone");
+  await p.click("#faq details:nth-child(3) summary"); await wait(700); assert.deepEqual(await p.eval(() => [...document.querySelectorAll("#faq details")].map((d) => d.open)), [false, false, true, false, false]);
 });
 
 await test("project website: an older saved app in the phone can't take the page away", { path: "/about/", width: 1280, height: 900 }, async (p) => {
