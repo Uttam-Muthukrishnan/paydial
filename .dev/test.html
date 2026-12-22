@@ -3,8 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Paydial (mock backend)</title>
+<title>Verdiento (mock backend)</title>
 <link rel="stylesheet" href="../style.css">
+<script src="../theme.js"></script>
 </head>
 <body>
 <script>
@@ -304,11 +305,11 @@ if (/[?&]app=1/.test(location.search)) {
 }
 
 fetch("../index.html").then((r) => r.text()).then((html) => {
-  const body = html.slice(html.indexOf("<body>") + 6, html.indexOf("<script"));
+  const body = html.slice(html.indexOf("<body>") + 6, html.indexOf("<script", html.indexOf("<body>")));
   document.body.insertAdjacentHTML("afterbegin", body);
   const i18n = document.createElement("script"); i18n.src = "../i18n.js";
   const lib = document.createElement("script"); lib.src = "../api/v1/de-payroll.js";
-  lib.onload = () => ["api/v1/answers", "demo", "invoice", "app", "assistant", "landing"].forEach((n) => { const s = document.createElement("script"); s.async = false; s.src = `../${n}.js`; document.body.appendChild(s); });
+  lib.onload = () => ["api/v1/answers", "api/v1/privacy", "demo", "invoice", "app", "assistant", "landing"].forEach((n) => { const s = document.createElement("script"); s.async = false; s.src = `../${n}.js`; document.body.appendChild(s); });
   i18n.onload = () => document.body.appendChild(lib);
   document.body.appendChild(i18n);
 });

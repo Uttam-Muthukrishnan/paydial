@@ -1,6 +1,6 @@
-# Paydial in the App Store and Google Play
+# Verdiento in the App Store and Google Play
 
-Paydial is one code base published three ways:
+Verdiento is one code base published three ways:
 
 | Where | What people get | Built from |
 |---|---|---|
@@ -51,7 +51,7 @@ No Mac? A cloud build service such as Codemagic or Ionic Appflow can build and u
 
 ## Store listing
 
-**App name:** Paydial
+**App name:** Verdiento
 
 **Subtitle (App Store, 30 characters max)**
 - EN: Shifts, pay and paydays
@@ -63,37 +63,41 @@ No Mac? A cloud build service such as Codemagic or Ionic Appflow can build and u
 
 **Full description, English**
 
-> Paydial is for anyone paid by the hour: part-time jobs, Minijobs, working students and apprentices.
+> Verdiento is for anyone paid by the hour: part-time jobs, Minijobs, working students and apprentices.
 >
 > • Clock in and out with one tap, or add shifts afterwards. Breaks and overnight shifts are handled.
 > • See every shift on a monthly dial, with hours and pay for the month.
 > • Several jobs, each with its own hourly rate, pay period and payday.
+> • See how the month adds up, day by day, compared with the last one.
+> • Ask about breaks, holiday, sick pay or taxes and get checked answers with their official source. These answers are made on your device.
 > • Take-home pay after German wage tax, solidarity surcharge, church tax and social insurance, using the official BMF formulas for the year.
-> • Not sure of your tax class? Answer a few questions and Paydial suggests it.
+> • Not sure of your tax class? Answer a few questions and Verdiento suggests it.
 > • A reminder on payday, and one if you forget to clock out.
 > • Works offline. Changes sync when you're back online, across your phone, tablet and computer.
 > • Your data stays yours: no ads, no trackers, no analytics. Export to CSV, or delete your account in the app at any time.
 >
 > In German and English.
 >
-> Paydial gives estimates. Your payslip is what counts.
+> Verdiento gives estimates. Your payslip is what counts.
 
 **Full description, German**
 
-> Paydial ist für alle, die nach Stunden bezahlt werden: Teilzeit, Minijob, Werkstudium und Ausbildung.
+> Verdiento ist für alle, die nach Stunden bezahlt werden: Teilzeit, Minijob, Werkstudium und Ausbildung.
 >
 > • Mit einem Tipp ein- und ausstempeln oder Schichten nachtragen. Pausen und Nachtschichten werden berücksichtigt.
 > • Alle Schichten auf einer Monatsübersicht, mit Stunden und Lohn.
 > • Mehrere Jobs, jeder mit eigenem Stundenlohn, Abrechnungszeitraum und Zahltag.
+> • Sehen, wie der Monat Tag für Tag wächst, im Vergleich zum letzten.
+> • Fragen zu Pausen, Urlaub, Krankheit oder Steuern stellen und geprüfte Antworten mit amtlicher Quelle erhalten. Diese Antworten entstehen auf Ihrem Gerät.
 > • Nettolohn nach Lohnsteuer, Solidaritätszuschlag, Kirchensteuer und Sozialversicherung, nach den amtlichen BMF-Formeln des Jahres.
-> • Steuerklasse unklar? Ein paar Fragen beantworten, und Paydial schlägt sie vor.
+> • Steuerklasse unklar? Ein paar Fragen beantworten, und Verdiento schlägt sie vor.
 > • Erinnerung am Zahltag und wenn Sie das Ausstempeln vergessen.
 > • Funktioniert offline. Änderungen werden synchronisiert, sobald Sie wieder online sind, auf Telefon, Tablet und Computer.
 > • Ihre Daten gehören Ihnen: keine Werbung, kein Tracking, keine Analyse. CSV-Export und Kontolöschung jederzeit in der App.
 >
 > Auf Deutsch und Englisch.
 >
-> Paydial liefert Schätzungen. Maßgeblich ist Ihre Lohnabrechnung.
+> Verdiento liefert Schätzungen. Maßgeblich ist Ihre Lohnabrechnung.
 
 **Category:** Finance (both stores)
 
@@ -126,19 +130,23 @@ Both stores ask what data the app collects. The answers match `legal.html`. Chan
 
 ## Notes for app review
 
-> Paydial tracks hourly-paid shifts and estimates German take-home pay. Sign in with the review account below (it contains sample shifts in two jobs). All features are free; there are no purchases. Notifications are optional and only used for payday and "still clocked in" reminders, scheduled on the device. The account can be deleted in Settings > Delete my account.
+> Verdiento tracks hourly-paid shifts and estimates German take-home pay. Sign in with the review account below (it contains sample shifts in two jobs). All features are free; there are no purchases. Notifications are optional and only used for payday and "still clocked in" reminders, scheduled on the device. The account can be deleted in Settings > Delete my account.
 
 Create a separate review account with sample shifts on the live project before submitting. Enter its email and password only in the store consoles' review-access fields, never in this file.
 
 ## Screenshots
 
-Take them from the app on a phone or emulator, in German and English. Suggested screens:
+Ready to upload in `resources/store/en` and `resources/store/de`, made from the demo with made-up data:
 
-1. The monthly dial with shifts
-2. The Next payday card and the payday list
-3. Tax and pay setup with a suggested tax class
-4. Clocked in, with the running timer
-5. Settings with Reminders, Export and Delete my account
+| Files | For | Size |
+|---|---|---|
+| `app-store-1` to `-5` | App Store, 6.9" iPhone | 1320 × 2868 |
+| `ipad-1` to `-3` | App Store, 13" iPad | 2064 × 2752 |
+| `google-play-1` to `-5` | Google Play, phone | 1080 × 1920 |
+| `google-play-banner` | Google Play, feature graphic | 1024 × 500 |
+
+They show, in this order: next payday and running shift, the month, the paydays, gross to net, a checked answer.
+After a change to the look of the app: `node scripts/store-pictures.mjs`.
 
 ## iPhone privacy manifest
 

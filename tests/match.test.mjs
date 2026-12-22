@@ -1,4 +1,4 @@
-// Paydial — © 2026 Uttam Muthukrishnan. All rights reserved.
+// Verdiento — © 2026 Uttam Muthukrishnan. All rights reserved.
 // Does the assistant pick the right checked answer, and none at all when it has none? Run with: node tests/match.test.mjs
 import { readFileSync } from "node:fs";
 const read = (f) => readFileSync(new URL("../" + f, import.meta.url), "utf8");
@@ -18,8 +18,8 @@ const same = {
 for (const id in same) same[id].forEach((q) => cases.push([q, id]));
 ["who won the football match yesterday", "zebra two", "zebra four", "zebra six hours", "weather tomorrow", "Wie wird das Wetter morgen?", "best pizza in Berlin", "one two three", "job", "my employer is rude", "how do I open a bank account", "Bundestagswahl", "help", "how do I change my address", "rent increase", "Kindergeld Höhe", "BAföG Rückzahlung", "driving licence", "how much is a used car", "Elterngeld beantragen", "write me a poem", "sick car engine", "???", "10", "do I pay tax on bitcoin"].forEach((q) => cases.push([q, null]));
 // The chat on the website looks through its own answers and the checked ones together.
-new Function("window", read("wannetto/about/chat-answers.js"))(scope);
-const all = [...scope.WannettoAnswers, ...book.topics], site = {
+new Function("window", read("verdiento/about/chat-answers.js"))(scope);
+const all = [...scope.VerdientoSite, ...book.topics], site = {
   what: ["What does the app do?", "Was macht die App?"], free: ["how much does it cost", "Was kostet die App?", "is it free", "kostenlos?"], start: ["how do I start", "I want to try the demo", "Wie kann ich die App testen?", "sign up"],
   data: ["is my data safe", "Datenschutz", "who can see my shifts", "privacy", "Sind meine Daten sicher?"], exact: ["how accurate is it", "Wie genau ist die Berechnung?"], invoices: ["can I write invoices", "Rechnung schreiben", "mollie", "freelancer invoice"],
   business: ["how do you make money", "Geschäftsmodell", "business model", "bank licence"], market: ["how big is the market", "Wie groß ist der Markt?"], status: ["is there an iphone app", "App Store", "android app"], offline: ["does it work offline", "ohne Internet"],
@@ -27,7 +27,7 @@ const all = [...scope.WannettoAnswers, ...book.topics], site = {
 };
 const chat = [];
 for (const id in site) site[id].forEach((q) => chat.push([q, id]));
-scope.WannettoAnswers.forEach((t) => chat.push([t.en.q, t.id], [t.de.q, t.id]));
+scope.VerdientoSite.forEach((t) => chat.push([t.en.q, t.id], [t.de.q, t.id]));
 book.topics.forEach((t) => chat.push([t.en.q, t.id], [t.de.q, t.id]));
 ["who won the football match yesterday", "best pizza in Berlin", "Wie wird das Wetter morgen?", "Bundestagswahl"].forEach((q) => chat.push([q, null]));
 chat.forEach(([q, want]) => { const got = (answers.find(q, all) || {}).id || null; if (got !== want) { console.error(`FAIL  website chat "${q}": wanted ${want}, got ${got}`); process.exitCode = 1; } });

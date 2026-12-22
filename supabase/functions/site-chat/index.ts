@@ -1,4 +1,4 @@
-// Paydial — © 2026 Uttam Muthukrishnan. All rights reserved.
+// Verdiento — © 2026 Uttam Muthukrishnan. All rights reserved.
 // Supabase Edge Function "site-chat": AI answers for visitors of the project website. Setup: docs/WEBSITE-CHAT.md.
 // Visitors have no account, so anyone can call this. What keeps the bill small is the count in the database
 // (per visitor, per day and per month): without it there is no answer. Questions are never stored or logged here.
@@ -25,6 +25,7 @@ Deno.serve(async (req) => {
 
   let input;
   try { input = readInput(await req.json()); } catch (e) { return refuse(400, e instanceof BadRequest ? "bad_question" : "bad_request"); }
+  if (input.help) return refuse(422, "help"); // the page names people to talk to; this never goes to the AI
 
   // The address is only turned into today's code. Someone who fakes it still meets the limits for everyone together.
   const day = berlinDay(), code = await visitorCode(req.headers.get("cf-connecting-ip") ?? req.headers.get("x-forwarded-for") ?? "", day, SECRET);

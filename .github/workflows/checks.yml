@@ -22,9 +22,9 @@ jobs:
       - name: JavaScript parses
         run: |
           node --check app.js
-          for f in i18n demo assistant invoice landing; do node --check $f.js; done
+          for f in theme i18n demo assistant invoice landing; do node --check $f.js; done
           node --check about/about.js
-          node --check wannetto/about/about.js
+          for f in about chat chat-answers; do node --check verdiento/about/$f.js; done
           node --check scripts/check-rules.mjs
           node --check supabase/functions/ask/core.mjs
           for f in ask/shared site-chat/core site-chat/facts mollie/core; do node --check supabase/functions/$f.mjs; done
@@ -32,8 +32,7 @@ jobs:
           node --check config.js
           node --check api/v1/de-payroll.js
           node --check api/v1/answers.js
-          node --check wannetto/about/chat.js
-          node --check wannetto/about/chat-answers.js
+          node --check api/v1/privacy.js
 
       - name: Manifest is valid JSON
         run: node -e "JSON.parse(require('fs').readFileSync('manifest.webmanifest','utf8').replace(/^﻿/,''))"
@@ -41,7 +40,7 @@ jobs:
       - name: Every file the app and service worker load exists
         run: |
           set -e
-          for f in index.html legal.html style.css app.js i18n.js demo.js assistant.js invoice.js landing.js config.js api/v1/answers.js sw.js manifest.webmanifest vendor/supabase.js vendor/fonts/atkinson-next-latin.woff2 vendor/fonts/atkinson-mono-latin.woff2 icons/icon-192.png icons/icon-512.png icons/apple-touch-icon.png api/v1/de-payroll.js api/v1/index.json about/index.html about/about.css about/about.js about/img/{clock,paydays,ask}-{en,de}.webp about/img/qr-live.svg about/img/qr-preview.svg about/img/share.png; do
+          for f in index.html legal.html style.css theme.js app.js i18n.js demo.js assistant.js invoice.js landing.js config.js api/v1/answers.js api/v1/privacy.js icons/icon.svg sw.js manifest.webmanifest vendor/supabase.js vendor/fonts/atkinson-next-latin.woff2 vendor/fonts/atkinson-mono-latin.woff2 icons/icon-192.png icons/icon-512.png icons/apple-touch-icon.png api/v1/de-payroll.js api/v1/index.json about/index.html about/about.css about/about.js about/img/{clock,paydays,ask}-{en,de}.webp about/img/qr-live.svg about/img/qr-preview.svg about/img/share.png wannetto/about/index.html verdiento/about/{index.html,about.css,about.js,chat.js,chat-answers.js} verdiento/about/img/{clock,paydays,ask}-{en,de}.webp verdiento/about/img/{qr-live.svg,qr-preview.svg,share.png}; do
             test -f "$f" || { echo "::error::missing $f"; exit 1; }
           done
           grep -qE 'punchcard-v[0-9]|FAMILY \+ "[0-9]+"' sw.js || { echo "::error::sw.js has no cache version"; exit 1; }
@@ -50,11 +49,11 @@ jobs:
         run: |
           grep -q 'Content-Security-Policy' index.html || { echo "::error::index.html lost its Content-Security-Policy"; exit 1; }
           grep -q 'integrity="sha256-' index.html || { echo "::error::the Supabase script lost its integrity check"; exit 1; }
-          if grep -nE 'service_role|sb_secret_|sk-ant-' config.js app.js assistant.js invoice.js index.html wannetto/about/*.js wannetto/about/index.html supabase/functions/*/*; then
+          if grep -nE 'service_role|sb_secret_|sk-ant-' config.js app.js assistant.js invoice.js index.html verdiento/about/*.js verdiento/about/index.html supabase/functions/*/*; then
             echo "::error::a secret Supabase key must never be in the site files"; exit 1
           fi
           # GDPR: no fonts or scripts from other companies (visitor IPs would go to them).
-          if grep -nE 'fonts.googleapis|fonts.gstatic|cdn.jsdelivr|unpkg.com' index.html legal.html style.css about/index.html about/about.css wannetto/about/index.html wannetto/about/about.css; then
+          if grep -nE 'fonts.googleapis|fonts.gstatic|cdn.jsdelivr|unpkg.com' index.html legal.html style.css about/index.html about/about.css verdiento/about/index.html verdiento/about/about.css; then
             echo "::error::load fonts and scripts from this site, not from a third party"; exit 1
           fi
           grep -q 'legal.html#impressum' index.html || { echo "::error::the Impressum link is missing"; exit 1; }
@@ -80,6 +79,7 @@ jobs:
           node tests/ask.test.mjs
           node tests/match.test.mjs
           node tests/site-chat.test.mjs
+          node tests/privacy.test.mjs
 
       - name: The invoice server checks every detail and keeps permissions encrypted
         run: node tests/mollie.test.mjs

@@ -1,4 +1,4 @@
-/* Wannetto, project website. © 2026 Uttam Muthukrishnan. All rights reserved.
+/* Verdiento, project website. © 2026 Uttam Muthukrishnan. All rights reserved.
    German texts sit next to the English ones as data-de. Amounts come from the app's own calculator and yearly files. */
 (function () {
   "use strict";
@@ -7,7 +7,7 @@
   const lang = saved === "de" || saved === "en" ? saved : /^de\b/i.test(navigator.language || "") ? "de" : "en", de = lang === "de", locale = de ? "de-DE" : "en-GB";
   document.documentElement.lang = lang;
   if (de) {
-    document.title = "Wannetto: wissen, was auf dem Konto ankommt. Und wann.";
+    document.title = "Verdiento: wissen, was auf dem Konto ankommt. Und wann.";
     all("[data-de]").forEach((e) => { e.textContent = e.dataset.de; });
     all("[data-de-label]").forEach((e) => e.setAttribute("aria-label", e.dataset.deLabel));
     all("[data-de-alt]").forEach((e) => { e.alt = e.dataset.deAlt; });
@@ -17,7 +17,7 @@
     b.setAttribute("aria-pressed", String(b.dataset.lang === lang));
     b.addEventListener("click", () => { if (b.dataset.lang === lang) return; try { localStorage.setItem("paydial.lang", b.dataset.lang); } catch { /* ignore */ } location.reload(); });
   });
-  if (location.pathname.includes("/paydial-preview/")) $("#qr").src = "../../about/img/qr-preview.svg";
+  if (location.pathname.includes("/paydial-preview/")) $("#qr").src = "img/qr-preview.svg";
   const eur = (n, d = 0) => new Intl.NumberFormat(locale, { style: "currency", currency: "EUR", minimumFractionDigits: d, maximumFractionDigits: d }).format(n);
   const body = document.body, scenes = all(".scene"), slides = scenes.filter((s) => !s.matches(".aside")), on = () => body.classList.contains("present");
   let rates = null, list = [];
@@ -56,14 +56,12 @@
   if (matchMedia("(hover: hover)").matches) $("#start").addEventListener("pointermove", (e) => { aim.x = e.clientX / innerWidth * 2 - 1; aim.y = e.clientY / innerHeight * 2 - 1; glide(); });
   addEventListener("scroll", () => { if (scrollY < innerHeight * 1.5) { aim.s = Math.min(1, scrollY / innerHeight); glide(); } }, { passive: true });
 
-  // What Wannetto covers: takes turns until someone picks one.
+  // What Verdiento covers: takes turns until someone picks one.
   const keyBtns = all("#keys button"), covers = all(".cover"); let cover = 0, coverTimer = 0, chosen = false;
   const showCover = (k) => { cover = k; keyBtns.forEach((b, i) => { b.setAttribute("aria-pressed", String(i === k)); b.classList.remove("run"); }); covers.forEach((c, i) => c.classList.toggle("on", i === k)); };
   const nextCover = () => { clearTimeout(coverTimer); if (chosen || still) return; void body.offsetWidth; keyBtns[cover].classList.add("run"); coverTimer = setTimeout(() => { showCover((cover + 1) % covers.length); nextCover(); }, 4500); };
   keyBtns.forEach((b, k) => b.addEventListener("click", () => { chosen = true; clearTimeout(coverTimer); showCover(k); }));
   // The name: "Wann" and "netto" move together until they share one n.
-  const fuse = $("#fuse"), join = () => { const n = fuse.querySelector(".ne i"); fuse.style.setProperty("--n", n.offsetWidth / parseFloat(getComputedStyle(fuse).fontSize) + "em"); };
-  join(); document.fonts.ready.then(join); addEventListener("resize", join);
   shows.start = { in: nextCover, out() { clearTimeout(coverTimer); keyBtns.forEach((b) => b.classList.remove("run")); } };
 
   /* ---------- three payouts ---------- */
@@ -158,7 +156,7 @@
   function fit() { if (!frame) return; const k = phone.clientWidth / 390; frame.style.width = "390px"; frame.style.height = phone.clientHeight / k + "px"; frame.style.transform = `scale(${k})`; }
   function load() {
     if (frame) return;
-    frame = document.createElement("iframe"); frame.title = de ? "Wannetto-Demo mit erfundenen Daten" : "Wannetto demo with made-up data"; frame.src = "../../?demo";
+    frame = document.createElement("iframe"); frame.title = de ? "Verdiento-Demo mit erfundenen Daten" : "Verdiento demo with made-up data"; frame.src = "../../?demo";
     frame.setAttribute("sandbox", "allow-scripts allow-same-origin allow-forms allow-modals allow-popups allow-downloads"); // the app in the phone can't take this page elsewhere
     phone.append(frame); fit(); new ResizeObserver(fit).observe(phone);
     frame.addEventListener("load", async () => {
@@ -166,9 +164,6 @@
       d.addEventListener("pointerdown", (e) => { if (e.isTrusted) take(); }); d.addEventListener("keydown", keys);
       for (let n = 0; n < 100; n++) { const a = d.querySelector("#app"); if (a && !a.hidden && d.querySelector("#splash").hidden) { live = true; break; } await sleep(150); }
       if (!live) { if (!tried) { tried = true; await sleep(4000); d.location.reload(); } return; } // the pictures stay; a browser that still had an older app saved has the new one by now
-      // The app itself still carries its present name; in this version of the page it shows the new one.
-      const rename = (n) => { if (n.nodeType === 3) { if (n.data.includes("Paydial")) n.data = n.data.replaceAll("Paydial", "Wannetto"); } else if (n.nodeType === 1 && !/^(SCRIPT|STYLE)$/.test(n.tagName)) n.childNodes.forEach(rename); };
-      rename(d.body); new frame.contentWindow.MutationObserver((l) => l.forEach((x) => x.type === "characterData" ? rename(x.target) : x.addedNodes.forEach(rename))).observe(d.body, { childList: true, characterData: true, subtree: true });
       [d.documentElement, ...d.querySelectorAll("dialog, #askLog")].forEach((x) => { x.style.scrollbarWidth = "none"; }); // a phone shows no scroll bars
       await sleep(900); frame.classList.add("on"); if (at3) act(at3);
     });

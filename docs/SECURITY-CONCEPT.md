@@ -1,10 +1,10 @@
-# Paydial security and data protection concept
+# Verdiento security and data protection concept
 
-This document describes how Paydial (website, Android app and iPhone app) protects personal data. It maps each protection to the German and EU rules it serves. It is written so that a reviewer can check every claim against the code.
+This document describes how Verdiento (website, Android app and iPhone app) protects personal data. It maps each protection to the German and EU rules it serves. It is written so that a reviewer can check every claim against the code.
 
-**Status:** December 2026. Prepared by the developer. This is **not** a legal opinion and **not** a certification. Before Paydial is presented to an authority or a bank, have it reviewed by a data protection officer and a lawyer, and consider an independent penetration test (see "Open points").
+**Status:** December 2026. Prepared by the developer. This is **not** a legal opinion and **not** a certification. Before Verdiento is presented to an authority or a bank, have it reviewed by a data protection officer and a lawyer, and consider an independent penetration test (see "Open points").
 
-## 1. What Paydial processes
+## 1. What Verdiento processes
 
 | Data | Where it is stored | Legal basis |
 |---|---|---|
@@ -32,8 +32,9 @@ This document describes how Paydial (website, Android app and iPhone app) protec
 | Shoulder-surfing and app switcher | **Hide amounts** blurs every amount. The website blurs when hidden while the lock is on. The apps always show a cover in the app switcher (PrivacyScreen). | `app.js`, `style.css` |
 | No third parties | All code and fonts are self-hosted. There are no ads, trackers, analytics or crash SDKs. supabase-js is pinned with a Subresource Integrity hash. | `vendor/`, CI check |
 | Injection | A strict Content-Security-Policy allows only the site's own scripts and styles, with no inline code. User text is always inserted as text. CSV formula injection is neutralised. | `index.html`, `app.js` |
-| Clickjacking | The app refuses to run inside a frame. Only the demo (made-up data, no account) may appear on Paydial's own project page. | `app.js` |
+| Clickjacking | The app refuses to run inside a frame. Only the demo (made-up data, no account) may appear on Verdiento's own project page. | `app.js` |
 | Backups | The Android app is excluded from cloud backup and device transfer, so the sign-in token isn't copied. | `android/.../data_extraction_rules.xml` |
+| Assistant and website chat | Written answers are made on the device. For an optional AI answer, personal details are taken out on the device and again on the server, the exact text is shown first, and consent can be withdrawn. Messages that suggest distress are never sent. | `api/v1/privacy.js`, `docs/WEBSITE-CHAT.md` |
 | Sensitive data minimisation | Art. 9 data (church membership) stays on the device. | `app.js` |
 
 ### 2.2 Integrity

@@ -1,10 +1,10 @@
-/* Paydial — © 2026 Uttam Muthukrishnan. All rights reserved.
+/* Verdiento — © 2026 Uttam Muthukrishnan. All rights reserved.
    Invoices for self-employed work, made from the shifts already recorded.
    A job with a client is self-employed: it leaves the wage calculation, its unbilled shifts become an invoice, and the
    due date shows among the paydays. Two ways to send it:
    1. Print it or save it as a PDF. Works for everyone. These invoices are kept on this device only.
    2. Through the person's own Mollie account, if the owner has set up the server (config.js, invoiceUrl): the client gets it
-      by email and pays online, and it turns to "paid" here by itself. The money never passes through Paydial.
+      by email and pays online, and it turns to "paid" here by itself. The money never passes through Verdiento.
    Contents follow § 14 (4) UStG and § 34a UStDV. Clients in Germany only.
    Texts here are in both languages, so the panel is translate="no". The invoice itself is always in German. */
 (function () {
@@ -114,11 +114,12 @@
     const notes = el("div", "inv-notes");
     if (v.small) notes.append(el("p", "", "Steuerbefreiung für Kleinunternehmer gemäß § 19 UStG."));
     if (!v.storno && m.iban && v.via !== "mollie") notes.append(el("p", "", `Bitte überweisen Sie den Betrag bis zum ${dayDe(v.due)} auf das Konto ${m.iban}${v.no ? `, Verwendungszweck ${v.no}` : ""}.`));
+    const title = el("h4", "", v.storno ? "Stornorechnung" : "Rechnung");
+    if (["paid", "cancelled"].includes(v.status)) title.append(el("span", `inv-stamp ${v.status}`, v.status === "paid" ? "Bezahlt" : "Storniert"));
     p.append(
       el("header", "", el("div", "inv-from", el("b", "", m.name), el("span", "", `${m.street}, ${m.zip} ${m.city}`), el("span", "", `Steuernummer / USt-IdNr.: ${m.taxNo}`))),
       el("address", "", el("b", "", nameOf(c)), el("span", "", c.street), el("span", "", `${c.zip} ${c.city}`), c.vat && el("span", "", `USt-IdNr.: ${c.vat}`)),
-      el("h4", "", v.storno ? "Stornorechnung" : "Rechnung"), facts, table, notes);
-    if (["paid", "cancelled"].includes(v.status)) p.append(el("span", `inv-stamp ${v.status}`, v.status === "paid" ? "Bezahlt" : "Storniert"));
+      title, facts, table, notes);
     return p;
   }
   function print(v) {
@@ -157,7 +158,7 @@
       ? [field(t("Firma", "Company"), "org", c.org, { maxLength: 100 }), field(t("USt-IdNr. der Firma", "Company's VAT ID"), "vat", c.vat, { required: false, pattern: "DE[0-9]{9}", placeholder: "DE123456789" }), field(t("oder Registernummer", "or register number"), "reg", c.reg, { required: false, maxLength: 40, placeholder: "HRB 12345" })]
       : [field(t("Vorname", "First name"), "given", c.given, { minLength: 2, maxLength: 50 }), field(t("Nachname", "Last name"), "family", c.family, { minLength: 2, maxLength: 50 })]));
     fillWho(); $("select", type).addEventListener("change", fillWho);
-    if (!jobId) grid.append(field(t("Job in Paydial", "Job in Paydial"), "job", "", { options: free.map((j) => [j.id, j.name]) }));
+    if (!jobId) grid.append(field(t("Job in Verdiento", "Job in Verdiento"), "job", "", { options: free.map((j) => [j.id, j.name]) }));
     grid.append(type, who, field(t("Leistung", "Service"), "service", c.service, { maxLength: 40, placeholder: t("z. B. Nachhilfe Mathematik", "e.g. Nachhilfe Mathematik"), hint: t("Steht so auf der Rechnung.", "Printed on the invoice, so write it in German.") }),
       field("E-Mail", "email", c.email, { type: "email", maxLength: 200 }), field(t("Straße und Hausnummer", "Street and number"), "street", c.street, { maxLength: 100 }),
       field(t("Postleitzahl", "Postcode"), "zip", c.zip, { pattern: "[0-9]{5}", inputMode: "numeric" }), field(t("Ort", "Town"), "city", c.city, { maxLength: 60 }),
@@ -258,7 +259,7 @@
       const n = load(), neg = { ...v, id: crypto.randomUUID(), storno: v.no, no: number(n), date: today(), status: "cancelled", shifts: [], net: -v.net, vat: -v.vat, total: -v.total, lines: v.lines.map((l) => ({ ...l, cents: -l.cents })) };
       n.list.find((x) => x.id === id).status = "cancelled"; n.list.push(neg); save(n); app().redraw(); detail(neg.id);
     }));
-    show(v.no || t("Rechnung", "Invoice"), track.children.length && track, paper(v), v.via === "device" && note(t("Nur auf diesem Gerät gespeichert. Sichern Sie ein PDF und bewahren Sie es acht Jahre auf.", "Kept on this device only. Save a PDF and keep it for eight years.") + (native ? " " + t("Zum Drucken öffnen Sie Paydial im Browser.", "To print, open Paydial in a browser.") : "")), err, acts);
+    show(v.no || t("Rechnung", "Invoice"), track.children.length && track, paper(v), v.via === "device" && note(t("Nur auf diesem Gerät gespeichert. Sichern Sie ein PDF und bewahren Sie es acht Jahre auf.", "Kept on this device only. Save a PDF and keep it for eight years.") + (native ? " " + t("Zum Drucken öffnen Sie Verdiento im Browser.", "To print, open Verdiento in a browser.") : "")), err, acts);
   }
 
   /* ---------- the panel ---------- */

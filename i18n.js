@@ -1,4 +1,4 @@
-/* Paydial — © 2026 Uttam Muthukrishnan. All rights reserved.
+/* Verdiento — © 2026 Uttam Muthukrishnan. All rights reserved.
    Languages: German (Deutsch) and English.
    The English text in index.html and app.js is the key; this file holds the German. A watcher translates
    every text the app shows (and its labels for screen readers) the moment it appears, so new screens
@@ -32,15 +32,19 @@
 
   /* ---------- exact texts ---------- */
   const DE = {
+    // The overview
+    "Overview": "Übersicht", "Ask": "Fragen", "All jobs": "Alle Jobs", "Light or dark": "Hell oder dunkel", "Show shifts from": "Schichten zeigen von",
+    "How the month adds up": "So wächst Ihr Monat", "Show fewer": "Weniger zeigen", "Goal": "Ziel",
+    "Tap a day to log a shift. The fuller a day, the longer you worked. An orange dot marks a payday.": "Tippen Sie auf einen Tag, um eine Schicht einzutragen. Je voller der Tag, desto länger die Arbeit. Ein orangefarbener Punkt ist ein Zahltag.",
     // Invoices among the paydays
     "Overdue": "Überfällig", "before income tax": "vor Einkommensteuer", "Invoice due on": "Rechnung fällig am",
     // Front page and demo
     "Sources": "Quellen",
     "Know what reaches your account, and when.": "Wissen, was auf dem Konto ankommt. Und wann.",
-    "Paydial tracks your shifts across all your jobs and works out your take-home pay by the German rules.": "Paydial erfasst Ihre Schichten in allen Jobs und berechnet Ihren Nettolohn nach den deutschen Regeln.",
+    "Verdiento tracks your shifts across all your jobs and works out your take-home pay by the German rules.": "Verdiento erfasst Ihre Schichten in allen Jobs und berechnet Ihren Nettolohn nach den deutschen Regeln.",
     "Try the demo": "Demo ansehen",
     "Ask a question": "Frage stellen",
-    "Ask Paydial": "Paydial fragen",
+    "Ask Verdiento": "Verdiento fragen",
     "What would you take home?": "Was bleibt Ihnen netto?",
     "Pay per hour": "Stundenlohn",
     "Hours per week": "Stunden pro Woche",
@@ -52,9 +56,9 @@
     "Counts as a minijob": "Gilt als Minijob",
     "Reduced insurance (midijob)": "Ermäßigte Sozialabgaben (Midijob)",
     "Full social insurance": "Volle Sozialabgaben",
-    "What Paydial does for you": "Was Paydial für Sie erledigt",
+    "What Verdiento does for you": "Was Verdiento für Sie erledigt",
     "Records your hours": "Erfasst Ihre Stunden",
-    "Clock in, take a break, clock out. Or add a shift later. It reminds you of the legal break times.": "Einstempeln, Pause machen, ausstempeln. Oder die Schicht später eintragen. Paydial erinnert an die gesetzlichen Pausen.",
+    "Clock in, take a break, clock out. Or add a shift later. It reminds you of the legal break times.": "Einstempeln, Pause machen, ausstempeln. Oder die Schicht später eintragen. Verdiento erinnert an die gesetzlichen Pausen.",
     "Shows every payday early": "Zeigt jeden Zahltag im Voraus",
     "Each job has its own pay period and payday. You see the date and the net amount growing with every shift.": "Jeder Job hat seinen eigenen Abrechnungszeitraum und Zahltag. Sie sehen das Datum und wie der Nettobetrag mit jeder Schicht wächst.",
     "Watches your limits": "Behält Ihre Grenzen im Blick",
@@ -85,7 +89,7 @@
     "Midijob factor F 2027, calculated value (lohn-info.de)": "Midijob-Faktor F 2027, berechneter Wert (lohn-info.de)",
     // Sign-in and onboarding
     "Shifts · pay · paydays": "Schichten · Lohn · Zahltage",
-    "Paydial couldn't load. Check your internet connection, then try again.": "Paydial konnte nicht geladen werden. Prüfen Sie Ihre Internetverbindung und versuchen Sie es erneut.",
+    "Verdiento couldn't load. Check your internet connection, then try again.": "Verdiento konnte nicht geladen werden. Prüfen Sie Ihre Internetverbindung und versuchen Sie es erneut.",
     "Try again": "Erneut versuchen",
     "Enter your email and we'll send you a code to set a new password.": "Geben Sie Ihre E-Mail-Adresse ein. Wir senden Ihnen einen Code, mit dem Sie ein neues Passwort festlegen.",
     "Email": "E-Mail",
@@ -99,7 +103,7 @@
     "Confirm": "Bestätigen",
     "Send a new code": "Neuen Code senden",
     "Use a different email": "Andere E-Mail-Adresse verwenden",
-    "Two-step sign-in is on. Open your authenticator app and enter the 6-digit code for Paydial.": "Die Zwei-Faktor-Anmeldung ist aktiv. Öffnen Sie Ihre Authenticator-App und geben Sie den 6-stelligen Code für Paydial ein.",
+    "Two-step sign-in is on. Open your authenticator app and enter the 6-digit code for Verdiento.": "Die Zwei-Faktor-Anmeldung ist aktiv. Öffnen Sie Ihre Authenticator-App und geben Sie den 6-stelligen Code für Verdiento ein.",
     "Authenticator code": "Authenticator-Code",
     "Verify": "Prüfen",
     "Lost your authenticator? Sign out": "Authenticator verloren? Abmelden",
@@ -120,7 +124,7 @@
     "+ Add another job": "+ Weiteren Job hinzufügen",
     "Start tracking": "Los geht's",
     "Not you? Sign out": "Nicht Sie? Abmelden",
-    "Paydial now tracks more than one job. Add each part-time job you work, like a warehouse and a restaurant. Your existing shifts go under the first job, and you can move any of them later.": "Paydial erfasst jetzt mehrere Jobs. Tragen Sie jeden Job ein, zum Beispiel Lager und Restaurant. Ihre bisherigen Schichten kommen zum ersten Job; Sie können sie später verschieben.",
+    "Verdiento now tracks more than one job. Add each part-time job you work, like a warehouse and a restaurant. Your existing shifts go under the first job, and you can move any of them later.": "Verdiento erfasst jetzt mehrere Jobs. Tragen Sie jeden Job ein, zum Beispiel Lager und Restaurant. Ihre bisherigen Schichten kommen zum ersten Job; Sie können sie später verschieben.",
     "Save my jobs": "Jobs speichern",
     "e.g. Shop": "z. B. Laden",
     "e.g. Café": "z. B. Café",
@@ -144,7 +148,7 @@
     "Settings": "Einstellungen",
     "Sign out": "Abmelden",
     "Discard": "Verwerfen",
-    "Add Paydial to your Home Screen: tap": "Paydial zum Home-Bildschirm hinzufügen: Tippen Sie auf",
+    "Add Verdiento to your Home Screen: tap": "Verdiento zum Home-Bildschirm hinzufügen: Tippen Sie auf",
     "Share": "Teilen",
     "then": "und dann auf",
     "Add to Home Screen": "Zum Home-Bildschirm",
@@ -159,7 +163,7 @@
     "hours worked": "Stunden gearbeitet",
     "Tap a day to log a shift. Filled days are days you worked: the fuller, the longer.": "Tippen Sie auf einen Tag, um eine Schicht einzutragen. Gefüllte Tage sind Arbeitstage: je voller, desto länger.",
     "Next payday": "Nächster Zahltag",
-    "Loading Paydial": "Paydial wird geladen",
+    "Loading Verdiento": "Verdiento wird geladen",
     "Clock": "Stempeluhr",
     "earned so far": "bisher verdient",
     "Start break": "Pause beginnen",
@@ -190,7 +194,7 @@
     "Less than 11 hours of rest between two working days. The law usually asks for 11 (§ 5 ArbZG).": "Weniger als 11 Stunden Ruhezeit zwischen zwei Arbeitstagen. Vorgeschrieben sind in der Regel 11 (§ 5 ArbZG).",
     "Undo": "Rückgängig",
     "Reload": "Neu laden",
-    "A new version of Paydial is ready.": "Eine neue Version von Paydial ist bereit.",
+    "A new version of Verdiento is ready.": "Eine neue Version von Verdiento ist bereit.",
     "Nothing on the way yet. Clock in or log a shift, and your next payday shows here.": "Noch nichts unterwegs. Stempeln Sie ein oder tragen Sie eine Schicht ein, dann erscheint hier Ihr nächster Zahltag.",
     "Timesheet to print or save as PDF": "Stundenzettel drucken oder als PDF speichern",
     "Paydays for my calendar (.ics)": "Zahltage für meinen Kalender (.ics)",
@@ -216,12 +220,12 @@
     "Days off": "Freie Tage",
     "Upcoming paydays": "Kommende Zahltage",
     "Paydays": "Zahltage",
-    "Tax & pay setup": "Steuer & Lohn einrichten",
+    "Tax & pay setup": "Steuer & Lohn",
     "Nothing to be paid yet. Log a shift or clock in, and what you've earned shows here by payday.": "Noch nichts auszuzahlen. Tragen Sie eine Schicht ein oder stempeln Sie ein; Ihr Verdienst erscheint hier nach Zahltag.",
     "Shifts in": "Schichten im",
     "Log a shift": "Schicht eintragen",
     "No shifts this month yet. Clock in when you start, or tap a day on the dial to add one.": "Diesen Monat noch keine Schichten. Stempeln Sie zu Beginn ein oder tippen Sie auf einen Tag, um eine hinzuzufügen.",
-    "Log your first shift and Paydial shows here what reaches your bank account, and when.": "Tragen Sie Ihre erste Schicht ein. Paydial zeigt hier, was auf Ihrem Konto ankommt und wann.",
+    "Log your first shift and Verdiento shows here what reaches your bank account, and when.": "Tragen Sie Ihre erste Schicht ein. Verdiento zeigt hier, was auf Ihrem Konto ankommt und wann.",
     "no job": "kein Job",
     "No job": "Kein Job",
     "Off": "Aus",
@@ -258,7 +262,7 @@
     "Loading this year's rates…": "Die Werte für dieses Jahr werden geladen …",
     "About you": "Über Sie",
     "Show my take-home pay after German tax and insurance": "Meinen Nettolohn nach deutschen Steuern und Sozialabgaben zeigen",
-    "A few questions about your life. Paydial works out your tax class and the rest for you. Nothing here leaves this device.": "Ein paar Fragen zu Ihrer Lebenssituation. Paydial ermittelt daraus Ihre Steuerklasse und alles Weitere. Diese Angaben verlassen Ihr Gerät nicht.",
+    "A few questions about your life. Verdiento works out your tax class and the rest for you. Nothing here leaves this device.": "Ein paar Fragen zu Ihrer Lebenssituation. Verdiento ermittelt daraus Ihre Steuerklasse und alles Weitere. Diese Angaben verlassen Ihr Gerät nicht.",
     "Are you married or in a registered civil partnership?": "Sind Sie verheiratet oder in einer eingetragenen Lebenspartnerschaft?",
     "No": "Nein",
     "Yes": "Ja",
@@ -360,7 +364,7 @@
     "Reminders": "Erinnerungen",
     "Hide amounts": "Beträge ausblenden",
     "New sign-in notice.": "Hinweis auf neue Anmeldungen.",
-    "If your account signs in on another device, Paydial tells you the next time you open it.": "Meldet sich Ihr Konto auf einem anderen Gerät an, sagt Paydial es Ihnen beim nächsten Öffnen.",
+    "If your account signs in on another device, Verdiento tells you the next time you open it.": "Meldet sich Ihr Konto auf einem anderen Gerät an, sagt Verdiento es Ihnen beim nächsten Öffnen.",
     "(the eye at the top) blurs every amount, for checking your pay with people around.": "(das Auge oben) macht alle Beträge unkenntlich, wenn andere mitlesen könnten.",
     "Show amounts": "Beträge anzeigen",
     "Amounts hidden on this device.": "Beträge sind auf diesem Gerät ausgeblendet.",
@@ -374,11 +378,11 @@
     "It was me": "Das war ich",
     "Review security": "Sicherheit prüfen",
     "Thanks. We'll tell you about the next new sign-in.": "Danke. Wir informieren Sie bei der nächsten neuen Anmeldung.",
-    "Unlock Paydial": "Paydial entsperren",
+    "Unlock Verdiento": "Verdiento entsperren",
     "On.": "An.",
     "A reminder on each payday at 9:00, and one if you're still clocked in after 10 hours.": "Eine Erinnerung an jedem Zahltag um 9:00 Uhr und eine, wenn Sie nach 10 Stunden noch eingestempelt sind.",
     "Off. Get a reminder on each payday, and one if you forget to clock out.": "Aus. Erhalten Sie eine Erinnerung an jedem Zahltag und eine, wenn Sie das Ausstempeln vergessen.",
-    "Notifications are off for Paydial. Turn them on in your phone's settings, then try again.": "Mitteilungen sind für Paydial ausgeschaltet. Schalten Sie sie in den Einstellungen Ihres Telefons ein und versuchen Sie es erneut.",
+    "Notifications are off for Verdiento. Turn them on in your phone's settings, then try again.": "Mitteilungen sind für Verdiento ausgeschaltet. Schalten Sie sie in den Einstellungen Ihres Telefons ein und versuchen Sie es erneut.",
     "Sessions": "Sitzungen",
     "Lost a phone or signed in on someone else's computer? Sign out everywhere ends every session, including this one.": "Handy verloren oder an einem fremden Computer angemeldet? „Überall abmelden“ beendet alle Sitzungen, auch diese.",
     "Sign out everywhere": "Überall abmelden",
@@ -406,10 +410,10 @@
     "1. In an authenticator app (the iPhone Passwords app, Google Authenticator, Microsoft Authenticator or 1Password), scan this code. On this phone, tap": "1. Scannen Sie diesen Code in einer Authenticator-App (iPhone-App „Passwörter“, Google Authenticator, Microsoft Authenticator oder 1Password). Auf diesem Handy tippen Sie auf",
     "Open in authenticator": "Im Authenticator öffnen",
     "or copy the key instead.": "oder kopieren Sie den Schlüssel.",
-    "QR code to add Paydial to your authenticator app": "QR-Code, um Paydial zu Ihrer Authenticator-App hinzuzufügen",
+    "QR code to add Verdiento to your authenticator app": "QR-Code, um Verdiento zu Ihrer Authenticator-App hinzuzufügen",
     "Copy key": "Schlüssel kopieren",
-    "2. Enter the 6-digit code the app shows for Paydial.": "2. Geben Sie den 6-stelligen Code ein, den die App für Paydial anzeigt.",
-    "Paydial is locked": "Paydial ist gesperrt",
+    "2. Enter the 6-digit code the app shows for Verdiento.": "2. Geben Sie den 6-stelligen Code ein, den die App für Verdiento anzeigt.",
+    "Verdiento is locked": "Verdiento ist gesperrt",
     "Unlock with Face ID, Touch ID or your device passcode.": "Entsperren Sie mit Face ID, Touch ID oder Ihrem Gerätecode.",
     "Unlock": "Entsperren",
     "Sign out instead": "Stattdessen abmelden",
@@ -417,9 +421,9 @@
     "Off. Ask for Face ID, Touch ID or your passcode when you come back to the app on this device.": "Aus. Fragt auf diesem Gerät nach Face ID, Touch ID oder Gerätecode, wenn Sie zur App zurückkehren.",
 
     // Messages
-    "Open Paydial directly at its own address.": "Öffnen Sie Paydial direkt unter seiner eigenen Adresse.",
+    "Open Verdiento directly at its own address.": "Öffnen Sie Verdiento direkt unter seiner eigenen Adresse.",
     "Preview: changes being tested. The live app is not affected.": "Vorschau: Hier werden Änderungen getestet. Die Live-App ist nicht betroffen.",
-    "Enter the 6-digit code from your authenticator app to keep using Paydial.": "Geben Sie den 6-stelligen Code aus Ihrer Authenticator-App ein, um Paydial weiter zu nutzen.",
+    "Enter the 6-digit code from your authenticator app to keep using Verdiento.": "Geben Sie den 6-stelligen Code aus Ihrer Authenticator-App ein, um Verdiento weiter zu nutzen.",
     "That authenticator code isn't right. Codes change every 30 seconds: enter the one showing now.": "Dieser Code stimmt nicht. Codes wechseln alle 30 Sekunden: Geben Sie den aktuell angezeigten ein.",
     "That email and password don't match. Check them and try again.": "E-Mail-Adresse und Passwort passen nicht zusammen. Bitte prüfen und erneut versuchen.",
     "Confirm your email first with the code we sent you.": "Bestätigen Sie zuerst Ihre E-Mail-Adresse mit dem zugesandten Code.",
@@ -466,7 +470,7 @@
     "You need a connection to do this.": "Dafür brauchen Sie eine Internetverbindung.",
     "Enter the 6-digit code from your authenticator app as well.": "Geben Sie außerdem den 6-stelligen Code aus Ihrer Authenticator-App ein.",
     "Your current password isn't right.": "Ihr aktuelles Passwort stimmt nicht.",
-    "That authenticator code wasn't right. Enter the code showing now to keep using Paydial.": "Der Code stimmte nicht. Geben Sie den aktuell angezeigten Code ein, um Paydial weiter zu nutzen.",
+    "That authenticator code wasn't right. Enter the code showing now to keep using Verdiento.": "Der Code stimmte nicht. Geben Sie den aktuell angezeigten Code ein, um Verdiento weiter zu nutzen.",
     "That authenticator code wasn't right.": "Der Authenticator-Code stimmte nicht.",
     "The new password is the same as the current one.": "Das neue Passwort ist dasselbe wie das aktuelle.",
     "Password changed. Sign out your other devices too? Anyone signed in with the old password will be signed out. This device stays signed in.": "Passwort geändert. Auch Ihre anderen Geräte abmelden? Wer mit dem alten Passwort angemeldet ist, wird abgemeldet. Dieses Gerät bleibt angemeldet.",
@@ -480,7 +484,7 @@
     "Couldn't confirm it's you, so app lock stays on.": "Ihre Identität konnte nicht bestätigt werden, die App-Sperre bleibt aktiv.",
     "App lock is off on this device.": "Die App-Sperre ist auf diesem Gerät aus.",
     "App lock wasn't turned on. Try again and confirm with Face ID, Touch ID or your passcode.": "Die App-Sperre wurde nicht eingeschaltet. Versuchen Sie es erneut und bestätigen Sie mit Face ID, Touch ID oder Gerätecode.",
-    "App lock is on. You'll unlock Paydial when you come back to it.": "Die App-Sperre ist aktiv. Sie entsperren Paydial, wenn Sie zur App zurückkehren.",
+    "App lock is on. You'll unlock Verdiento when you come back to it.": "Die App-Sperre ist aktiv. Sie entsperren Verdiento, wenn Sie zur App zurückkehren.",
     "Your account and all its shifts have been deleted.": "Ihr Konto und alle Schichten wurden gelöscht.",
     "You're back online. Sign in again to sync the changes on this device.": "Sie sind wieder online. Melden Sie sich erneut an, um die Änderungen auf diesem Gerät zu synchronisieren.",
     "You've been signed out. Sign in again to continue.": "Sie wurden abgemeldet. Melden Sie sich erneut an, um fortzufahren.",
@@ -570,6 +574,14 @@
     [/^Couldn't delete the account: (.+)$/, "Das Konto konnte nicht gelöscht werden: $1"],
     [/^(\d+) invoice\(s\) are kept on this device only .+$/, "$1 Rechnung(en) liegen nur auf diesem Gerät und werden mit gelöscht. Rechnungen müssen Sie acht Jahre aufbewahren. Haben Sie sie als PDF gesichert?"],
     [/^Invoice (.+)$/, "Rechnung $1"],
+    // The overview
+    [/^Good (morning|afternoon|evening)(, .+)?$/, (m, p, n) => ({ morning: "Guten Morgen", afternoon: "Guten Tag", evening: "Guten Abend" })[p] + (n || "")],
+    [/^(\d+) shifts?, (.+) h, (.+)$/, (m, n, h, e) => `${n} ${n === "1" ? "Schicht" : "Schichten"}, ${h} Std., ${e}`],
+    [/^Show all (\d+) shifts$/, "Alle $1 Schichten zeigen"],
+    [/^(.+) so far, before tax\.$/, "Bisher $1 brutto."],
+    [/^(.+) (more|less) than at this point in (.+)\.$/, (m, e, w, x) => `${e} ${w === "more" ? "mehr" : "weniger"} als zur gleichen Zeit im ${x}.`],
+    [/^(.+) (more|less) than in (.+)\.$/, (m, e, w, x) => `${e} ${w === "more" ? "mehr" : "weniger"} als im ${x}.`],
+    [/^The same as at this point in (.+)\.$/, "Genauso viel wie zur gleichen Zeit im $1."], [/^The same as in (.+)\.$/, "Genauso viel wie im $1."],
     // Paydays and the setup sheet
     [/^(.+), so far, incl\. this shift$/, "$1, bisher, inkl. dieser Schicht"],
     [/^(.+), so far$/, "$1, bisher"],
@@ -626,7 +638,7 @@
     if (memo.size > 3000) memo.clear(); // amounts and times keep changing; don't collect them forever
     if (!s) return s;
     const lead = s.match(/^\s*/)[0], trail = s.match(/\s*$/)[0];
-    const core = s.trim().replace(/\s+/g, " ");
+    const core = s.trim().replace(/[ \t\r\n]+/g, " "); // keeps the fixed space inside "28,68 €"
     if (!core || !/[A-Za-z]/.test(core)) return s;
     if (memo.has(core)) return lead + memo.get(core) + trail;
     let out = DE[core];

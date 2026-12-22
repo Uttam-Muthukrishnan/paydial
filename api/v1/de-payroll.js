@@ -6,7 +6,7 @@
  * jobs, part-time midijobs, minijobs, working students and apprentices, plus a
  * tax class finder.
  *
- * Independent of Paydial: no dependencies, works in browsers and Node.js.
+ * Independent of Verdiento: no dependencies, works in browsers and Node.js.
  * All yearly figures come from a rates file (api/v1/de/<year>.json), so a new
  * year only needs a new file, not new code.
  *

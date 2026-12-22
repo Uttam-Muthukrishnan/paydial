@@ -1,4 +1,4 @@
-// Paydial — © 2026 Uttam Muthukrishnan. All rights reserved.
+// Verdiento — © 2026 Uttam Muthukrishnan. All rights reserved.
 // Compares the answer book and the yearly rates with the official pages they are based on.
 //   node scripts/check-rules.mjs            report; exit 1 if something needs a person to look at it
 //   node scripts/check-rules.mjs --offline  only the checks that need no internet (run on every change)

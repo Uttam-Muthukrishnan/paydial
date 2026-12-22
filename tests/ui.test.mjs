@@ -1,4 +1,4 @@
-// Paydial — © 2026 Uttam Muthukrishnan. All rights reserved.
+// Verdiento — © 2026 Uttam Muthukrishnan. All rights reserved.
 // Uses the app the way a person would, in a real browser with a fake server, and fails on any script error.
 // Run with: node tests/ui.test.mjs   (needs Chrome or Edge; Node 22 or newer; no packages)
 // Faster: run parts side by side, for example "node tests/ui.test.mjs 1/3", "2/3" and "3/3".
@@ -128,6 +128,21 @@ await test("goal, chart and month changes", { seed: person() }, async (p) => {
   await p.key("ArrowLeft"); await wait(200); assert.notEqual(await p.text("#monthTitle"), title);
 });
 
+await test("dashboard: light and dark, the month's curve, the way to payday, and shifts by job", { seed: person(), width: 1366, height: 900 }, async (p) => {
+  await open(p); await wait(900); const bg = () => p.eval(() => getComputedStyle(document.body).backgroundColor + document.documentElement.dataset.theme);
+  assert.match(await bg(), /rgb\(15, 13, 30\)dark/); await p.click("[data-theme-switch]"); await wait(400); assert.match(await bg(), /rgb\(242, 240, 250\)light/);
+  await p.reload(); await open(p); await wait(700); assert.match(await bg(), /light$/, "the choice is kept"); await p.click("[data-theme-switch]"); await wait(300); assert.match(await bg(), /dark$/);
+  assert.ok(await p.eval(() => document.querySelectorAll("#earnPlot path").length >= 2), "the curve is there"); assert.ok((await p.text("#earnSay")).length > 10);
+  assert.ok(await p.eval(() => document.querySelectorAll("#npRunway *").length > 1), "the days until payday");
+  const count = () => p.eval(() => document.querySelectorAll("#shiftList li").length); if (await p.eval(() => !document.querySelector("#shiftMore").hidden)) await p.click("#shiftMore");
+  const all = await count(), sums = []; const tabs = await p.eval(() => document.querySelectorAll("#shiftTabs button").length); assert.ok(tabs >= 3, "all jobs, and one for each");
+  for (let i = 2; i <= tabs; i++) { await p.click(`#shiftTabs button:nth-child(${i})`); await wait(200); if (await p.eval(() => !document.querySelector("#shiftMore").hidden)) await p.click("#shiftMore"); await wait(100); sums.push(await count()); }
+  assert.equal(sums.reduce((a, x) => a + x, 0), all, "every shift belongs to one job");
+  // Panels in one row start and end together.
+  const rows = await p.eval(() => [...document.querySelectorAll(".row")].map((r) => [...r.children].filter((e) => !e.hidden && e.offsetHeight).map((e) => { const b = e.getBoundingClientRect(); return [Math.round(b.top), Math.round(b.bottom)]; })).filter((r) => r.length > 1));
+  assert.ok(rows.length); for (const r of rows) for (const [t, b] of r) assert.ok(Math.abs(t - r[0][0]) <= 1 && Math.abs(b - r[0][1]) <= 1, JSON.stringify(r));
+});
+
 await test("tax setup: class, bar and limits", { seed: person(), lang: "de" }, async (p) => {
   await open(p); await wait(500); await p.click("#taxBtn"); await wait(900);
   await p.eval(() => { const s = document.querySelectorAll('#taxJobs [data-k="category"]'); s[0].value = "student"; s[1].value = "minijob"; s[1].dispatchEvent(new Event("input", { bubbles: true })); });
@@ -210,6 +225,7 @@ for (const lang of ["en", "de"]) await test(`the demo opens without an account a
   await open(p); await wait(900);
   assert.ok(await p.eval(() => document.querySelectorAll("#paydayList li").length) >= 2);
   if (lang === "de") assert.ok(!/\btax\b|insurance/.test(await p.text("#paydayList")), "English in the paydays list");
+  if (await p.eval(() => !document.querySelector("#shiftMore").hidden)) await p.click("#shiftMore");
   const n = await p.eval(() => document.querySelectorAll("#shiftList li").length);
   await p.click("#addShiftBtn"); await wait(600); await set(p, "#shiftForm [name=start]", "00:10"); await set(p, "#shiftForm [name=end]", "02:10"); await p.click("#shiftForm button[type=submit]");
   await p.until((n) => document.querySelectorAll("#shiftList li").length === n, 6000, n + 1);
@@ -252,6 +268,13 @@ await test("assistant: AI only after consent, never with your own numbers", { se
   assert.equal(await p.eval(() => mockLog.filter((x) => /^ask /.test(x)).length), 0, "nothing sent before consent");
   await p.click("#askLog .msg:last-child .btn"); await p.until(() => document.querySelector("#askLog .msg-badge.ai"));
   const sent = await p.eval(() => mockLog.find((x) => /^ask /.test(x))); assert.match(sent, /zebra/); assert.ok(!/worked/.test(sent), "own numbers were sent");
+  // Personal details, distress and withdrawing.
+  const asked = () => p.eval(() => mockLog.filter((x) => /^ask /.test(x)));
+  assert.match(await ask(p, "zebra, my IBAN is DE89 3704 0044 0532 0130 00"), /taken out.*exactly as it will be sent/s); assert.equal((await asked()).length, 1, "sent without asking");
+  await p.click("#askLog .msg:last-child .btn"); await p.until(() => mockLog.filter((x) => /^ask /.test(x)).length === 2); assert.ok(!/3704/.test((await asked())[1]), "a bank account was sent"); await p.until(() => !document.querySelector("#askForm.busy"));
+  assert.match(await ask(p, "I want to die"), /0800 111 0 111/); assert.equal((await asked()).length, 2);
+  await p.eval(() => [...document.querySelectorAll("#askFoot button")].find((b) => /Withdraw/.test(b.textContent)).click()); await wait(200);
+  assert.match(await ask(p, "zebra again"), /Anthropic in the USA/); assert.equal((await asked()).length, 2, "sent after the consent was withdrawn"); await p.click("#askLog .msg:last-child .btn"); await p.until(() => mockLog.filter((x) => /^ask /.test(x)).length === 3); await p.until(() => !document.querySelector("#askForm.busy"));
   await p.eval(() => { mock.ai = "unsourced"; }); assert.match(await ask(p, "zebra two"), /don't rely on it/);
   await p.eval(() => { mock.ai = "cut"; }); assert.match(await ask(p, "zebra three"), /incomplete/);
   await p.eval(() => { mock.ai = "limit"; }); assert.match(await ask(p, "zebra four"), /used all of today/);
@@ -292,15 +315,15 @@ await test("invoices: Mollie sends once even if the answer is lost, and reports 
   await p.until(() => document.querySelector(".inv-state.paid")); await p.until(() => !/Invoice M-1/.test(document.querySelector("#paydayList").textContent));
 });
 
-// The project website, and the version with the proposed new name beside it (wannetto/).
-const SITES = [["/about/", "Paydial", 10], ["/wannetto/about/", "Wannetto", 13]];
+// The first project website with the earlier name (about/, kept as it is), and the one that matches the app (verdiento/).
+const SITES = [["/about/", "Paydial", 10], ["/verdiento/about/", "Verdiento", 13]];
 for (const [path, name] of SITES) for (const [lang, width] of [["en", 1280], ["de", 390], ["de", 320]]) await test(`${name} website: opens, fits, one language: ${lang}, ${width}`, { path, lang, width, height: 800 }, async (p) => {
   await p.until(() => document.querySelectorAll("#figs tbody tr").length === 5, 15000);
   assert.ok(await p.eval(() => document.documentElement.scrollWidth <= innerWidth), "scrolls sideways");
   assert.equal(await p.eval(() => innerWidth), width, "something is wider than the screen");
   await p.until(() => [...document.images].every((i) => i.complete && i.naturalWidth), 8000);
   // Texts that change as you use the page are checked on their own.
-  assert.ok(await p.eval((n) => document.title.startsWith(n) && !document.body.innerText.includes(n === "Paydial" ? "Wannetto" : "Paydial"), name), "mixed names");
+  assert.ok(await p.eval((n) => document.title.startsWith(n) && !document.body.innerText.includes(n === "Verdiento" ? "Paydial" : "Verdiento"), name), "mixed names");
   if (lang === "de") assert.match(await p.eval(() => ["h-problem", "laneSay", "dDay", "dHours"].map((i) => document.getElementById(i).textContent).join("|")), /^Dieselben 1\.000.€ brutto\..*\|[^|]*(Gerät|übertragen)[^|]*\|Nach Tag \d+\|netto für \d+ Stunden$/);
   if (lang === "de") assert.deepEqual(await p.eval(() => [...document.querySelectorAll("[data-de]:not(#h-problem, #laneSay)")].filter((e) => e.textContent !== e.dataset.de).length + [...document.querySelectorAll("main h1, main h2, main h3, main p, main li, main dt:not(#name dt), main dd, main summary, .foot a")].filter((e) => !e.children.length && e.textContent.trim() && !e.dataset.de && !e.matches("#mOut, #sizes dd")).length), 0, "English left over");
   if (width < 700) assert.ok(await p.eval(() => document.querySelector("#ways").getBoundingClientRect().bottom <= document.querySelector(".pane.on").getBoundingClientRect().top), "choices come before their details");
@@ -365,18 +388,18 @@ await test("project website: scrolling leads through the app, and it can be used
   for (const id of ["problem", "month", "market", "rules", "trust", "business", "status", "try"]) { await p.eval((i) => document.getElementById(i).scrollIntoView({ behavior: "instant" }), id); await wait(1500); assert.ok(await p.eval((i) => { const h = document.querySelector("#" + i + " h2"), r = h.getBoundingClientRect(); return r.top >= 72 && [...h.querySelectorAll(".w > span")].every((s) => Math.abs(s.getBoundingClientRect().top - s.parentElement.getBoundingClientRect().top) < 12); }, id), "headline of " + id + " is hidden"); }
 });
 
-await test("Wannetto website: name, overview, questions and the app under its new name", { path: "/wannetto/about/", width: 1280, height: 900 }, async (p) => {
+await test("Verdiento website: name, overview, questions and the app under its new name", { path: "/verdiento/about/", width: 1280, height: 900 }, async (p) => {
   await p.until(() => document.querySelectorAll("#figs tbody tr").length === 5, 15000);
   const see = async (id) => { await p.eval((i) => document.getElementById(i).scrollIntoView({ behavior: "instant" }), id); await wait(2300); };
-  await see("name"); assert.ok(await p.eval(() => { const [a, b] = [...document.querySelectorAll("#fuse i")].map((e) => e.getBoundingClientRect()); return Math.abs(a.left - b.left) < 3; }), "the two n's don't meet");
+  await see("name"); await p.until(() => { const [a, , o] = [...document.querySelectorAll("#fuse span")].map((e) => e.getBoundingClientRect()); return Math.abs(o.left - a.right) < 6; }, 6000); // the two words have become one name
   await see("inside"); assert.match(await p.text("#lNow"), /^€350$/); assert.match(await p.text("#lMax"), /^of €6\d\d$/); assert.equal(await p.text("#tHours"), "55 hours"); assert.equal(await p.text("#tBoth"), await p.eval(() => document.querySelectorAll("#stage b")[2].textContent));
   await see("product"); await p.until(() => document.querySelector("#phone iframe.on"), 15000); await p.eval(() => document.querySelector("[data-step='2']").click()); // without scrolling, which would pick its own step
   await p.until(() => /30 minutes/.test(document.querySelector("iframe").contentDocument.querySelector("#askLog .msg:last-child")?.textContent), 9000);
-  assert.match(await p.eval(() => document.querySelector("iframe").contentDocument.body.innerText), /Wannetto/); assert.ok(!/Paydial/.test(await p.eval(() => document.querySelector("iframe").contentDocument.body.innerText)), "the old name shows in the phone");
+  assert.match(await p.eval(() => document.querySelector("iframe").contentDocument.body.innerText), /Verdiento/); assert.ok(!/Paydial|Wannetto/.test(await p.eval(() => document.querySelector("iframe").contentDocument.body.innerText)), "the old name shows in the phone");
   await p.click("#faq details:nth-child(3) summary"); await wait(700); assert.deepEqual(await p.eval(() => [...document.querySelectorAll("#faq details")].map((d) => d.open)), [false, false, true, false, false]);
 });
 
-for (const [lang, width, height] of [["en", 1280, 800], ["de", 390, 844], ["de", 320, 640]]) await test(`Wannetto website chat: answers, calculates and guides (${lang}, ${width} px)`, { path: "/wannetto/about/", lang, width, height, calm: true }, async (p) => {
+for (const [lang, width, height] of [["en", 1280, 800], ["de", 390, 844], ["de", 320, 640]]) await test(`Verdiento website chat: answers, calculates and guides (${lang}, ${width} px)`, { path: "/verdiento/about/", lang, width, height, calm: true }, async (p) => {
   const de = lang === "de", ask = async (q) => { await p.eval((q) => { document.querySelector(".chat-form input").value = q; document.querySelector(".chat-send").click(); }, q); await wait(350); return p.eval(() => [...document.querySelectorAll(".chat-log .me")].pop().innerText); };
   await p.until(() => document.querySelectorAll("#figs tbody tr").length === 5, 15000);
   const at = () => p.eval(() => { const r = document.querySelector("#chat").getBoundingClientRect(); return r.left >= 0 && r.top >= 0 && r.right <= innerWidth && r.bottom <= innerHeight && document.documentElement.scrollWidth <= innerWidth; });
@@ -397,7 +420,7 @@ for (const [lang, width, height] of [["en", 1280, 800], ["de", 390, 844], ["de",
   await p.eval(() => document.querySelector("#present").click()); await wait(400); assert.equal(await p.eval(() => getComputedStyle(document.querySelector(".chat-fab")).display), "none");
 });
 
-await test("Wannetto website chat: the AI answers only after a yes", { path: "/wannetto/about/", width: 390, height: 844, calm: true }, async (p) => {
+await test("Verdiento website chat: the AI answers only after a yes", { path: "/verdiento/about/", width: 390, height: 844, calm: true }, async (p) => {
   await p.until(() => document.querySelectorAll("#figs tbody tr").length === 5, 15000);
   assert.equal(await p.eval(() => document.querySelector("script[data-ai]").dataset.ai.replace(/^https:\/\/xhzirajhrmmambdspqvp\.supabase\.co\/functions\/v1\/site-chat$/, "")), "");
   // A stand-in for the server: window.reply decides what it says, window.sent keeps what it was asked.
@@ -409,17 +432,29 @@ await test("Wannetto website chat: the AI answers only after a yes", { path: "/w
   const chip = async (text) => { await p.eval((t) => [...document.querySelectorAll(".chat-chips button")].find((b) => b.innerText === t).click(), text); await wait(400); return last(); };
   await p.click(".chat-fab"); await wait(300);
   assert.match(await ask("Can I work as a waiter in a museum?"), /Anthropic in the USA/); assert.equal((await sent()).length, 0, "sent before the yes");
-  assert.match(await chip("No, thanks"), /nothing was sent/); assert.equal((await sent()).length, 0);
+  assert.match(await chip("No, don't send"), /nothing was sent/); assert.equal((await sent()).length, 0);
   await ask("Can I work as a waiter in a museum?"); const a = await chip("Yes, ask the AI");
   assert.match(a, /This is a test answer <img src=x>\./); assert.match(a, /AI answer, can contain mistakes\. Source: BMAS/); assert.ok(!/bad/.test(a)); assert.equal(await p.eval(() => document.querySelectorAll(".chat-log img").length), 0);
   assert.ok(await p.eval(() => { const l = document.querySelector(".chat-log").getBoundingClientRect(), m = [...document.querySelectorAll(".chat-log .me")].pop().getBoundingClientRect(); return m.top >= l.top - 1 && m.bottom <= l.bottom + 1; }), "the AI's answer is out of view");
   assert.deepEqual(await sent(), [{ lang: "en", messages: [{ role: "user", content: "Can I work as a waiter in a museum?" }] }]);
+  // Personal details are taken out, and the exact text is shown before it goes anywhere.
+  const secret = "My name is Alex Miller, can I work as a waiter in a museum? alex@example.org";
+  assert.match(await ask(secret), /taken out an? .*(name|email).*exactly as it will be sent/s); assert.equal((await sent()).length, 1, "sent without asking"); assert.ok(!/Miller|example/.test(await p.eval(() => [...document.querySelectorAll(".chat-log q")].pop().textContent)));
+  await chip("No, don't send"); assert.equal((await sent()).length, 1); await ask(secret); await chip("Send it like this"); assert.equal((await sent()).length, 2); assert.ok(!/Miller|example\.org/.test(JSON.stringify(await sent())), "a name was sent");
+  // Someone in distress gets people to talk to, and nothing is sent.
+  assert.match(await ask("I don't want to live anymore"), /0800 111 0 111[\s\S]*112/); assert.equal((await sent()).length, 2);
+  // Consent can be withdrawn, and the chat cleared.
+  await p.eval(() => [...document.querySelectorAll(".chat-foot button")].find((b) => /Withdraw/.test(b.textContent)).click()); await wait(300); assert.match(await last(), /consent is withdrawn/);
+  assert.match(await ask("Can I work as a waiter in a museum?"), /Anthropic in the USA/); assert.equal((await sent()).length, 2, "sent after the consent was withdrawn"); await chip("Yes, ask the AI"); assert.equal((await sent())[2].messages.length, 1, "old messages were sent along");
+  await p.eval(() => [...document.querySelectorAll(".chat-foot button")].find((b) => /Clear/.test(b.textContent)).click()); await wait(300); assert.equal(await p.eval(() => document.querySelectorAll(".chat-log .you").length), 0);
   // A written answer still comes first, free and without the AI; more only on request. A calculated amount is never passed on.
-  assert.match(await ask("how long is my break?"), /ArbZG/); await ask("€1,234 gross"); assert.equal((await sent()).length, 1); await ask("how long is my break?"); await chip("Ask the AI about this");
-  const all = await sent(); assert.equal(all.length, 2); assert.ok(!/1,?234/.test(JSON.stringify(all))); assert.ok(all[1].messages.length <= 9 && all[1].messages.every((m, i) => m.role === (i % 2 ? "assistant" : "user")));
+  assert.match(await ask("how long is my break?"), /ArbZG/); await ask("€1,234 gross"); assert.equal((await sent()).length, 3); await ask("how long is my break?"); await chip("Ask the AI about this");
+  const all = await sent(); assert.equal(all.length, 4); assert.ok(!/1,?234/.test(JSON.stringify(all))); assert.ok(all[3].messages.length <= 9 && all[3].messages.every((m, i) => m.role === (i % 2 ? "assistant" : "user")));
   for (const [reply, want] of [["bare", /without an official source/], ["cut", /cut short/], ["limit", /all your AI questions for today/], ["down", /can't be reached/]]) { await p.eval((r) => { window.reply = r; }, reply); assert.match(await ask("Can I work as a waiter in a museum?"), want); }
   assert.ok(await p.eval(() => document.documentElement.scrollWidth <= innerWidth));
 });
+
+await test("the earlier address of the website leads to the new one", { path: "/wannetto/about/" }, async (p) => { await p.until(() => location.pathname === "/verdiento/about/", 8000); });
 
 await test("project website: an older saved app in the phone can't take the page away", { path: "/about/", width: 1280, height: 900 }, async (p) => {
   await p.until(() => document.querySelectorAll("#figs tbody tr").length === 5, 15000);
@@ -435,9 +470,9 @@ await test("project website: nothing moves for people who ask for less motion", 
 
 await test("the app still refuses to run inside a frame, apart from the demo on the project page", { path: "/about/", width: 1280, height: 900 }, async (p) => {
   await p.until(() => location.pathname === "/about/" && document.readyState === "complete", 15000);
-  const text = (at, src) => p.eval(async (at, src) => { history.replaceState(null, "", at); const f = document.createElement("iframe"); f.src = src; let last = ""; f.sandbox = "allow-scripts allow-same-origin"; document.body.append(f); for (let i = 0; i < 60; i++) { await new Promise((r) => setTimeout(r, 100)); last = f.contentDocument?.body?.textContent.trim() || ""; if (/^Open Paydial directly/.test(last)) break; } f.remove(); return last.slice(0, 40); }, at, src);
-  assert.match(await text("/about/", "/index.html"), /^Open Paydial directly/); // the real app, even on the project page
-  assert.match(await text("/elsewhere/", "/index.html?demo"), /^Open Paydial directly/); // the demo, on any other page
+  const text = (at, src) => p.eval(async (at, src) => { history.replaceState(null, "", at); const f = document.createElement("iframe"); f.src = src; let last = ""; f.sandbox = "allow-scripts allow-same-origin"; document.body.append(f); for (let i = 0; i < 60; i++) { await new Promise((r) => setTimeout(r, 100)); last = f.contentDocument?.body?.textContent.trim() || ""; if (/^Open Verdiento directly/.test(last)) break; } f.remove(); return last.slice(0, 40); }, at, src);
+  assert.match(await text("/about/", "/index.html"), /^Open Verdiento directly/); // the real app, even on the project page
+  assert.match(await text("/elsewhere/", "/index.html?demo"), /^Open Verdiento directly/); // the demo, on any other page
 });
 
 await b.stop();

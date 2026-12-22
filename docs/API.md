@@ -6,8 +6,8 @@ It covers wage tax (Lohnsteuer), solidarity surcharge, church tax, and the
 employee's pension, unemployment, health and long-term care insurance, for
 every common kind of job.
 
-Paydial uses it for the **Tax & net pay** screen, but it doesn't depend on
-Paydial. Any website, app or script can use it.
+Verdiento uses it for the **Tax & net pay** screen, but it doesn't depend on
+Verdiento. Any website, app or script can use it.
 
 > Results are estimates for planning. They follow the official 2026 rules and
 > match published 2026 wage tax check values, but
@@ -46,7 +46,7 @@ flowchart LR
 - A new year's file can be published early: apps keep using the current year
   until 1 January, then switch over by themselves.
 - If a year's file is missing, apps use the latest one and say so.
-- Offline, Paydial uses the copy it saved last time and says so.
+- Offline, Verdiento uses the copy it saved last time and says so.
 - The [rules workflow](../.github/workflows/rates.yml) runs every Monday. It opens one
   GitHub issue if a source page changed, a review is due, a year's file is still
   provisional in February, or (from 1 December) next year's file is missing.

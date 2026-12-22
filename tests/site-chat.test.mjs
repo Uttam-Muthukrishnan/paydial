@@ -1,4 +1,4 @@
-// Paydial — © 2026 Uttam Muthukrishnan. All rights reserved.
+// Verdiento — © 2026 Uttam Muthukrishnan. All rights reserved.
 // The website chat's server side with a fake Claude: no key, no network, no cost. Run with: node tests/site-chat.test.mjs
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";

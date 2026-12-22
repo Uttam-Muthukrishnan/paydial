@@ -1,29 +1,41 @@
 # Changelog
 
-Notable changes to Paydial (and, before the split, Punchcard). Dates are UTC.
+Notable changes to Verdiento (and, before the split, Punchcard). Dates are UTC.
 
-## Unreleased: Paydial
+## Unreleased: Verdiento
+
+### New name, logo and look
+- The app is called Verdiento, from "verdient" (earned) and "Konto" (account). Logo: two slices of the month dial opened to a V, holding a coin
+- New design for the app: a dashboard on a 12-column grid for computers, a side bar for tablets, a bar at the bottom for phones. Dark at first, light with one tap
+- New on the dashboard: the way to the next payday day by day, how the month adds up compared with the last one, a day track for every shift, shifts by job, and questions to try
+- `verdiento/about/`: the project website in the same design. `wannetto/about/` leads there; its files are kept as the tag `wannetto-backup`. `about/` is unchanged
+- New app icons, start screens and notification icon for Android and iPhone, and pictures for both stores in German and English (`node scripts/store-pictures.mjs`)
+
+### Privacy in both chats
+- Personal details are taken out on the device before a question can reach the AI, and again on the server. The exact text is shown first and can be refused
+- Consent can be withdrawn and the chat cleared at any time
+- Messages that suggest distress are never sent; the chat names people to talk to
 
 ### Project website
-- `about/`: what Paydial does, in German and English. Floating paydays open the page, and the real app runs live beside its three steps while you scroll. Visitors can fill in a month, change the pay, see how many people have a second job, compare the planned ways to earn money, and see what leaves the device. Motion can be paused. "Present" shows it as ten full-screen slides, controlled with a clicker, arrow keys or swipes
+- `about/`: what Verdiento does, in German and English. Floating paydays open the page, and the real app runs live beside its three steps while you scroll. Visitors can fill in a month, change the pay, see how many people have a second job, compare the planned ways to earn money, and see what leaves the device. Motion can be paused. "Present" shows it as ten full-screen slides, controlled with a clicker, arrow keys or swipes
 
 - Invoices for self-employed work: unbilled shifts become a German invoice (PDF), with the due date among the paydays. Sending and online payment through the user's own Mollie account is built but switched off until it is set up (`docs/INVOICES.md`)
-- `wannetto/about/`: a second version with the proposed name "Wannetto" (wann + netto), an overview of the features and common questions. The first version stays as it is; it is also kept as the tag `website-v2-backup`
-- Floating chat on the Wannetto website: answers about the project and the 20 checked rules, works out net pay, and gives a guided tour of the page. Its written answers work without sending anything. App and website share the matching code (`api/v1/answers.js`)
+- A second version of the website, first with the proposed name "Wannetto", with an overview of the features and common questions. The first version stays as it is; it is also kept as the tag `website-v2-backup`
+- Floating chat on the website: answers about the project and the 20 checked rules, works out net pay, and gives a guided tour of the page. Its written answers work without sending anything. App and website share the matching code (`api/v1/answers.js`)
 - AI answers in the website's chat for questions without a written answer: after consent, with sources, limits per visitor, day and month, and only the page's own facts about the project. Built but switched off until it is set up (`docs/WEBSITE-CHAT.md`)
 
 ### Demo, assistant and 2027 rules
 - Demo: `?demo` opens the whole app with made-up data that lives only in the browser tab
 - Front page for website visitors: take-home calculator, current figures with sources, what the app does
-- Assistant "Ask Paydial": 20 checked answers with sources and dates, answers from your own shifts on the device, and an optional AI part that searches official websites (off until set up, see docs/ASSISTANT.md)
+- Assistant "Ask Verdiento": 20 checked answers with sources and dates, answers from your own shifts on the device, and an optional AI part that searches official websites (off until set up, see docs/ASSISTANT.md)
 - 2027 rates (provisional): decided insurance figures, minijob limit and minimum wage; wage tax by the 2026 tables until the tax reform is decided
 - Weekly comparison of every rule with its source page
 
 ### Own repository
-- Paydial now has its own repository and site (github.com/Uttam-Muthukrishnan/paydial, uttam-muthukrishnan.github.io/paydial). Punchcard stays as it is. On one device the two keep their sign-in, saved data and offline files apart.
+- Verdiento now has its own repository and site (github.com/Uttam-Muthukrishnan/paydial, uttam-muthukrishnan.github.io/paydial). Punchcard stays as it is. On one device the two keep their sign-in, saved data and offline files apart.
 
 ### Renamed
-- The new app is called Paydial. Internal names (`PUNCHCARD_CONFIG`, `punchcard.` storage keys) stay, so existing data and settings carry over. Sign-in emails still come from the shared Supabase sender "PunchCard".
+- The new app is called Verdiento. Internal names (`PUNCHCARD_CONFIG`, `punchcard.` storage keys) stay, so existing data and settings carry over. Sign-in emails still come from the shared Supabase sender "PunchCard".
 
 ### Features
 - Paydays panel: each job has its own pay period and payday (e.g. 16th to 15th, paid on the 20th); shows per payday what you have earned and the take-home after tax and insurance, live while clocked in, including finished periods not yet paid

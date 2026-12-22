@@ -1,8 +1,8 @@
 <div align="center">
 
-<img src="icons/icon-192.png" width="88" height="88" alt="Paydial app icon">
+<img src="icons/icon-192.png" width="88" height="88" alt="Verdiento app icon">
 
-# Paydial
+# Verdiento
 
 **Shifts, pay and paydays for people working in Germany: students, minijobbers, part-time and full-time.**
 Log shifts, clock in and out, and see what every payday brings after German tax and insurance, for every job, on your phone and laptop at once.
@@ -18,24 +18,24 @@ Log shifts, clock in and out, and see what every payday brings after German tax 
 </div>
 
 <p align="center">
-  <img src="docs/images/desktop.jpg" width="640" alt="Paydial on a laptop: the month dial with Warehouse days in yellow and Restaurant days in blue, the clock-in panel, and €847.17 earned this month split by job.">
+  <img src="docs/images/desktop.jpg" width="640" alt="Verdiento on a laptop: the month dial with Warehouse days in yellow and Restaurant days in blue, the clock-in panel, and €847.17 earned this month split by job.">
   &nbsp;
-  <img src="docs/images/phone.jpg" width="190" alt="Paydial on a phone: the same month dial, the Clock in button with a Warehouse or Restaurant choice, and the monthly total.">
+  <img src="docs/images/phone.jpg" width="190" alt="Verdiento on a phone: the same month dial, the Clock in button with a Warehouse or Restaurant choice, and the monthly total.">
 </p>
 
 <sub>Screenshots use made-up demo data.</sub>
 
 ---
 
-## Why Paydial
+## Why Verdiento
 
-Plenty of students work two part-time jobs, sometimes on the same day: a warehouse shift in the morning, a restaurant shift in the evening. Each pays a different rate, and payslips arrive weeks later. Paydial keeps a running record you can trust:
+Plenty of students work two part-time jobs, sometimes on the same day: a warehouse shift in the morning, a restaurant shift in the evening. Each pays a different rate, and payslips arrive weeks later. Verdiento keeps a running record you can trust:
 
 - **Every job, its own pay.** List your jobs once (Warehouse €15.33/h, Restaurant €13.90/h). Each shift belongs to one job and uses that job's rate.
 - **Clock in from anywhere.** Start the timer on your phone at work; it shows on your laptop at home too.
 - **See the month at a glance.** A dial with one segment per day. Worked days fill up, longer days fill more, and a day with two jobs fills in both colours.
 - **Know what you've earned.** Totals for the month and per job, ready to check against your payslip or export to a spreadsheet.
-- **Know what reaches your bank account.** Each job keeps its own pay period and payday. Paydial shows the take-home pay for every payday after wage tax, solidarity surcharge, church tax and social insurance, live while you work.
+- **Know what reaches your bank account.** Each job keeps its own pay period and payday. Verdiento shows the take-home pay for every payday after wage tax, solidarity surcharge, church tax and social insurance, live while you work.
 
 ## Features
 
@@ -54,7 +54,7 @@ Plenty of students work two part-time jobs, sometimes on the same day: a warehou
 | **German limits** | The minijob limit, the 20-hour week for working students, and hints on breaks, the 10-hour day and rest time. |
 | **Quick entry** | Your usual shifts in one tap, Repeat on any shift, and Undo after deleting one. |
 | **Assistant** | Ask about pay, tax and working rules. Checked answers with their source and date, plus answers from your own shifts. Optional AI answers from official websites: [docs/ASSISTANT.md](docs/ASSISTANT.md). |
-| **Project website** | [`about/`](about/) introduces Paydial in German and English. "Present" turns it into ten full-screen slides for a talk. |
+| **Project website** | [`about/`](about/) introduces Verdiento in German and English. "Present" turns it into ten full-screen slides for a talk. |
 | **Demo** | Add `?demo` to the address to try everything with made-up data. |
 | **Works offline** | Changes save on the device straight away and upload when the connection returns. Nothing is lost if the server refuses a change: it stays on the device with *Try again* / *Discard*. |
 | **Install as an app** | Add to the Home Screen on iPhone or Android, or install from Chrome or Edge on a laptop. It opens full-screen and stays signed in. |
@@ -63,12 +63,12 @@ Plenty of students work two part-time jobs, sometimes on the same day: a warehou
 
 ## How it works
 
-Paydial is a static web app (HTML, CSS and plain JavaScript, with no build step) hosted on **GitHub Pages**. It talks directly to a **Supabase** project for sign-in, the database and live updates. Row-level security in the database means each account can only ever read or change its own rows.
+Verdiento is a static web app (HTML, CSS and plain JavaScript, with no build step) hosted on **GitHub Pages**. It talks directly to a **Supabase** project for sign-in, the database and live updates. Row-level security in the database means each account can only ever read or change its own rows.
 
 ```mermaid
 flowchart LR
     subgraph Device["Your phone or laptop"]
-        UI["Paydial app<br/>index.html · style.css · app.js"]
+        UI["Verdiento app<br/>index.html · style.css · app.js"]
         LS[("Local copy + outbox<br/>localStorage")]
         SW["Service worker<br/>sw.js (offline shell)"]
         UI <--> LS
@@ -108,7 +108,7 @@ Operating notes, limits and what to do if something goes down: **[docs/OPERATION
 
 ## Use it as an app on your phone
 
-Paydial comes as a website, an Android app and an iPhone app, all built from the same code and sharing one account. The store apps add payday and "still clocked in?" reminders. How the store apps are built and published: **[docs/STORE.md](docs/STORE.md)**.
+Verdiento comes as a website, an Android app and an iPhone app, all built from the same code and sharing one account. The store apps add payday and "still clocked in?" reminders. How the store apps are built and published: **[docs/STORE.md](docs/STORE.md)**.
 
 You can also install the website itself, with no store needed. Each person installs it on their own phone from the link and creates their own account.
 
@@ -119,7 +119,7 @@ You can also install the website itself, with no store needed. Each person insta
 | **2** | Tap **Share** (square with ↑) | Tap **⋮** (top right) |
 | **3** | **Add to Home Screen** | **Install app** (or **Add to Home screen**) |
 | **4** | **Add** | **Install** |
-| **5** | Open Paydial from the Home Screen icon | Open Paydial from the Home Screen or app drawer |
+| **5** | Open Verdiento from the Home Screen icon | Open Verdiento from the Home Screen or app drawer |
 
 It opens full screen with its own icon, works without signal, stays signed in, and syncs with your laptop. Step-by-step help, desktop install and troubleshooting: **[docs/INSTALL.md](docs/INSTALL.md)**.
 
@@ -153,7 +153,8 @@ paydial/
 ├── assistant.js           The assistant: checked answers, your own numbers, optional AI
 ├── about/                 Project website with presentation mode (Present button, clicker or arrow keys)
 ├── invoice.js             Invoices for self-employed work, from recorded shifts (docs/INVOICES.md)
-├── wannetto/about/        The same website with the proposed new name "Wannetto", an overview and questions (preview only)
+├── verdiento/about/       The project website in the app's design, with a chat (preview only)
+├── wannetto/about/        Leads to verdiento/about/
 ├── demo.js, landing.js    The demo (?demo) and the website's front page
 ├── supabase/functions/    The assistant's server side (optional)
 ├── config.js              Supabase project URL and publishable key (public by design)

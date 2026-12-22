@@ -2,7 +2,7 @@
   "name": "paydial",
   "version": "1.0.0",
   "private": true,
-  "description": "Paydial: shifts, pay and paydays with German tax and insurance. Website plus Android and iOS apps from one code base.",
+  "description": "Verdiento: shifts, pay and paydays with German tax and insurance. Website plus Android and iOS apps from one code base.",
   "author": "Uttam Muthukrishnan",
   "license": "UNLICENSED",
   "scripts": {
@@ -10,7 +10,7 @@
     "sync": "node scripts/build-www.mjs && cap sync",
     "android": "node scripts/build-www.mjs && cap sync android && cap open android",
     "ios": "node scripts/build-www.mjs && cap sync ios && cap open ios",
-    "assets": "powershell -ExecutionPolicy Bypass -File scripts/draw-resources.ps1 && capacitor-assets generate --android --ios --assetPath resources --iconBackgroundColor \"#A3190A\" --iconBackgroundColorDark \"#160201\" --splashBackgroundColor \"#A3190A\" --splashBackgroundColorDark \"#160201\"",
+    "assets": "powershell -ExecutionPolicy Bypass -File scripts/draw-resources.ps1 && capacitor-assets generate --android --ios --assetPath resources --iconBackgroundColor \"#241B54\" --iconBackgroundColorDark \"#0F0D1E\" --splashBackgroundColor \"#241B54\" --splashBackgroundColorDark \"#0F0D1E\"",
     "test": "node tests/de-payroll.test.js && node tests/ui.test.mjs"
   },
   "dependencies": {

@@ -7,7 +7,7 @@ The live app only changes when the owner approves.
 | Address | https://uttam-muthukrishnan.github.io/paydial/ | https://uttam-muthukrishnan.github.io/paydial-preview/ |
 | Code | `main` branch of this repo | `develop` branch, published to the `paydial-preview` repo |
 
-Paydial grew out of [Punchcard](https://github.com/Uttam-Muthukrishnan/punchcard), which carries on unchanged as its own app at https://uttam-muthukrishnan.github.io/punchcard/. The two use the same accounts and database, but keep their saved data on a device apart.
+Verdiento grew out of [Punchcard](https://github.com/Uttam-Muthukrishnan/punchcard), which carries on unchanged as its own app at https://uttam-muthukrishnan.github.io/punchcard/. The two use the same accounts and database, but keep their saved data on a device apart.
 | Who uses it | Everyone | Only for trying out new work |
 
 ```mermaid

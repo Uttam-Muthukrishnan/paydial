@@ -1,0 +1,14 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Store pictures</title><meta name="robots" content="noindex">
+<!-- One store picture: a headline above the app in a phone. scripts/store-pictures.mjs fills it in and photographs it. -->
+<style>
+@font-face { font-family: Next; src: url(../vendor/fonts/atkinson-next-latin.woff2); font-weight: 200 800; }
+* { margin: 0; box-sizing: border-box; }
+html, body { height: 100%; } body { font: 500 16px/1.3 Next; overflow: hidden; position: relative; color: #fff; background: #17122E; }
+.night { background: linear-gradient(160deg, #3A2C8C, #171230 62%, #0F0D1E); } .violet { background: linear-gradient(170deg, #5A3FD1, #3A2C8C); }
+.lilac { background: #B9A8FF; color: #17122E; } .pale { background: #EAE4FF; color: #17122E; } .coin { background: #FFC49B; color: #17122E; }
+.ring { position: absolute; border-radius: 50%; opacity: .16; background: repeating-conic-gradient(currentColor 0 9.4deg, transparent 9.4deg 11.6129deg); -webkit-mask: radial-gradient(closest-side, transparent 66%, #000 66.4%, #000 99.4%, transparent); }
+h1 { position: relative; font-weight: 800; letter-spacing: -.03em; line-height: 1.04; text-wrap: balance; } p { position: relative; font-weight: 500; line-height: 1.35; text-wrap: balance; }
+.phone { position: absolute; left: 50%; transform: translateX(-50%); background: #0B0918; box-shadow: 0 0 0 1px #ffffff26 inset, 0 4vh 9vh #0F0D1E66; overflow: hidden; } .phone img { display: block; width: 100%; }
+.wide { display: grid; grid-template-columns: 1fr auto; align-items: center; } .wide svg { width: 92px; display: block; }
+</style></head><body></body></html>

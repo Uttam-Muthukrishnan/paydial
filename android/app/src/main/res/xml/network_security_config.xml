@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Paydial talks only over HTTPS and trusts only the phone's built-in certificate authorities:
+<!-- Verdiento talks only over HTTPS and trusts only the phone's built-in certificate authorities:
      no plain HTTP, and no certificates a user or another app installed (blocks interception proxies). -->
 <network-security-config>
     <base-config cleartextTrafficPermitted="false">

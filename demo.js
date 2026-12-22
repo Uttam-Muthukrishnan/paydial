@@ -1,4 +1,4 @@
-/* Paydial — © 2026 Uttam Muthukrishnan. All rights reserved.
+/* Verdiento — © 2026 Uttam Muthukrishnan. All rights reserved.
    The demo: open the app with ?demo to look around without an account. A made-up person with two jobs and a client.
    Everything lives in this tab's memory. Nothing is saved on the device or sent to the server. */
 (function () {
@@ -7,7 +7,7 @@
   const pad = (n) => String(n).padStart(2, "0");
   const ymd = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
   const id = "de300000-0000-4000-8000-000000000000", now = new Date();
-  const user = { id, email: "demo@paydial.example" };
+  const user = { id, email: "demo@verdiento.example" };
   const jobId = (n) => `de300000-0000-4000-8000-00000000000${n}`;
   const jobs = [
     { id: jobId(1), user_id: id, name: "Buchhandlung", rate: 17.2, color: 0, archived: false, sort: 0, pay_kind: "student", pay_period_end: 0, pay_day: 0, pay_main: true },
@@ -20,7 +20,7 @@
     const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() - back), day = d.getDay(), week = Math.floor(back / 7);
     const push = (job, start, end, brk, note) => shifts.push({ id: `de300000-0000-4000-9000-${String(back * 10 + job).padStart(12, "0")}`, user_id: id, job_id: jobId(job), date: ymd(d), start_time: start, end_time: end, break_min: brk, rate: jobs[job - 1].rate, note });
     if (back && (day === 1 || day === 4)) push(1, "09:00", "15:30", 30, week % 5 === 2 && day === 1 ? "Inventur" : "");
-    if (back && day === 3 && week % 3 !== 1) push(1, "13:00", "18:00", 0, "");
+    if (back && day === 3 && week % 5 !== 1 && week % 5 !== 4) push(1, "13:00", "18:00", 0, "");
     if (back && day === 2) push(3, "17:00", "19:00", 0, "");
     if (back && day === 6 && week % 4 !== 3) push(2, "10:00", "16:00", 0, "");
   }
@@ -35,7 +35,7 @@
   const mem = new Map([
     [`punchcard.tax.${id}`, JSON.stringify({ german: true, state: "BE", age: 24, children: 0, mainJob: jobId(1), jobs: {}, paySynced: true })],
     [`punchcard.invoices.${id}`, JSON.stringify({ me, clients: { [jobId(3)]: client }, list: [paid], next: 2, pending: {} })],
-    [`punchcard.goal.${id}`, JSON.stringify(1300)],
+    [`punchcard.goal.${id}`, JSON.stringify({ amount: 1600 })],
   ]);
   const no = { data: {}, error: { message: "This is the demo. Create your own account to use this.", status: 400 } };
   const pk = (t) => (t === "settings" ? "user_id" : "id"), copy = (x) => JSON.parse(JSON.stringify(x));

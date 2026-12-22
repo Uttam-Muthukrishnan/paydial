@@ -1,4 +1,4 @@
-﻿/* Paydial — shift, pay and payday tracker synced through Supabase. (Grew out of Punchcard; internal names such as
+﻿/* Verdiento — shift, pay and payday tracker synced through Supabase. (Grew out of Punchcard; internal names such as
    PUNCHCARD_CONFIG and the "punchcard." storage keys are kept so existing data and settings carry over.)
  *
  * How saving works:
@@ -25,10 +25,10 @@
   const esc = (v) => String(v).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
   // Refuse to run inside another site's frame (stops "clickjacking" tricks).
-  // One exception: the demo, which holds only made-up data, on Paydial's own project page (about/).
+  // One exception: the demo, which holds only made-up data, on Verdiento's own project page (about/).
   const SHOWCASE = (() => { try { return !!window.PaydialDemo && window.top !== window.self && window.parent === window.top && window.parent.location.origin === location.origin && /\/about\/(index\.html)?$/.test(window.parent.location.pathname); } catch { return false; } })();
   if (window.top !== window.self && !SHOWCASE) {
-    document.body.textContent = "Open Paydial directly at its own address.";
+    document.body.textContent = "Open Verdiento directly at its own address.";
     try { window.top.location = window.self.location.href; } catch {}
     return;
   }
@@ -60,7 +60,7 @@
   let tickTimer = null;
 
   /* ---------------- local storage ---------------- */
-  // Paydial (…/paydial/), its preview (…/paydial-preview/) and Punchcard (…/punchcard/) share one
+  // Verdiento (…/paydial/), its preview (…/paydial-preview/) and Punchcard (…/punchcard/) share one
   // website address, so each keeps its own saved data under its own names and never touches the others'.
   const NS = IS_APP ? "paydial" : /\/paydial-preview\//.test(location.pathname) ? "paydial-preview" : /\/punchcard-preview\//.test(location.pathname) ? "punchcard-preview" : /\/paydial\//.test(location.pathname) ? "paydial" : "punchcard";
   const PREVIEW = /-preview$/.test(NS);
@@ -92,7 +92,7 @@
     if (inp.form) ["submit", "reset"].forEach((ev) => inp.form.addEventListener(ev, () => { if (inp.type === "text") btn.click(); }));
   });
   if (PREVIEW) {
-    document.title = "Paydial (preview)";
+    document.title = "Verdiento (preview)";
     const b = document.createElement("div");
     b.className = "preview-banner";
     b.setAttribute("role", "note");
@@ -204,10 +204,10 @@
   } : {});
 
   /* ---------------- jobs ---------------- */
-  // Twelve colours that stay apart from each other on the black background.
+  // Twelve colours, ordered so that neighbours stay apart on the light and the dark theme, also for colour-blind people.
   // Mid-tones that stand out (3:1 or more) on both the light and the dark background.
   // Bright enough to read on the ember dial, deep enough to see on white.
-  const JOB_COLORS = ["#F08C00", "#339AF0", "#12B886", "#E64980", "#845EF7", "#74B816", "#FAB005", "#15AABF", "#BE4BDB", "#FF922B", "#4C6EF5", "#868E96"];
+  const JOB_COLORS = ["#8E7CFF", "#D9722E", "#149C86", "#CF4B45", "#2F8340", "#B08A00", "#3A8FE0", "#A8551F", "#0E93B0", "#5B67D8", "#D85FA5", "#9A3FC0"];
   const jobColor = (j) => JOB_COLORS[((j && j.color) || 0) % JOB_COLORS.length];
   const jobById = (id) => (id && jobs.find((j) => j.id === id)) || null;
   // Self-employed jobs are billed (invoice.js), not paid as wages: no payslip, no wage tax.
@@ -447,7 +447,7 @@
     if (!(await needsMfa())) return false;
     if (user && !mfaThen) { // not already asking
       const u = user;
-      showMfa(async () => { await startSession(u); }, "Enter the 6-digit code from your authenticator app to keep using Paydial.");
+      showMfa(async () => { await startSession(u); }, "Enter the 6-digit code from your authenticator app to keep using Verdiento.");
     }
     return true;
   }
@@ -473,7 +473,7 @@
     });
   }
 
-  // Paydial is made for work in Germany, so euros come first; other currencies stay available.
+  // Verdiento is made for work in Germany, so euros come first; other currencies stay available.
   function guessCurrency() {
     const loc = Intl.NumberFormat().resolvedOptions().locale || navigator.language || "";
     const region = (loc.split("-")[1] || "").toUpperCase();
@@ -491,7 +491,7 @@
     $("#app").hidden = true;
     $("#lock").hidden = false;
     SCREENS.forEach((x) => { $("#" + x).hidden = x !== id; });
-    const front = !IS_APP && (id === "signInForm" || id === "signUpForm"); // website visitors also see what Paydial is
+    const front = !IS_APP && (id === "signInForm" || id === "signUpForm"); // website visitors also see what Verdiento is
     $("#lock").classList.toggle("landing", front);
     const el = $("#" + id);
     const leadEl = $(".lead", el);
@@ -553,7 +553,7 @@
     if (!/[A-Za-z]/.test(pw) || !/\d/.test(pw)) return "Use both letters and numbers in your password.";
     const local = (email || "").split("@")[0].toLowerCase();
     if (local.length >= 4 && pw.toLowerCase().includes(local)) return "Don't put your email name in your password.";
-    if (/^(password|qwerty|letmein|welcome|punchcard|paydial)\d*$/i.test(pw)) return "That password is too easy to guess. Pick another.";
+    if (/^(password|qwerty|letmein|welcome|punchcard|paydial|verdiento)\d*$/i.test(pw)) return "That password is too easy to guess. Pick another.";
     if (pw2 !== undefined && pw !== pw2) return "The two passwords don't match.";
     return "";
   }
@@ -1027,7 +1027,7 @@
       app.classList.remove("boot"); void app.offsetWidth; app.classList.add("boot");
       clearTimeout(bootT);
       bootT = setTimeout(() => app.classList.remove("boot"), 2800);
-      dialMonth = ""; dialSig = ""; listSig = ""; trendSig = "";
+      dialMonth = ""; dialSig = ""; listSig = ""; trendSig = ""; paySig = ""; earn = null; earnSig = "";
       ["#sumPay", "#sumHours", "#sumShifts", "#sumDays", "#sumOff", "#dcValue", "#npAmount"].forEach((s) => { const el = $(s); el._v = 0; el._key = null; });
       ["#monthTitle", "#dcLabel", "#clockStatus"].forEach((s) => { $(s)._s = null; });
       const needle = $("#dialNeedle");
@@ -1093,9 +1093,15 @@
         <div class="shift-time">${esc(s.start)} to ${esc(s.end)}${s.breakMin ? ` <small>(${Number(s.breakMin) || 0} min break)</small>` : ""}</div>
         <div class="shift-note" translate="no"></div>
       </div>
+      <div class="shift-track" aria-hidden="true"><i></i><i></i></div>
       <div class="shift-pay"><b>${esc(money(shiftPay(s)))}</b><small>${hoursLabel(shiftHours(s))} h</small></div>`;
     $(".shift-note", li).textContent = s.note || "";
+    // Where the shift lies in the day, from midnight to midnight. A night shift wraps round to the start.
+    const mins = (t) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5)), a = mins(s.start), z = mins(s.end), over = z <= a, bars = li.querySelectorAll(".shift-track i");
+    bars[0].style.left = `${a / 14.4}%`; bars[0].style.width = `${((over ? 1440 : z) - a) / 14.4}%`;
+    bars[1].hidden = !over || !z; bars[1].style.width = `${z / 14.4}%`;
     const job = jobById(s.jobId);
+    if (job) li.style.setProperty("--c", jobColor(job));
     if (job) {
       const tag = $(".shift-job", li);
       tag.hidden = false;
@@ -1134,7 +1140,7 @@
     box.style.left = `${r.left + r.width / 2}px`; box.style.top = `${r.top + r.height / 2}px`;
     for (let i = 0; i < n; i++) {
       const s = document.createElement("i"), a = (i / n) * Math.PI * 2 + Math.random() * .4, d = 70 + Math.random() * 110;
-      s.style.background = ["#FFC266", "#F59A4C", "#D2421A", "#FFFFFF"][i % 4];
+      s.style.background = ["#FFB07C", "#B9A8FF", "#5FD3A4", "#FFFFFF"][i % 4];
       box.append(s);
       s.animate([{ transform: "translate(0, 0) scale(1)", opacity: 1 },
         { transform: `translate(${Math.cos(a) * d}px, ${Math.sin(a) * d}px) scale(.9)`, opacity: 1, offset: .55 },
@@ -1154,7 +1160,7 @@
   }
   // A ripple from where you touched a button.
   document.addEventListener("pointerdown", (e) => {
-    const b = e.target.closest && e.target.closest(".btn, .pill, .chip, .glass-btn, .glass-pill, .dock a, .dock button, .bar");
+    const b = e.target.closest && e.target.closest(".btn, .pill, .chip, .glass-btn, .glass-pill, .dock a, .dock button, .bar, .ask-panel button");
     if (!b || b.disabled || calm()) return;
     const r = b.getBoundingClientRect(), d = Math.max(r.width, r.height) * 2.2, s = document.createElement("span");
     s.className = "ripple"; s.setAttribute("aria-hidden", "true");
@@ -1273,7 +1279,7 @@
     const y = view.getFullYear(), m = view.getMonth();
     const g = $("#dialDays"), dial = $("#dial");
     const monthKey = `${y}-${m}`;
-    const span = 360 / days, gap = Math.min(1.1, span * 0.08);
+    const span = 360 / days, gap = 1.5;
 
     const info = { days: [], totalHrs, totalPay };
     for (let d = 1; d <= days; d++) {
@@ -1319,7 +1325,24 @@
     dial.classList.toggle("away", !current);
     if (current) $("#dialNeedle").style.transform = `rotate(${(now.getDate() - 0.5) * span}deg)`;
     renderCenter();
+    drawPays();
     return fresh;
+  }
+
+  // An orange dot outside the ring on every day you're paid.
+  let payDates = [], paySig = "";
+  function drawPays() {
+    if (!dialInfo) return;
+    const n = dialInfo.days.length, month = dialInfo.days[0].date.slice(0, 7), on = [...new Set(payDates)].filter((d) => d.startsWith(month)), sig = month + on.join();
+    if (sig === paySig) return;
+    paySig = sig;
+    const g = $("#dialPays");
+    g.textContent = "";
+    on.forEach((d) => {
+      const [cx, cy] = polar(188, (Number(d.slice(8)) - .5) * 360 / n).split(" "), c = svgEl("circle", { class: "pay-dot", cx, cy, r: 7 });
+      g.append(c);
+      play(c, [{ transform: "scale(0)" }, { transform: "scale(1)" }], { duration: 600, easing: SPRING });
+    });
   }
 
   function drawSegments(g, info, span, gap, todayStr) {
@@ -1335,22 +1358,18 @@
         role: "button", tabindex: "0", "data-date": date, "--i": d,
         "aria-label": count ? `${label}: worked ${hoursLabel(hrs)} hours${byJob}, ${money(pay)}` : `${label}: not worked. Log a shift`,
       });
-      seg.appendChild(svgEl("path", { class: "base", d: wedge(R_IN, R_OUT, a0, a1) }));
+      seg.appendChild(svgEl("path", { class: "base", d: wedge(R_IN + 2, R_OUT - 2, a0, a1) }));
       if (count) {
         // One band per job, stacked outwards; the whole fill still grows with the day's total hours.
-        const total = Math.max(0.16, Math.min(1, hrs / FULL_DAY_H)) * (R_OUT - R_IN);
-        let r0 = R_IN;
+        const from = R_IN + 2, total = Math.max(0.16, Math.min(1, hrs / FULL_DAY_H)) * (R_OUT - R_IN - 4);
+        let r0 = from;
         parts.forEach((p, k) => {
-          const r1 = k === parts.length - 1 ? R_IN + total : r0 + total * (hrs ? p.hrs / hrs : 1 / parts.length);
-          const band = svgEl("path", { class: "fill", d: wedge(r0, r1, a0, a1) });
-          band.style.fill = p.color;
+          const r1 = k === parts.length - 1 ? from + total : r0 + total * (hrs ? p.hrs / hrs : 1 / parts.length);
+          const band = svgEl("path", { class: "fill", d: wedge(r0 + (k ? 3 : 0), Math.max(r1, r0 + 4), a0, a1) });
+          band.style.fill = band.style.stroke = p.color;
           seg.appendChild(band);
           r0 = r1;
         });
-      }
-      if (count > 1) {
-        const [cx, cy] = polar(180, mid).split(" ");
-        seg.appendChild(svgEl("circle", { class: "dot", cx, cy, r: 2.4 }));
       }
       const [tx, ty] = polar(R_NUM, mid).split(" ");
       const num = svgEl("text", { class: "num", x: tx, y: ty });
@@ -1386,12 +1405,7 @@
       scramble(label, fmtDate(dt, { weekday: "short", day: "numeric", month: "short" }));
       setText(value, day.count ? `${hoursLabel(day.hrs)}h` : "Off");
       scramble(sub, day.count ? (day.parts.length > 1 ? `${money(day.pay)}, ${day.parts.length} jobs` : money(day.pay)) : "tap to log");
-    } else if (settings.active_start) {
-      const start = new Date(settings.active_start), job = jobById(settings.active_job_id);
-      scramble(label, job && activeJobs().length > 1 ? `At ${job.name}` : "On shift");
-      setText(value, timerText(Math.max(0, Math.floor((Date.now() - start) / 1000))));
-      scramble(sub, `since ${clockTime(start)}`);
-    } else {
+    } else { // the running time is in the clock beside it, so the dial keeps showing the month
       scramble(label, fmtDate(view, { month: "long" }));
       countTo(value, dialInfo.totalHrs, hoursLabel);
       scramble(sub, "hours worked");
@@ -1426,6 +1440,8 @@
     countTo($("#sumOff"), Math.max(0, elapsed - workedSoFar), intLabel, 700);
     renderGoal(totalPay);
     renderByJob(list);
+    renderHello();
+    renderEarn();
     renderTrend();
     // Paydays need the tax calculation: let the month show first.
     clearTimeout(payT);
@@ -1440,16 +1456,54 @@
   }
 
   let listT = 0;
+  const LIST_MAX = 8;
+  let listJob = "", listAll = false, tabSig = "";
+  function drawTabs(list) {
+    const ids = [...new Set(list.map((s) => (jobById(s.jobId) || {}).id || ""))], box = $("#shiftTabs");
+    if (listJob && !ids.includes(listJob)) listJob = "";
+    box.hidden = ids.length < 2;
+    const sig = JSON.stringify([LANG, listJob, ids.map((id) => [id, (jobById(id) || {}).name, (jobById(id) || {}).color])]);
+    if (sig === tabSig) return;
+    tabSig = sig; box.textContent = "";
+    const tab = (id, name, color) => {
+      const b = document.createElement("button");
+      b.type = "button"; b.className = "chip"; b.setAttribute("role", "radio"); b.dataset.job = id; b.setAttribute("aria-checked", String(id === listJob));
+      if (color) { b.append(document.createElement("i")); b.style.setProperty("--c", color); b.setAttribute("translate", "no"); }
+      b.append(document.createTextNode(name));
+      b.addEventListener("click", () => { listJob = id; listAll = false; tabSig = ""; buzz(); drawList(monthShifts(), false); stagger($("#shiftList").children); $(`#shiftTabs [data-job="${CSS.escape(id)}"]`).focus(); });
+      box.append(b);
+    };
+    tab("", "All jobs", "");
+    jobs.filter((j) => ids.includes(j.id)).forEach((j) => tab(j.id, j.name, jobColor(j)));
+  }
+  $("#shiftTabs").addEventListener("keydown", (e) => {
+    const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key], all = [...$("#shiftTabs").children], at = all.indexOf(e.target);
+    if (!step || at < 0) return;
+    e.preventDefault(); e.stopPropagation(); // the arrow keys also change the month
+    all[(at + step + all.length) % all.length].click();
+  });
+  $("#shiftMore").addEventListener("click", () => { listAll = !listAll; drawList(monthShifts(), false); if (!listAll) $("#shifts").scrollIntoView({ block: "start" }); });
+
   function drawList(list, fresh) {
+    if (fresh) { listJob = ""; listAll = false; }
+    drawTabs(list);
+    if (listJob) list = list.filter((s) => s.jobId === listJob);
+    scramble($("#shiftSum"), list.length ? `${list.length === 1 ? "1 shift" : `${list.length} shifts`}, ${hoursLabel(list.reduce((a, s) => a + shiftHours(s), 0))} h, ${money(list.reduce((a, s) => a + shiftPay(s), 0))}` : "");
+    const newest = list.slice().reverse();
+    if (lastSavedId && newest.findIndex((s) => s.id === lastSavedId) >= LIST_MAX) listAll = true; // never hide the one you just saved
+    const more = $("#shiftMore");
+    more.hidden = list.length <= LIST_MAX;
+    scramble(more, listAll ? "Show fewer" : `Show all ${list.length} shifts`);
+    more.setAttribute("aria-expanded", String(listAll));
     // Only rebuild the list when its contents changed, so a background sync doesn't make it flicker.
-    const sig = settings.currency + JSON.stringify(list.map((s) => [s.id, s.jobId, s.date, s.start, s.end, s.breakMin, s.rate, s.note]))
+    const sig = settings.currency + listAll + listJob + JSON.stringify(list.map((s) => [s.id, s.jobId, s.date, s.start, s.end, s.breakMin, s.rate, s.note]))
       + jobs.map((j) => j.id + j.name + j.color + j.archived).join();
     const ol = $("#shiftList");
     if (sig !== listSig || fresh) {
       listSig = sig;
       ol.innerHTML = "";
-      $("#emptyLog").hidden = list.length > 0;
-      list.slice().reverse().forEach((s, i) => { const li = shiftItem(s); li.style.setProperty("--i", i); ol.appendChild(li); }); // newest first
+      $("#emptyLog").hidden = list.length > 0; $("#trackScale").hidden = !list.length;
+      (listAll ? newest : newest.slice(0, LIST_MAX)).forEach((s, i) => { const li = shiftItem(s); li.style.setProperty("--i", i); ol.appendChild(li); }); // newest first
       if (fresh) stagger(ol.children, { delay: 80 });
       else if (lastSavedId) {
         const li = ol.querySelector(`[data-id="${CSS.escape(lastSavedId)}"]`);
@@ -1485,7 +1539,7 @@
       const share = r.pay / total;
       const b = document.createElement("div");
       b.className = "bubble"; b.setAttribute("role", "listitem");
-      b.style.setProperty("--c", r.job ? jobColor(r.job) : "#868E96");
+      b.style.setProperty("--c", r.job ? jobColor(r.job) : "#7B7794");
       b.style.setProperty("--p", String(Math.round(share * 100)));
       b.style.setProperty("--i", String(i));
       b.style.setProperty("--s", `${Math.round(92 + 70 * Math.sqrt(share))}px`);
@@ -1581,7 +1635,7 @@
         renderJobPick(pickBox, pickBox.dataset.value || defaultJobId(), (j) => store.set(lastJobKey(), j.id));
       }
     }
-    if (settings.active_start || $("#dial").classList.contains("on")) renderCenter();
+    if (!!settings.active_start !== $("#dial").classList.contains("on")) renderCenter();
     // A dot on the app icon while you're on the clock (installed app, where the system supports it).
     const on = !!settings.active_start;
     if (on !== badgeOn && navigator.setAppBadge) { badgeOn = on; (on ? navigator.setAppBadge() : navigator.clearAppBadge()).catch(() => {}); }
@@ -2183,6 +2237,8 @@
     // A payday moved forward by a weekend can already be over while its period still runs: skip it here.
     const today = ymd(new Date());
     const upcoming = rows.filter((r) => r.gross > 0 && r.per.payday >= today).sort((a, b) => a.per.payday.localeCompare(b.per.payday));
+    payDates = rows.filter((r) => r.gross > 0).map((r) => r.per.payday);
+    drawPays();
     nextPays = upcoming.map((r) => ({ day: r.per.payday, job: r.job.name, amount: r.result ? r.result.monthly.net : r.gross, net: !!r.result }));
     syncReminders();
     $("#npSetup").hidden = setupDone && p.german;
@@ -2190,8 +2246,9 @@
     if (!upcoming.length) {
       setText($("#npAmount"), "");
       npSig = "";
+      $("#npRunway").hidden = true;
       $("#npWhen").textContent = shifts.length ? "Nothing on the way yet. Clock in or log a shift, and your next payday shows here."
-        : "Log your first shift and Paydial shows here what reaches your bank account, and when.";
+        : "Log your first shift and Verdiento shows here what reaches your bank account, and when.";
       return;
     }
     const day = upcoming[0].per.payday;
@@ -2206,6 +2263,17 @@
     const sig = [day, net, when, names, soFar, same.every((r) => r.inv)].join("|");
     if (sig === npSig) return;
     npSig = sig;
+    const run = $("#npRunway");
+    run.hidden = days < 1 || days > 35;
+    run.textContent = "";
+    if (!run.hidden) {
+      const line = document.createElement("div"), ends = document.createElement("p");
+      line.className = "rw-days";
+      for (let i = 0; i <= days; i++) { const d = new Date(); d.setDate(d.getDate() + i); const t = document.createElement("i"); if (i === days) t.className = "coin"; else if (d.getDay() % 6 === 0) t.className = "off"; line.append(t); }
+      ends.append(...["Today", shortDate(day)].map((x) => { const s = document.createElement("span"); s.textContent = x; return s; }));
+      run.append(line, ends);
+      stagger(line.children, { y: 6, step: 18, duration: 300 });
+    }
     $("#npWhen").textContent = "";
     const strong = document.createElement("strong");
     strong.textContent = payDate(day);
@@ -2258,6 +2326,87 @@
   });
   $("#goalDel").addEventListener("click", () => { store.del(goalKey()); goalDialog.close(); renderMonth(); toast("Goal removed."); });
 
+  /* ----- the greeting ----- */
+  function renderHello() {
+    const now = new Date(), h = now.getHours(), part = h < 11 ? "morning" : h < 18 ? "afternoon" : "evening";
+    scramble($("#hello"), `Good ${part}${settings.name ? `, ${settings.name}` : ""}`);
+    scramble($("#helloDay"), fmtDate(now, { weekday: "long", day: "numeric", month: "long", year: "numeric" }));
+  }
+
+  /* ----- how the month adds up: pay so far, day by day, beside the month before ----- */
+  const plot = $("#earnPlot");
+  let earnSig = "", earn = null;
+  function daily(first) { // pay added up to the end of each day; [0] is the start of the month
+    const n = new Date(first.getFullYear(), first.getMonth() + 1, 0).getDate(), key = ymd(first).slice(0, 7), out = Array(n + 1).fill(0);
+    shifts.forEach((s) => { if (s.date.startsWith(key)) out[Number(s.date.slice(8))] += shiftPay(s); });
+    for (let i = 1; i <= n; i++) out[i] += out[i - 1];
+    return out;
+  }
+  function renderEarn(force = false) {
+    const now = new Date(), prevM = new Date(view.getFullYear(), view.getMonth() - 1, 1), cur = daily(view), prev = daily(prevM), days = cur.length - 1;
+    const isNow = ymd(view).slice(0, 7) === ymd(now).slice(0, 7), last = isNow ? now.getDate() : days, goal = Number((store.get(goalKey()) || {}).amount) || 0;
+    const total = cur[days], before = prev[prev.length - 1];
+    $("#earn").hidden = !total && !before;
+    if ($("#earn").hidden) { earnSig = ""; return; }
+    const W = Math.round(plot.clientWidth), H = Math.round(plot.clientHeight);
+    if (!W || !H) return;
+    const sig = JSON.stringify([LANG, settings.currency, ymd(view), last, goal, W, H, cur, prev]);
+    if (sig === earnSig && !force) return;
+    const grow = !earn || earn.key !== ymd(view);
+    earnSig = sig;
+    const name = (d) => fmtDate(d, { month: "long" });
+    scramble($("#earnLegend .l-now span"), name(view)); scramble($("#earnLegend .l-prev span"), name(prevM));
+    $("#earnLegend .l-prev").hidden = !before;
+    const at = cur[last], then = prev[Math.min(last, prev.length - 1)], diff = Math.round((at - then) * 100) / 100;
+    const say = !before ? `${money(at)} so far, before tax.` : isNow
+      ? (diff ? `${money(Math.abs(diff))} ${diff > 0 ? "more" : "less"} than at this point in ${name(prevM)}.` : `The same as at this point in ${name(prevM)}.`)
+      : (diff ? `${money(Math.abs(diff))} ${diff > 0 ? "more" : "less"} than in ${name(prevM)}.` : `The same as in ${name(prevM)}.`);
+    scramble($("#earnSay"), say);
+    plot.setAttribute("aria-label", `${name(view)}: ${money(at)}. ${name(prevM)}: ${money(before)}.`);
+
+    const most = Math.max(cur[last], before, goal && goal < 1.8 * Math.max(cur[last], before) ? goal : 0, 1);
+    const raw = most / 3.2, p10 = 10 ** Math.floor(Math.log10(raw)), step = [1, 2, 2.5, 5, 10].map((k) => k * p10).find((k) => k >= raw), top = Math.max(step * Math.ceil(most / step), step);
+    const L = 4, R = 58, T = 14, B = 26, x = (d) => L + (W - L - R) * d / Math.max(days, prev.length - 1), y = (v) => T + (H - T - B) * (1 - v / top);
+    const path = (a, n) => a.slice(0, n + 1).map((v, d) => `${d ? "L" : "M"}${x(d).toFixed(1)} ${y(v).toFixed(1)}`).join("");
+    const svg = svgEl("svg", { viewBox: `0 0 ${W} ${H}`, width: W, height: H, "aria-hidden": "true" }), put = (p, tag, attrs, text) => { const e = svgEl(tag, attrs); if (text != null) e.textContent = text; p.append(e); return e; };
+    const defs = put(svg, "defs", {}), gr = put(defs, "linearGradient", { id: "earnFill", x1: 0, y1: 0, x2: 0, y2: 1 });
+    put(gr, "stop", { offset: 0, class: "g0" }); put(gr, "stop", { offset: 1, class: "g1" });
+    for (let v = 0; v <= top + 1e-9; v += step) { put(svg, "line", { class: "e-grid", x1: L, x2: W - R, y1: y(v), y2: y(v) }); put(svg, "text", { class: "e-tick", x: W, y: y(v) + 4, "text-anchor": "end" }, moneyShort(v)); }
+    for (let d = 1; d <= days; d += 7) put(svg, "text", { class: "e-tick", x: x(d), y: H - 6, "text-anchor": "middle" }, String(d));
+    if (goal && goal <= top) { put(svg, "line", { class: "e-goal", x1: L, x2: W - R, y1: y(goal), y2: y(goal) }); put(svg, "text", { class: "e-goal-t", x: L + 6, y: y(goal) - 6 }, "Goal"); }
+    const body = put(svg, "g", {});
+    if (before) put(body, "path", { class: "e-prev", d: path(prev, prev.length - 1) });
+    put(body, "path", { class: "e-area", d: `${path(cur, last)}L${x(last).toFixed(1)} ${y(0)}L${x(0)} ${y(0)}Z`, fill: "url(#earnFill)" });
+    put(body, "path", { class: "e-now", d: path(cur, last) });
+    const cross = put(svg, "line", { class: "e-cross", y1: T, y2: H - B });
+    const dotP = put(svg, "circle", { class: "e-dot prev", r: 4.5 }), dot = put(svg, "circle", { class: "e-dot", r: 6 });
+    const tip = document.createElement("div");
+    tip.className = "earn-tip"; tip.innerHTML = "<span></span><b></b><small></small>";
+    plot.textContent = ""; plot.append(svg, tip);
+    earn = { key: ymd(view), x, y, cur, prev, last, days, W, before, cross, dot, dotP, tip, prevM };
+    pointEarn(null);
+    if (grow) { play(body, [{ clipPath: "inset(0 100% 0 0)" }, { clipPath: "inset(0 -2% 0 0)" }], { duration: 1100, delay: 200, fill: "backwards" }); play(tip, [{ opacity: 0 }, { opacity: 1 }], { duration: 400, delay: 1000, fill: "backwards" }); }
+  }
+  // The marker rests on today and follows the pointer.
+  function pointEarn(day) {
+    if (!earn) return;
+    const { x, y, cur, prev, last, W, before, cross, dot, dotP, tip, prevM } = earn, hover = day != null, d = hover ? Math.max(1, Math.min(last, day)) : last, px = x(d);
+    dot.setAttribute("cx", px); dot.setAttribute("cy", y(cur[d]));
+    cross.setAttribute("x1", px); cross.setAttribute("x2", px); cross.classList.toggle("on", hover);
+    const was = prev[Math.min(d, prev.length - 1)], showWas = hover && before;
+    dotP.setAttribute("cx", x(Math.min(d, prev.length - 1))); dotP.setAttribute("cy", y(was)); dotP.classList.toggle("on", !!showWas);
+    $("span", tip).textContent = fmtDate(new Date(view.getFullYear(), view.getMonth(), d), { day: "numeric", month: "short" });
+    $("b", tip).textContent = money(cur[d]);
+    $("small", tip).textContent = showWas ? `${fmtDate(prevM, { month: "short" })} ${money(was)}` : "";
+    const w = tip.offsetWidth, h = tip.offsetHeight, left = Math.max(0, Math.min(W - w, px - w / 2)), up = y(cur[d]) - h - 14;
+    tip.style.transform = `translate(${left.toFixed(1)}px, ${(up < 0 ? y(cur[d]) + 16 : up).toFixed(1)}px)`;
+  }
+  const dayAt = (e) => { const r = plot.getBoundingClientRect(); return Math.round((e.clientX - r.left - earn.x(0)) / (earn.x(1) - earn.x(0))); };
+  plot.addEventListener("pointermove", (e) => { if (earn) pointEarn(dayAt(e)); });
+  plot.addEventListener("pointerdown", (e) => { if (earn) pointEarn(dayAt(e)); });
+  plot.addEventListener("pointerleave", () => pointEarn(null));
+  if ("ResizeObserver" in window) new ResizeObserver(() => { if (settings && appOpen) renderEarn(); }).observe(plot);
+
   /* ----- the last six months ----- */
   let trendSig = "";
   function renderTrend() {
@@ -2300,7 +2449,7 @@
     [...box.children].forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.month === cur)));
   }
   function growBars() {
-    $("#trendBars").querySelectorAll(".bar-track i").forEach((i, n) => play(i, [{ transform: "scaleY(0)" }, { transform: i.style.transform }], { duration: 800, delay: n * 70, fill: "backwards", easing: SPRING }));
+    $("#trendBars").querySelectorAll(".bar-track i").forEach((i, n) => play(i, [{ transform: "scaleY(0)" }, { transform: i.style.transform }], { duration: 800, delay: n * 70, fill: "backwards" }));
   }
 
   /* ----- limits that matter in Germany ----- */
@@ -2655,25 +2804,25 @@
   const dockLinks = [...document.querySelectorAll(".dock [data-dock]")];
   dockLinks.forEach((a) => a.addEventListener("click", (e) => {
     e.preventDefault(); // no #hash in the address: the sign-in links use it
-    const target = document.getElementById(a.dataset.dock);
-    target.scrollIntoView({ behavior: calm() ? "auto" : "smooth", block: "start" });
+    const behavior = calm() ? "auto" : "smooth";
+    if (a.dataset.dock === "top") scrollTo({ top: 0, behavior }); else document.getElementById(a.dataset.dock).scrollIntoView({ behavior, block: "start" });
     dockTo(a); buzz();
   }));
   function dockTo(a) {
     dockLinks.forEach((x) => x.setAttribute("aria-current", String(x === a)));
-    $(".dock").style.setProperty("--at", dockLinks.indexOf(a)); // the white dot slides there
+    $(".dock").style.setProperty("--at", dockLinks.indexOf(a)); // the marker slides there
   }
-  document.querySelector("[data-dock-settings]").addEventListener("click", () => $("#settingsBtn").click());
   if ("IntersectionObserver" in window) {
-    // The section filling most of the screen is the current one, however tall it is.
-    const seen = new Map();
-    const io = new IntersectionObserver((entries) => {
-      entries.forEach((en) => seen.set(en.target.id, en.intersectionRect.height));
-      let best = null, most = 0;
-      dockLinks.forEach((a) => { const h = seen.get(a.dataset.dock) || 0; if (h > most) { most = h; best = a; } });
-      if (best) dockTo(best);
-    }, { threshold: [0, .2, .4, .6, .8, 1] });
-    dockLinks.forEach((a) => io.observe(document.getElementById(a.dataset.dock)));
+    // You are where the last section begins that has reached the upper part of the screen. At the very end, it's the last one.
+    let waiting = false;
+    const where = () => {
+      waiting = false;
+      if (!appOpen) return;
+      const line = innerHeight * .42, end = scrollY > 40 && innerHeight + scrollY >= document.documentElement.scrollHeight - 4;
+      const at = end ? dockLinks[dockLinks.length - 1] : dockLinks.filter((a, i) => !i || (scrollY > 40 && document.getElementById(a.dataset.dock).getBoundingClientRect().top < line)).pop();
+      if (at.getAttribute("aria-current") !== "true") dockTo(at);
+    };
+    addEventListener("scroll", () => { if (!waiting) { waiting = true; requestAnimationFrame(where); } }, { passive: true });
     // Panels rise as you scroll to them, once. They're never hidden beforehand, so nothing can stay invisible.
     const rise = new IntersectionObserver((entries) => entries.forEach((en) => {
       if (!en.isIntersecting || !appOpen) return;
@@ -2684,7 +2833,7 @@
       if (en.target.id === "shifts") stagger($("#shiftList").children, { delay: 80 });
       if (en.target.id === "limits") en.target.querySelectorAll(".meter i").forEach((i) => play(i, [{ transform: "scaleX(0)" }, { transform: i.style.transform }], { duration: 900 }));
     }), { rootMargin: "0px 0px -6% 0px" });
-    ["month", "paydays", "limits", "trend", "shifts"].forEach((id) => rise.observe(document.getElementById(id)));
+    ["month", "earn", "paydays", "limits", "trend", "shifts"].forEach((id) => rise.observe(document.getElementById(id)));
   }
 
   /* ---------------- reminders (Android and iPhone app) ---------------- */
@@ -2741,8 +2890,8 @@
             id: 1,
             title: LANG === "de" ? "Noch eingestempelt?" : "Still clocked in?",
             body: LANG === "de"
-              ? `Sie sind seit ${REMIND_CLOCK_H} Stunden${where} eingestempelt. Öffnen Sie Paydial, um auszustempeln oder die Zeiten zu korrigieren.`
-              : `You've been clocked in${where} for ${REMIND_CLOCK_H} hours. Open Paydial to clock out or fix the times.`,
+              ? `Sie sind seit ${REMIND_CLOCK_H} Stunden${where} eingestempelt. Öffnen Sie Verdiento, um auszustempeln oder die Zeiten zu korrigieren.`
+              : `You've been clocked in${where} for ${REMIND_CLOCK_H} hours. Open Verdiento to clock out or fix the times.`,
             schedule: { at, allowWhileIdle: true },
           });
         }
@@ -2794,7 +2943,7 @@
   if ($("#remindBtn")) $("#remindBtn").addEventListener("click", async () => {
     const want = !remindersOn();
     const ok = await setReminders(want);
-    if (want && !ok) toast("Notifications are off for Paydial. Turn them on in your phone's settings, then try again.");
+    if (want && !ok) toast("Notifications are off for Verdiento. Turn them on in your phone's settings, then try again.");
   });
 
   // The first time you use the app, offer reminders once (the phone itself asks for permission).
@@ -2891,7 +3040,7 @@
         catch {
           settingsDialog.close();
           const u = user;
-          showMfa(() => startSession(u), "That authenticator code wasn't right. Enter the code showing now to keep using Paydial.");
+          showMfa(() => startSession(u), "That authenticator code wasn't right. Enter the code showing now to keep using Verdiento.");
           fail("That authenticator code wasn't right.");
         }
       }
@@ -2945,7 +3094,7 @@
     for (const x of (list && list.all) || []) {
       if (x.status !== "verified") await sb.auth.mfa.unenroll({ factorId: x.id }).catch(() => {});
     }
-    const { data, error } = await sb.auth.mfa.enroll({ factorType: "totp", friendlyName: `Paydial ${new Date().toISOString().slice(0, 16)}`, issuer: "Paydial" });
+    const { data, error } = await sb.auth.mfa.enroll({ factorType: "totp", friendlyName: `Verdiento ${new Date().toISOString().slice(0, 16)}`, issuer: "Verdiento" });
     if (error) fail(friendlyAuthError(error));
     enrolling = data.id;
     $("#mfaQr").src = data.totp.qr_code;
@@ -2999,7 +3148,7 @@
   async function proveItsYou() {
     if (bio) {
       const T = (x) => (window.PaydialI18n ? window.PaydialI18n.t(x) : x);
-      await bio.verifyIdentity({ reason: T("Unlock Paydial"), title: T("Unlock Paydial"), negativeButtonText: T("Cancel"), useFallback: true });
+      await bio.verifyIdentity({ reason: T("Unlock Verdiento"), title: T("Unlock Verdiento"), negativeButtonText: T("Cancel"), useFallback: true });
       return;
     }
     const l = store.get(lockKey());
@@ -3038,14 +3187,14 @@
       try { await proveItsYou(); } catch { fail("App lock wasn't turned on. Try again and confirm with Face ID, Touch ID or your passcode."); }
       store.set(lockKey(), { native: true });
       renderSecurity();
-      toast("App lock is on. You'll unlock Paydial when you come back to it.");
+      toast("App lock is on. You'll unlock Verdiento when you come back to it.");
       return;
     }
     let cred;
     try {
       cred = await navigator.credentials.create({ publicKey: {
-        rp: { name: "Paydial" },
-        user: { id: rand(16), name: user.email, displayName: "Paydial app lock" },
+        rp: { name: "Verdiento" },
+        user: { id: rand(16), name: user.email, displayName: "Verdiento app lock" },
         challenge: rand(32), timeout: 60000, attestation: "none",
         pubKeyCredParams: [{ type: "public-key", alg: -7 }, { type: "public-key", alg: -257 }],
         authenticatorSelection: { authenticatorAttachment: "platform", userVerification: "required", residentKey: "discouraged" },
@@ -3053,7 +3202,7 @@
     } catch { fail("App lock wasn't turned on. Try again and confirm with Face ID, Touch ID or your passcode."); }
     store.set(lockKey(), { id: b64(cred.rawId) });
     renderSecurity();
-    toast("App lock is on. You'll unlock Paydial when you come back to it.");
+    toast("App lock is on. You'll unlock Verdiento when you come back to it.");
   }));
   // Background: blur the app (so the app switcher can't show your shifts) and lock after a minute away.
   let hiddenAt = 0;
@@ -3144,9 +3293,9 @@
     });
     // Calendar files allow 75 bytes a line; longer ones continue on the next line after a space.
     const fold = (line) => { let out = "", n = 0; for (const c of line) { const b = new TextEncoder().encode(c).length; if (n + b > 73) { out += "\r\n "; n = 1; } out += c; n += b; } return out; };
-    const lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Paydial//Paydial//DE", "CALSCALE:GREGORIAN",
+    const lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Verdiento//Verdiento//DE", "CALSCALE:GREGORIAN",
       ...events.flatMap((e) => ["BEGIN:VEVENT", `DTSTAMP:${stamp}`, ...e, "END:VEVENT"]), "END:VCALENDAR"];
-    deliver(de ? "paydial-zahltage.ics" : "paydial-paydays.ics", lines.map(fold).join("\r\n") + "\r\n", "text/calendar");
+    deliver(de ? "verdiento-zahltage.ics" : "verdiento-paydays.ics", lines.map(fold).join("\r\n") + "\r\n", "text/calendar");
   });
 
   /* ----- timesheet to print or save as PDF (Stundenzettel) ----- */
@@ -3228,9 +3377,9 @@
     if (ps) ps.enable({ android: { privacyModeOnActivityHidden: "splash", preventScreenshots: false, dimBackground: false }, ios: { blurEffect: "dark" } }).catch(() => {});
     const bar = plugin("StatusBar");
     if (bar) {
-      // The top of the app is dark ember in both light and dark mode, so the clock and battery stay white.
-      bar.setStyle({ style: "DARK" }).catch(() => {});
-      bar.setBackgroundColor({ color: "#2E0402" }).catch(() => {});
+      const light = document.documentElement.dataset.theme === "light"; // theme.js keeps it right when you switch
+      bar.setStyle({ style: light ? "LIGHT" : "DARK" }).catch(() => {});
+      bar.setBackgroundColor({ color: light ? "#F2F0FA" : "#0F0D1E" }).catch(() => {});
     }
   }
 
@@ -3241,7 +3390,7 @@
       const had = !!navigator.serviceWorker.controller;
       navigator.serviceWorker.register("sw.js").catch(() => {});
       navigator.serviceWorker.addEventListener("controllerchange", () => {
-        if (had) toast("A new version of Paydial is ready.", { label: "Reload", run: () => location.reload() });
+        if (had) toast("A new version of Verdiento is ready.", { label: "Reload", run: () => location.reload() });
       });
     }
     const configured = cfg.supabaseUrl && cfg.supabaseAnonKey && !/YOUR-/.test(cfg.supabaseUrl + cfg.supabaseAnonKey);

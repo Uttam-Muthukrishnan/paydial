@@ -1,16 +1,16 @@
-﻿// Paydial service worker: lets the app open with no signal.
+﻿// Verdiento service worker: lets the app open with no signal.
 // App files: straight from this device, so the app opens at once even on a slow connection. Each release has a new
 // number below; its files are fetched together in the background and used from then on, never mixed with old ones.
 // Everything else (tax rates, for example): network first, the saved copy when offline.
 // Supabase API calls are never cached: the app's outbox handles offline saving.
-// Paydial, its preview and Punchcard each get their own cache names, so they never clear each other's.
+// Verdiento, its preview and Punchcard each get their own cache names, so they never clear each other's.
 const SCOPE = self.registration.scope;
 const FAMILY = SCOPE.includes("/paydial-preview/") ? "paydial-preview-v" : SCOPE.includes("/punchcard-preview/") ? "punchcard-preview-v" : SCOPE.includes("/paydial/") ? "paydial-v" : "punchcard-v";
-const CACHE = FAMILY + "33";
+const CACHE = FAMILY + "34";
 const SHELL = [
-  "./", "index.html", "style.css", "app.js", "config.js", "manifest.webmanifest",
-  "icons/icon-192.png", "icons/icon-512.png", "icons/apple-touch-icon.png",
-  "api/v1/de-payroll.js", "api/v1/answers.js", "api/v1/index.json", "api/v1/de/2026.json", "api/v1/de/2027.json", "api/v1/rules/de.json",
+  "./", "index.html", "style.css", "theme.js", "app.js", "config.js", "manifest.webmanifest",
+  "icons/icon-192.png", "icons/icon-512.png", "icons/apple-touch-icon.png", "icons/icon.svg",
+  "api/v1/de-payroll.js", "api/v1/answers.js", "api/v1/privacy.js", "api/v1/index.json", "api/v1/de/2026.json", "api/v1/de/2027.json", "api/v1/rules/de.json",
   "i18n.js", "demo.js", "assistant.js", "invoice.js", "landing.js", "vendor/supabase.js", "vendor/fonts/atkinson-next-latin.woff2", "vendor/fonts/atkinson-mono-latin.woff2",
 ];
 const EXTRA = [ // nice to have offline; a failure here must not stop install

@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Paydial keeps nothing worth backing up on the phone: shifts live in your account. -->
+<!-- Verdiento keeps nothing worth backing up on the phone: shifts live in your account. -->
 <data-extraction-rules>
     <cloud-backup>
         <exclude domain="root" />

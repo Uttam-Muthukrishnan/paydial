@@ -1,4 +1,4 @@
-/* Paydial — © 2026 Uttam Muthukrishnan. All rights reserved.
+/* Verdiento — © 2026 Uttam Muthukrishnan. All rights reserved.
    The front page: a small take-home calculator and the current figures, both from the files the app itself uses.
    If they can't be loaded, the two sections stay hidden; signing in never depends on them. */
 (function () {

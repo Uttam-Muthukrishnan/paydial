@@ -8,7 +8,7 @@ Contents follow § 14 (4) UStG and § 34a UStDV. Clients in Germany only, with 1
 | Print or save as PDF | Now, for everyone | On the device only |
 | Send with Mollie | After the setup below | In the person's own Mollie account; number, status and amounts also in Supabase |
 
-Money goes from the client to the person's own Mollie account. Paydial never holds or moves it.
+Money goes from the client to the person's own Mollie account. Verdiento never holds or moves it.
 
 ## Turning on Mollie
 

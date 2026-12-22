@@ -1,13 +1,14 @@
-/* Wannetto, project website. © 2026 Uttam Muthukrishnan. All rights reserved.
+/* Verdiento, project website. © 2026 Uttam Muthukrishnan. All rights reserved.
    The floating chat. It answers from written texts (chat-answers.js) and the app's checked rules (api/v1/rules/de.json),
    works out net pay with the app's own calculator, and leads people to the right part of the page.
    Up to here nothing typed leaves the browser. Only when there is no written answer, or the visitor wants more, and only
-   after they agree, can an AI on the server answer (docs/WEBSITE-CHAT.md). It is switched on in index.html (data-ai). */
+   after they agree, can an AI on the server answer (docs/WEBSITE-CHAT.md). It is switched on in index.html (data-ai).
+   Personal details are taken out first (api/v1/privacy.js), the visitor sees exactly what is sent, and can withdraw. */
 (function () {
   "use strict";
   const me = document.currentScript, aiUrl = () => me.dataset.ai; // empty: written answers only
   const $ = (s, el = document) => el.querySelector(s), de = document.documentElement.lang === "de", L = de ? "de" : "en", t = (g, e) => (de ? g : e), locale = de ? "de-DE" : "en-GB";
-  const { norm, find, fill, eur } = window.PaydialAnswers(locale), site = window.WannettoAnswers, base = "../../api/v1/";
+  const { norm, find, fill, eur } = window.PaydialAnswers(locale), site = window.VerdientoSite, P = window.VerdientoPrivacy, base = "../../api/v1/";
   const calm = () => document.body.classList.contains("still") || matchMedia("(prefers-reduced-motion: reduce)").matches, small = () => innerWidth < 760;
   function el(tag, cls, ...kids) { const e = document.createElement(tag); if (cls) e.className = cls; e.append(...kids.filter(Boolean)); return e; }
   const button = (cls, text, run) => { const b = el("button", cls, text); b.type = "button"; b.addEventListener("click", run); return b; };
@@ -15,11 +16,15 @@
 
   /* ---------- the parts ---------- */
   const log = el("ol", "chat-log"), chips = el("div", "chat-chips"), box = el("input"), send = el("button", "chat-send", icon("M12 19V5M6 11l6-6 6 6"));
-  const form = el("form", "chat-form", box, send), title = el("b", "", t("Fragen Sie Wannetto", "Ask Wannetto")), shut = button("chat-x", "", () => close(true)); title.id = "chatTitle";
+  const form = el("form", "chat-form", box, send), title = el("b", "", t("Fragen Sie Verdiento", "Ask Verdiento")), shut = button("chat-x", "", () => close(true)); title.id = "chatTitle";
   shut.append(icon("M6 6l12 12M18 6L6 18")); shut.setAttribute("aria-label", t("Chat schließen", "Close chat"));
   box.maxLength = 300; box.autocomplete = "off"; box.enterKeyHint = "send"; box.placeholder = t("Frage eingeben", "Type a question"); box.setAttribute("aria-label", t("Ihre Frage", "Your question"));
   send.type = "submit"; send.setAttribute("aria-label", t("Senden", "Send")); log.setAttribute("role", "log"); log.setAttribute("aria-live", "polite"); log.tabIndex = 0; log.setAttribute("aria-labelledby", "chatTitle");
-  const panel = el("section", "chat", el("header", "", el("div", "", title, el("span", "", t("Automatisch, mit geprüften Antworten", "Automatic, with checked answers"))), shut), log, chips, form);
+  const privacy = () => { const a = el("a", "", t("Datenschutz", "Privacy")); a.href = de ? "../../legal.html#datenschutz" : "../../legal.html#english"; a.target = "_blank"; a.rel = "noopener"; return a; };
+  const wipe = button("", t("Verlauf löschen", "Clear chat"), () => { halt(); log.textContent = ""; talk.length = 0; open(); }), stopAI = button("", t("KI-Einwilligung widerrufen", "Withdraw AI consent"), () => { halt(); agreed = false; talk.length = 0;
+    say("me", t("Ihre Einwilligung ist widerrufen. An die KI wird nichts mehr gesendet, bis Sie wieder zustimmen. Was schon gesendet wurde, löscht Anthropic nach spätestens 30 Tagen.", "Your consent is withdrawn. Nothing more goes to the AI until you agree again. What was already sent is deleted by Anthropic after 30 days at the latest.")); starters(); tools(); });
+  const foot = el("p", "chat-foot", privacy(), stopAI, wipe), tools = () => { stopAI.hidden = !agreed; }; stopAI.hidden = true;
+  const panel = el("section", "chat", el("header", "", el("div", "", title, el("span", "", t("Automatischer Assistent, kein Mensch", "Automatic assistant, not a person"))), shut), log, chips, form, foot);
   panel.id = "chat"; panel.tabIndex = -1; panel.hidden = true; panel.setAttribute("role", "dialog"); panel.setAttribute("aria-labelledby", "chatTitle");
   const fab = button("chat-fab", "", () => (panel.hidden ? open() : close(true)));
   fab.append(icon("M4 5h16v11.5H11L6.5 20v-3.5H4zM8 9.3h8M8 12.6h5"), el("span", "", t("Fragen?", "Questions?"))); fab.setAttribute("aria-expanded", "false"); fab.setAttribute("aria-controls", "chat"); fab.setAttribute("aria-label", t("Fragen? Chat öffnen", "Questions? Open chat"));
@@ -37,7 +42,7 @@
 
   /* ---------- the conversation ---------- */
   function say(who, text, ...more) {
-    const li = el("li", who, el("span", "sr", who === "you" ? t("Sie: ", "You: ") : "Wannetto: "), el("div", "chat-text", text), ...more); log.append(li);
+    const li = el("li", who, el("span", "sr", who === "you" ? t("Sie: ", "You: ") : "Verdiento: "), el("div", "chat-text", text), ...more); log.append(li);
     if (!calm() && li.animate) li.animate([{ opacity: 0, transform: "translateY(12px)" }, { opacity: 1, transform: "none" }], { duration: 320, easing: "cubic-bezier(.2,.8,.2,1)" });
     // Once the suggestions below have their place: a long answer is read from its beginning, a short one stands at the end.
     requestAnimationFrame(() => log.scrollTo({ top: who === "you" ? log.scrollHeight : li.offsetTop - 14, behavior: calm() ? "auto" : "smooth" }));
@@ -107,8 +112,13 @@
     if (/\b(are you|bist du|sind sie)\b.*\b(ai|ki|bot|robot|human|real|mensch|echt|person|chatgpt|computer)\b/.test(s)) { say("me", t("Ich bin ein automatischer Assistent, kein Mensch. Ich antworte mit Texten, die vorher geschrieben und geprüft wurden, und rechne mit dem Lohnrechner der App. ", "I'm an automatic assistant, not a person. I answer with texts that were written and checked beforehand, and I calculate with the app's own pay calculator. ")
       + (aiUrl() ? t("Fehlt eine solche Antwort, kann eine KI antworten, aber nur, wenn Sie zustimmen. Vorher verlässt nichts, was Sie schreiben, Ihren Browser.", "If there's no such answer, an AI can reply, but only if you agree. Until then nothing you write leaves your browser.") : t("Was Sie hier schreiben, verlässt Ihren Browser nicht.", "What you write here doesn't leave your browser."))); suggest(["contact", "data"]); return true; }
     if (/\b(tour|show me around|guide me|rundgang|zeig mir die seite|fuhr mich|herumfuhren)\b/.test(s)) { tour(0); return true; }
-    if (/^(what is wannetto|was ist wannetto|what is this|was ist das|what does (it|wannetto) do|help|hilfe|what can you do|was kannst du|was konnen sie)$/.test(s)) { reply(byId("what")); return true; }
+    if (/^(what is verdiento|was ist verdiento|what is this|was ist das|what does (it|verdiento) do|help|hilfe|what can you do|was kannst du|was konnen sie)$/.test(s)) { reply(byId("what")); return true; }
     return false;
+  }
+  /** Someone in distress gets people to talk to. The message stays in the browser. */
+  function care(q) {
+    const text = P.care(q, L); if (!text) return false;
+    const a = el("a", "", "TelefonSeelsorge"); a.href = "https://www.telefonseelsorge.de/"; a.target = "_blank"; a.rel = "noopener noreferrer"; say("me", text, el("small", "", a)); return true;
   }
   function reply(x, q) {
     const own = site.includes(x), stale = !own && x.reviewBy < new Date().toISOString().slice(0, 10), text = own ? x[L].a : fill(x[L].a, book.now, book.next), li = say("me", text);
@@ -124,19 +134,24 @@
   }
 
   /* ---------- the AI, only after a yes ---------- */
-  const talk = []; let agreed = false; // both only until the page is left
-  const remember = (q, a) => { talk.push({ role: "user", content: q }, { role: "assistant", content: a.slice(0, 1400) }); };
+  const talk = []; let agreed = false, live = null; // only until the page is left
+  function halt() { if (live) { live.abort("visitor"); live = null; } }
+  const remember = (q, a) => { talk.push({ role: "user", content: P.clean(q, L).text }, { role: "assistant", content: a.slice(0, 1400) }); };
   const contact = () => button("chat-go", t("Zum Kontakt", "Go to contact"), () => go("try"));
   function wantAI(q, more) {
-    if (agreed) return askAI(q);
-    const a = el("a", "", t("Datenschutz", "Privacy")); a.href = de ? "../../legal.html#datenschutz" : "../../legal.html#english"; a.target = "_blank"; a.rel = "noopener";
-    say("me", (more ? "" : t("Dazu habe ich keine geprüfte Antwort, aber eine KI kann es versuchen. ", "I don't have a checked answer to that, but an AI can try. "))
-      + t("Dafür gehen Ihre Frage und die letzten Fragen und Antworten aus diesem Chat über unseren Server an Anthropic in den USA und werden dort bis zu 30 Tage gespeichert. Bitte schreiben Sie nichts Persönliches. Einverstanden?", "For that, your question and the last questions and answers in this chat go through our server to Anthropic in the USA, where they are kept for up to 30 days. Please don't write anything personal. Is that all right?"), el("small", "", a));
-    offer([[t("Ja, KI fragen", "Yes, ask the AI"), () => run(() => { agreed = true; return askAI(q); })], [t("Nein, danke", "No, thanks"), () => { say("me", t("In Ordnung, es wurde nichts gesendet.", "All right, nothing was sent."), contact()); starters(); }]]);
+    const c = P.clean(q, L);
+    if (agreed && !c.found.length) return askAI(c.text);
+    const li = say("me", [
+      !more && !agreed && t("Dazu habe ich keine geprüfte Antwort, aber eine KI kann es versuchen.", "I don't have a checked answer to that, but an AI can try."),
+      c.found.length && t(`Ich habe ${P.list(c.found, L)} entfernt, damit nichts Persönliches an die KI geht.`, `I've taken out ${P.list(c.found, L)}, so nothing personal goes to the AI.`),
+      !agreed && t("Mit Ihrer Zustimmung gehen die Frage und die letzten Fragen und Antworten über unseren Server an Anthropic in den USA (dort bis zu 30 Tage gespeichert). Unten jederzeit widerrufbar.", "If you agree, the question and the last questions and answers go through our server to Anthropic in the USA (kept there for up to 30 days). You can withdraw below at any time."),
+    ].filter(Boolean).join(" "), !agreed && el("small", "", privacy()));
+    $(".chat-text", li).append(el("span", "chat-goes", t("Ihre Frage, genau wie sie gesendet wird. Bitte prüfen:", "Your question, exactly as it will be sent. Please check it:")), el("q", "", c.text));
+    offer([[agreed ? t("So senden", "Send it like this") : t("Ja, KI fragen", "Yes, ask the AI"), () => run(() => { agreed = true; tools(); return askAI(c.text); })], [t("Nein, nicht senden", "No, don't send"), () => { say("me", t("In Ordnung, es wurde nichts gesendet.", "All right, nothing was sent."), contact()); starters(); }]]);
   }
   async function askAI(q) {
     chips.replaceChildren();
-    const li = say("me", ""), out = $(".chat-text", li), wait = el("span", "chat-wait", t("Die KI denkt nach", "The AI is thinking")), stop = new AbortController(), timer = setTimeout(() => stop.abort(), 120000);
+    const li = say("me", ""), out = $(".chat-text", li), wait = el("span", "chat-wait", t("Die KI denkt nach", "The AI is thinking")), stop = live = new AbortController(), timer = setTimeout(() => stop.abort(), 120000);
     li.setAttribute("aria-busy", "true"); out.append(wait);
     const follow = () => { if (log.scrollHeight - log.scrollTop - log.clientHeight < 140) log.scrollTop = Math.min(log.scrollHeight, li.offsetTop - 14); };
     let text = "", src = [], end = "", error = "";
@@ -157,6 +172,8 @@
         }
       }
     } catch { /* no end mark: the answer isn't whole */ } finally { clearTimeout(timer); wait.remove(); li.removeAttribute("aria-busy"); }
+    if (live === stop) live = null;
+    if (stop.signal.reason === "visitor") { li.remove(); return; }
     if (!text.trim() || end === "refused") {
       out.textContent = error === "visitor_limit" ? t("Für heute haben Sie alle KI-Fragen genutzt. Geprüfte Antworten gibt es weiterhin.", "You've used all your AI questions for today. The checked answers still work.")
         : /_limit$/.test(error) ? t("Die KI hat ihr Limit an Antworten erreicht. Geprüfte Antworten gibt es weiterhin.", "The AI has reached its limit of answers. The checked answers still work.")
@@ -172,7 +189,7 @@
   let busy = false;
   const run = async (f) => { if (busy) return; busy = true; panel.classList.remove("low"); form.classList.add("busy"); try { await f(); } finally { busy = false; form.classList.remove("busy"); } };
   const ask = (q) => run(async () => {
-    say("you", q); chips.replaceChildren(); await load();
+    say("you", q); chips.replaceChildren(); if (care(q)) return; await load();
     if (small_talk(q) || net(q)) return;
     const x = find(q, topics());
     if (x) { reply(x, q); return; }
@@ -185,7 +202,7 @@
   /* ---------- opening and closing ---------- */
   function open() {
     panel.hidden = false; panel.classList.remove("low"); fab.setAttribute("aria-expanded", "true"); document.body.classList.add("chatting"); load();
-    if (!log.children.length) { say("me", t("Hallo! Ich beantworte Fragen zu Wannetto und zu Lohn und Arbeitszeit in Deutschland. Ich rechne auch: Schreiben Sie zum Beispiel „1.200 € brutto“.", "Hello! I answer questions about Wannetto, and about pay and working hours in Germany. I can calculate too: try “€1,200 gross”.")); starters(); }
+    if (!log.children.length) { say("me", t("Hallo! Ich beantworte Fragen zu Verdiento und zu Lohn und Arbeitszeit in Deutschland. Ich rechne auch: Schreiben Sie zum Beispiel „1.200 € brutto“.", "Hello! I answer questions about Verdiento, and about pay and working hours in Germany. I can calculate too: try “€1,200 gross”.")); starters(); }
     if (matchMedia("(hover: hover)").matches) box.focus({ preventScroll: true }); else panel.focus({ preventScroll: true }); // on a phone the keyboard would cover half the chat
   }
   function close(back) { panel.hidden = true; fab.setAttribute("aria-expanded", "false"); document.body.classList.remove("chatting"); if (back) fab.focus({ preventScroll: true }); }

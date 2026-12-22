@@ -1,7 +1,7 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
-    <string name="app_name">Paydial</string>
-    <string name="title_activity_main">Paydial</string>
+    <string name="app_name">Verdiento</string>
+    <string name="title_activity_main">Verdiento</string>
     <string name="package_name">io.github.uttammuthukrishnan.paydial</string>
     <string name="custom_url_scheme">io.github.uttammuthukrishnan.paydial</string>
 </resources>

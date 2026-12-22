@@ -2,16 +2,18 @@
 
 This is the assistant inside the app. The chat on the project website is described in [WEBSITE-CHAT.md](WEBSITE-CHAT.md).
 
-"Ask Paydial" gives three kinds of answer and always says which one it is.
+"Ask Verdiento" gives three kinds of answer and always says which one it is.
 
 | Label | Where it comes from | Leaves the device? |
 |---|---|---|
 | From your data | Your own shifts and paydays | No |
 | Checked on (date) | `api/v1/rules/de.json`: written answers, each with its source and review date | No |
-| AI answer | Claude, searching 13 official German websites | The question and recent answers, after consent |
+| AI answer | Claude, searching 13 official German websites | The question without personal details, and recent answers, after consent |
 
 Without setup, the first two work for everyone and unknown questions get a list of official offices instead of a guess.
 An AI answer that cites no official page is marked "Please don't rely on it".
+
+What may reach the AI, and what never does: [the privacy rules](WEBSITE-CHAT.md#privacy-rules).
 
 ## Turning on the AI part
 

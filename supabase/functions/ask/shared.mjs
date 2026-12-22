@@ -1,4 +1,4 @@
-// Paydial — © 2026 Uttam Muthukrishnan. All rights reserved.
+// Verdiento — © 2026 Uttam Muthukrishnan. All rights reserved.
 // What the app's assistant ("ask") and the website's chat ("site-chat") have in common on the server.
 import { answer, digest } from "./core.mjs";
 

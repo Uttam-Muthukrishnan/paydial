@@ -5,7 +5,7 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>en</string>
 	<key>CFBundleDisplayName</key>
-        <string>Paydial</string>
+        <string>Verdiento</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>
@@ -53,6 +53,6 @@
 	<false/>
 	<!-- Shown when app lock asks for Face ID -->
 	<key>NSFaceIDUsageDescription</key>
-	<string>Paydial uses Face ID to unlock the app, so nobody else with your phone can see your pay.</string>
+	<string>Verdiento uses Face ID to unlock the app, so nobody else with your phone can see your pay.</string>
 </dict>
 </plist>

@@ -1,4 +1,4 @@
--- Paydial: invoices through Mollie. Run once in the Supabase SQL editor. Safe to run more than once.
+-- Verdiento: invoices through Mollie. Run once in the Supabase SQL editor. Safe to run more than once.
 -- It only adds three small tables; nothing existing is changed. The app can't read or write them directly:
 -- only the server function "mollie" can, after it has checked who is signed in.
 create table if not exists public.mollie_links (

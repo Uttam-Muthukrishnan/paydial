@@ -1,4 +1,4 @@
--- Paydial: limits for the AI in the website's chat. Run once in the Supabase SQL editor. Safe to run more than once.
+-- Verdiento: limits for the AI in the website's chat. Run once in the Supabase SQL editor. Safe to run more than once.
 -- It only adds one small table and one function; nothing existing is changed.
 -- Stored: how many questions were asked, per day in total and per visitor for the current day only. A visitor is a code
 -- made from the internet address that changes every day and can't be turned back. Never the address, never the questions.

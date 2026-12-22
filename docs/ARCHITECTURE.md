@@ -1,6 +1,6 @@
 # Architecture
 
-How Paydial is put together: the moving parts, the data model, how a change travels from your phone to the database and back to your laptop, and where security is enforced.
+How Verdiento is put together: the moving parts, the data model, how a change travels from your phone to the database and back to your laptop, and where security is enforced.
 
 - [1. System overview](#1-system-overview)
 - [2. Data model](#2-data-model)
@@ -16,7 +16,7 @@ How Paydial is put together: the moving parts, the data model, how a change trav
 
 ## 1. System overview
 
-Paydial has no server code of its own. The browser downloads static files from GitHub Pages and talks to Supabase directly. All protection of data happens in the database, so it doesn't depend on the app behaving.
+Verdiento has no server code of its own. The browser downloads static files from GitHub Pages and talks to Supabase directly. All protection of data happens in the database, so it doesn't depend on the app behaving.
 
 ```mermaid
 flowchart TB
@@ -127,7 +127,7 @@ Every change goes through one path. It shows on screen at once, is written to an
 sequenceDiagram
     autonumber
     actor U as You (phone)
-    participant App as Paydial app
+    participant App as Verdiento app
     participant LS as localStorage
     participant API as Supabase REST
     participant DB as Postgres (RLS)

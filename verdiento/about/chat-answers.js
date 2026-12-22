@@ -1,7 +1,7 @@
-/* Wannetto, project website. © 2026 Uttam Muthukrishnan. All rights reserved.
+/* Verdiento, project website. © 2026 Uttam Muthukrishnan. All rights reserved.
    What the chat knows about the project. Only facts that are also on the page or true of the app today.
    words: how people ask. go: the section it leads to. next: questions that often follow. also: other ways to ask the same. */
-window.WannettoAnswers = [
+window.VerdientoSite = [
   { id: "what", go: "inside", next: ["jobs", "payday", "start"], words: "app does macht purpose explain erklar overview uberblick features funktionen",
     en: { q: "What does the app do?", a: "It records your shifts in every job and shows what reaches your account after tax and insurance, and on which day. It also watches the minijob limit and prints timesheets." },
     de: { q: "Was macht die App?", a: "Sie erfasst Ihre Schichten in jedem Job und zeigt, was nach Steuern und Versicherung auf dem Konto ankommt und an welchem Tag. Außerdem achtet sie auf die Minijob-Grenze und druckt Stundenzettel." } },
@@ -39,8 +39,8 @@ window.WannettoAnswers = [
     en: { q: "Is there an app for iPhone and Android?", a: "The web app works today and can be installed on any phone from the browser. Versions for the App Store and Google Play are in preparation." },
     de: { q: "Gibt es die App für iPhone und Android?", a: "Die Web-App läuft heute und lässt sich auf jedem Handy aus dem Browser installieren. Versionen für App Store und Google Play sind in Vorbereitung." } },
   { id: "business", go: "business", next: ["market", "status", "contact"], words: "business model geschaft geschaftsmodell revenue umsatz make money verdienen verdient bank banks banken licence license lizenz invest investor employers",
-    en: { q: "How will Wannetto make money?", a: "Three ways are planned: a paid plan for extras, employers who pay for their teams, and banks that offer it to their customers under a licence. None of them earns money yet." },
-    de: { q: "Wie soll Wannetto Geld verdienen?", a: "Drei Wege sind geplant: eine bezahlte Version mit Extras, Arbeitgeber, die für ihre Teams zahlen, und Banken, die es ihren Kunden mit einer Lizenz anbieten. Einnahmen gibt es noch nicht." } },
+    en: { q: "How will Verdiento make money?", a: "Three ways are planned: a paid plan for extras, employers who pay for their teams, and banks that offer it to their customers under a licence. None of them earns money yet." },
+    de: { q: "Wie soll Verdiento Geld verdienen?", a: "Drei Wege sind geplant: eine bezahlte Version mit Extras, Arbeitgeber, die für ihre Teams zahlen, und Banken, die es ihren Kunden mit einer Lizenz anbieten. Einnahmen gibt es noch nicht." } },
   { id: "market", go: "market", next: ["business", "status"], words: "market markt big gross grosse size many people menschen target zielgruppe audience second",
     en: { q: "How big is the market?", a: "4.70 million employees in Germany have a second job, about one in nine. 6.86 million people have a minijob and 2.86 million are students. The groups overlap, so they can't be added up." },
     de: { q: "Wie groß ist der Markt?", a: "4,70 Millionen Beschäftigte in Deutschland haben einen Nebenjob, etwa jeder neunte. 6,86 Millionen Menschen haben einen Minijob, 2,86 Millionen studieren. Die Gruppen überschneiden sich und lassen sich nicht addieren." } },
@@ -51,8 +51,8 @@ window.WannettoAnswers = [
     en: { q: "Which languages are there?", a: "German and English, for the app and this page. You can switch at the top with DE and EN." },
     de: { q: "Welche Sprachen gibt es?", a: "Deutsch und Englisch, in der App und auf dieser Seite. Oben wechseln Sie mit DE und EN." } },
   { id: "name", go: "name", next: ["what", "contact"], words: "name bedeutet meaning called heisst",
-    en: { q: "What does the name mean?", a: "Wannetto joins two German words: wann (when) and netto (net). When does my money come, and how much is left? The app itself is still called Paydial today." },
-    de: { q: "Was bedeutet der Name?", a: "Wannetto verbindet wann und netto. Wann kommt mein Geld, und wie viel bleibt übrig? Die App selbst heißt heute noch Paydial." } },
+    en: { q: "What does the name mean?", a: "It joins two German words: verdient (earned) and Konto (account). What you've earned, on its way to your account. The version that is live today is still called Paydial." },
+    de: { q: "Was bedeutet der Name?", a: "Er verbindet verdient und Konto: was Sie verdient haben, auf dem Weg zu Ihrem Konto. Die Version, die heute online ist, heißt noch Paydial." } },
   { id: "contact", go: "try", next: ["business", "status"], words: "contact kontakt email mail address adresse founder grunder developer entwickler built gebaut behind dahinter team reach erreichen human mensch person",
     en: { q: "Who is behind it, and how do I get in touch?", a: "Uttam Muthukrishnan, founder and developer. The email address is in the last section of this page." },
     de: { q: "Wer steht dahinter, und wie erreiche ich Sie?", a: "Uttam Muthukrishnan, Gründer und Entwickler. Die E-Mail-Adresse steht im letzten Abschnitt dieser Seite." } },

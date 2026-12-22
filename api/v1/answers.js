@@ -1,4 +1,4 @@
-/* Paydial — © 2026 Uttam Muthukrishnan. All rights reserved.
+/* Verdiento — © 2026 Uttam Muthukrishnan. All rights reserved.
    Picks the written answer that fits a question, or none, and puts the current figures into it.
    Used by the app's assistant and by the chat on the project website, so both always say the same. Works offline. */
 (function (root) {
@@ -22,7 +22,7 @@
       return put(text, now).trim();
     }
     const norm = (s) => s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/ß/g, "ss").replace(/[^a-z0-9,.\s-]/g, " ").replace(/[.,-](?=\s|$)|(^|\s)[.,-]/g, " ");
-    const STOP = new Set("the a an is are am i my me do does can may to of in on for at and or if how what when which much many long be with from have has get it that this der die das den dem ein eine einen einer ist sind bin ich mein meine meinen mir mich zu im am auf fur und oder wenn wie was wann welche welcher viel lange kann darf muss mit von habe hat bekomme es sein bei pro paydial wannetto you your who wo her will still noch need brauche ihr ihre sie please bitte mean means bedeutet so high hoch".split(" "));
+    const STOP = new Set("the a an is are am i my me do does can may to of in on for at and or if how what when which much many long be with from have has get it that this der die das den dem ein eine einen einer ist sind bin ich mein meine meinen mir mich zu im am auf fur und oder wenn wie was wann welche welcher viel lange kann darf muss mit von habe hat bekomme es sein bei pro paydial wannetto verdiento you your who wo her will still noch need brauche ihr ihre sie please bitte mean means bedeutet so high hoch".split(" "));
     const words = (s) => norm(s).split(/\s+/).filter((w) => w && !STOP.has(w));
     const alike = (a, b) => a === b || (a.length > 4 && b.length > 4 && (a.startsWith(b) || b.startsWith(a)));
     // Everyday words that fit almost any question: they help to choose between answers but never decide alone.

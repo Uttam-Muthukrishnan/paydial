@@ -1,4 +1,4 @@
-// Paydial — © 2026 Uttam Muthukrishnan. All rights reserved.
+// Verdiento — © 2026 Uttam Muthukrishnan. All rights reserved.
 // Copies the website into www/, the folder the Android and iOS apps are built from.
 // The website itself needs no build: GitHub Pages serves the repository files as they are.
 // The apps get the same files, minus what only a website needs (the service worker) or
@@ -10,7 +10,7 @@ import { fileURLToPath } from "node:url";
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const out = join(root, "www");
 const files = [
-  "index.html", "legal.html", "style.css", "app.js", "i18n.js", "demo.js", "assistant.js", "invoice.js", "landing.js", "config.js", "manifest.webmanifest",
+  "index.html", "legal.html", "style.css", "theme.js", "app.js", "i18n.js", "demo.js", "assistant.js", "invoice.js", "landing.js", "config.js", "manifest.webmanifest",
   "icons", "vendor", "api",
 ];
 

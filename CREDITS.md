@@ -1,6 +1,6 @@
 # Credits and third-party notices
 
-Paydial is © 2026 Uttam Muthukrishnan. All rights reserved (see [LICENSE](LICENSE)). It builds on the following work, used under each one's own licence.
+Verdiento is © 2026 Uttam Muthukrishnan. All rights reserved (see [LICENSE](LICENSE)). It builds on the following work, used under each one's own licence.
 
 ## Loaded by the app
 

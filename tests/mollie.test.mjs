@@ -1,4 +1,4 @@
-// Paydial — © 2026 Uttam Muthukrishnan. All rights reserved.
+// Verdiento — © 2026 Uttam Muthukrishnan. All rights reserved.
 // The invoice server's rules with a fake Mollie: no account, no network, no money. Run with: node tests/mollie.test.mjs
 import assert from "node:assert/strict";
 import { authorizeUrl, BadRequest, call, invoiceBody, MollieError, pickProfile, readInvoice, seal, tokens, unseal, view } from "../supabase/functions/mollie/core.mjs";

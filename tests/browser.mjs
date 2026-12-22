@@ -1,4 +1,4 @@
-// Paydial — © 2026 Uttam Muthukrishnan. All rights reserved.
+// Verdiento — © 2026 Uttam Muthukrishnan. All rights reserved.
 // Opens the app in a real browser with no window (Chrome or Edge) against the fake server in .dev/test.html.
 // No packages needed: it talks to the browser over its own debugging protocol. Used by ui.test.mjs.
 import { spawn } from "node:child_process";

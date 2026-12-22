@@ -1,4 +1,4 @@
-# Paydial: how to report a security problem (RFC 9116)
+# Verdiento: how to report a security problem (RFC 9116)
 Contact: https://github.com/Uttam-Muthukrishnan/paydial/security/advisories/new
 Expires: 2027-12-21T00:00:00.000Z
 Preferred-Languages: de, en

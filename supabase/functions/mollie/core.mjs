@@ -1,4 +1,4 @@
-// Paydial — © 2026 Uttam Muthukrishnan. All rights reserved.
+// Verdiento — © 2026 Uttam Muthukrishnan. All rights reserved.
 // The rules of the "mollie" function, without network or database, so tests/mollie.test.mjs can check them.
 export class BadRequest extends Error {}
 const API = "https://api.mollie.com", SCOPES = "sales-invoices.read sales-invoices.write profiles.read";
@@ -9,7 +9,7 @@ export const euros = (cents) => ({ currency: "EUR", value: (cents / 100).toFixed
 export const readId = (v) => (typeof v === "string" && UUID.test(v) ? v : no("id"));
 
 // Takes only what an invoice needs from the request and checks every part. Clients in Germany only:
-// other countries have their own VAT rules, which Paydial doesn't know.
+// other countries have their own VAT rules, which Verdiento doesn't know.
 export function readInvoice(x) {
   if (!x || typeof x !== "object") no("invoice");
   const c = x.client || {}, business = c.type === "business", email = text(c.email, 200, "email");

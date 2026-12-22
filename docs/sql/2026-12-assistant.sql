@@ -1,4 +1,4 @@
--- Paydial: daily limits for the AI assistant. Run once in the Supabase SQL editor. Safe to run more than once.
+-- Verdiento: daily limits for the AI assistant. Run once in the Supabase SQL editor. Safe to run more than once.
 -- It only adds one small table and one function; nothing existing is changed.
 -- Stored: how many questions an account asked on a day. Never the questions. Rows older than 30 days are removed.
 create table if not exists public.assistant_usage (

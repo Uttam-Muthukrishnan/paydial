@@ -1,4 +1,4 @@
-// Paydial — © 2026 Uttam Muthukrishnan. All rights reserved.
+// Verdiento — © 2026 Uttam Muthukrishnan. All rights reserved.
 // Supabase Edge Function "ask". Setup: docs/ASSISTANT.md. Needs the secret ANTHROPIC_API_KEY.
 // It checks the login itself (config.toml turns the gateway's own check off, which doesn't know the newer keys),
 // counts the question against the limits in the database, and only then asks Claude. Questions are never stored or logged here.
@@ -25,6 +25,7 @@ Deno.serve(async (req) => {
 
   let input;
   try { input = readInput(await req.json()); } catch (e) { return refuse(400, e instanceof BadRequest ? "bad_question" : "bad_request"); }
+  if (input.help) return refuse(422, "help"); // the page names people to talk to; this never goes to the AI
 
   const db = createClient(Deno.env.get("SUPABASE_URL")!, apikey, { global: { headers: { Authorization: `Bearer ${token}` } }, auth: { persistSession: false, autoRefreshToken: false } });
   const { data, error } = await db.auth.getUser(token);

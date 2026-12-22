@@ -1,4 +1,4 @@
-// Paydial — © 2026 Uttam Muthukrishnan. All rights reserved.
+// Verdiento — © 2026 Uttam Muthukrishnan. All rights reserved.
 // The assistant's server logic with a fake Claude: no key, no network, no cost. Run with: node tests/ask.test.mjs
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -16,7 +16,7 @@ function fake(...replies) {
 const run = async (client, messages = [q("Wie hoch ist der Mindestlohn?")]) => { const out = []; await answer({ client, input: { messages, lang: "de" }, system: "s", send: (m) => out.push(m) }); return out; };
 
 await check("input: only short alternating texts ending in a question", () => {
-  assert.deepEqual(readInput({ lang: "de", messages: [q(" a ")] }), { lang: "de", messages: [q("a")] });
+  assert.deepEqual(readInput({ lang: "de", messages: [q(" a ")] }), { lang: "de", messages: [q("a")], help: false });
   assert.equal(readInput({ messages: [q("x".repeat(9000))] }).messages[0].content.length, 1500);
   for (const messages of [undefined, [], [q("")], [q("a"), q("b")], [q("a"), { role: "assistant", content: "b" }], [{ role: "system", content: "x" }], [{ role: "user", content: [{ type: "text" }] }], Array(11).fill(q("a"))])
     assert.throws(() => readInput({ messages }), BadRequest);

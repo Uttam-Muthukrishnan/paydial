@@ -1,8 +1,8 @@
 {
   "appId": "io.github.uttammuthukrishnan.paydial",
-  "appName": "Paydial",
+  "appName": "Verdiento",
   "webDir": "www",
-  "backgroundColor": "#6E0C05",
+  "backgroundColor": "#0F0D1E",
   "android": {
     "allowMixedContent": false,
     "webContentsDebuggingEnabled": false
@@ -15,12 +15,12 @@
     "SplashScreen": {
       "launchShowDuration": 600,
       "launchAutoHide": true,
-      "backgroundColor": "#A3190A",
+      "backgroundColor": "#241B54",
       "showSpinner": false
     },
     "LocalNotifications": {
       "smallIcon": "ic_stat_paydial",
-      "iconColor": "#A3190A"
+      "iconColor": "#5A3FD1"
     }
   }
 }

@@ -1,10 +1,11 @@
-/* Paydial — © 2026 Uttam Muthukrishnan. All rights reserved.
+/* Verdiento — © 2026 Uttam Muthukrishnan. All rights reserved.
    The assistant. Three kinds of answer, always labelled:
    1. "From your data": worked out on this device from your own shifts. Never sent anywhere.
    2. "Checked": the answer book (api/v1/rules/de.json). Every answer has its official source and the date it was
       checked; once an answer is past its review date it says so instead of claiming to be current.
    3. "AI": only if the owner has set up the server (config.js, assistantUrl), you're signed in and you've agreed.
       It searches official German websites and must cite them; an answer without an official source is marked.
+      Personal details are taken out first (api/v1/privacy.js), you see what is sent, and you can withdraw your yes.
    Texts here are in both languages, so the whole panel is translate="no". */
 (function () {
   "use strict";
@@ -15,27 +16,29 @@
   const cfg = window.PUNCHCARD_CONFIG || {};
   const app = () => window.PaydialApp || {};
   const T = de ? {
-    title: "Fragen Sie Paydial", sub: "Zu Lohn, Steuern und Arbeitsrecht in Deutschland, mit Quelle.", label: "Ihre Frage", ph: "z. B. Wie lang muss meine Pause sein?",
+    title: "Fragen Sie Verdiento", sub: "Automatischer Assistent für Lohn, Steuern und Arbeitszeit in Deutschland. Kein Mensch.", panel: "Geprüfte Antworten mit Quelle und Datum. Ihre Schichten und Beträge bleiben auf diesem Gerät.", label: "Ihre Frage", ph: "z. B. Wie lang muss meine Pause sein?",
     send: "Senden", close: "Schließen", tries: "Häufig gefragt", mine: "Aus Ihren Daten, nur auf diesem Gerät", checked: "Geprüft am", stale: "Prüfung fällig, bitte Quelle ansehen. Zuletzt geprüft am",
     source: "Quelle", sources: "Quellen", ai: "KI-Antwort mit amtlichen Quellen", aiNo: "KI-Antwort ohne amtliche Quelle. Bitte nicht darauf verlassen.", thinking: "Einen Moment", searching: "Suche auf amtlichen Seiten",
     foot: "Allgemeine Informationen, keine Steuer- oder Rechtsberatung.",
     none: "Dazu habe ich keine geprüfte Antwort, und raten möchte ich nicht. Hier finden Sie verlässliche Auskunft:",
     offline: "Die geprüften Antworten konnten nicht geladen werden. Prüfen Sie Ihre Verbindung.",
-    askWeb: "Im Web nachsehen", consent: "Dafür wird Ihre Frage (nicht Ihre Schichten, Ihr Name oder Ihre E-Mail) an Anthropic in den USA gesendet, dort beantwortet und bis zu 30 Tage gespeichert. Bitte keine persönlichen Angaben eingeben.", agree: "Einverstanden, Frage senden", privacy: "Datenschutz",
+    askWeb: "Im Web nachsehen", consent: "Dafür wird Ihre Frage (nicht Ihre Schichten, Ihr Name oder Ihre E-Mail) an Anthropic in den USA gesendet, dort beantwortet und bis zu 30 Tage gespeichert. Sie können das jederzeit unten widerrufen.", agree: "Einverstanden, Frage senden", privacy: "Datenschutz", no: "Nicht senden", notSent: "In Ordnung, es wurde nichts gesendet.", goes: "Ihre Frage, genau wie sie gesendet wird. Bitte prüfen:", tookOut: (x) => `Ich habe ${x} entfernt, damit nichts Persönliches an die KI geht.`, sendThis: "So senden",
+    clear: "Verlauf löschen", withdraw: "KI-Einwilligung widerrufen", withdrawn: "Ihre Einwilligung ist widerrufen. An die KI wird nichts mehr gesendet, bis Sie wieder zustimmen. Was schon gesendet wurde, löscht Anthropic nach spätestens 30 Tagen.",
     limit: "Sie haben heute alle KI-Fragen verbraucht. Die geprüften Antworten funktionieren weiter.", busy: "Die KI-Fragen für heute sind aufgebraucht. Die geprüften Antworten funktionieren weiter.",
     fail: "Die KI ist gerade nicht erreichbar. Versuchen Sie es später noch einmal.", refused: "Diese Frage kann ich nicht beantworten. Fragen Sie mich zu Lohn, Steuern oder Arbeitszeit.", cut: "Die Antwort wurde unterbrochen und ist unvollständig.",
-    you: "Sie", me: "Paydial",
+    you: "Sie", me: "Verdiento",
   } : {
-    title: "Ask Paydial", sub: "About pay, tax and working rules in Germany, with the source.", label: "Your question", ph: "e.g. How long must my break be?",
+    title: "Ask Verdiento", sub: "An automatic assistant for pay, tax and working hours in Germany. Not a person.", panel: "Checked answers with their source and date. Your shifts and amounts stay on this device.", label: "Your question", ph: "e.g. How long must my break be?",
     send: "Send", close: "Close", tries: "Often asked", mine: "From your data, on this device only", checked: "Checked on", stale: "Due for a review, please see the source. Last checked on",
     source: "Source", sources: "Sources", ai: "AI answer with official sources", aiNo: "AI answer without an official source. Please don't rely on it.", thinking: "One moment", searching: "Searching official websites",
     foot: "General information, not tax or legal advice.",
     none: "I don't have a checked answer to that, and I'd rather not guess. These offices can help:",
     offline: "The checked answers couldn't be loaded. Check your connection.",
-    askWeb: "Look it up on the web", consent: "For this, your question (not your shifts, name or email) is sent to Anthropic in the USA, answered there and kept for up to 30 days. Please don't enter personal details.", agree: "I agree, send my question", privacy: "Privacy",
+    askWeb: "Look it up on the web", consent: "For this, your question (not your shifts, name or email) is sent to Anthropic in the USA, answered there and kept for up to 30 days. You can withdraw this below at any time.", agree: "I agree, send my question", privacy: "Privacy", no: "Don't send", notSent: "All right, nothing was sent.", goes: "Your question, exactly as it will be sent. Please check it:", tookOut: (x) => `I've taken out ${x}, so nothing personal goes to the AI.`, sendThis: "Send it like this",
+    clear: "Clear chat", withdraw: "Withdraw AI consent", withdrawn: "Your consent is withdrawn. Nothing more goes to the AI until you agree again. What was already sent is deleted by Anthropic after 30 days at the latest.",
     limit: "You've used all of today's AI questions. The checked answers still work.", busy: "Today's AI questions are used up. The checked answers still work.",
     fail: "The AI can't be reached right now. Try again later.", refused: "I can't answer that one. Ask me about pay, tax or working hours.", cut: "The answer was interrupted and is incomplete.",
-    you: "You", me: "Paydial",
+    you: "You", me: "Verdiento",
   };
   const OFFICES = [["Minijob-Zentrale", "https://www.minijob-zentrale.de/"], ["Deutsche Rentenversicherung", "https://www.deutsche-rentenversicherung.de/"], [de ? "Bundesministerium für Arbeit und Soziales" : "Federal Ministry of Labour", "https://www.bmas.de/"], ["ELSTER", "https://www.elster.de/"]];
   const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; };
@@ -43,10 +46,15 @@
   const date = (s) => new Date(s + "T12:00:00").toLocaleDateString(locale, { day: "numeric", month: "long", year: "numeric" });
   const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
 
-  $("#askTitle").textContent = T.title; $("#askSub").textContent = T.sub; $("#askFoot").textContent = T.foot;
+  $("#askTitle").textContent = T.title; $("#askSub").textContent = T.sub; $("#askFoot").textContent = T.foot + " ";
+  const P = window.VerdientoPrivacy, KEY = "punchcard.aiConsent", agreed = () => !!app().store.get(KEY);
+  const tool = (text, run) => { const b = el("button", "link", text); b.type = "button"; b.addEventListener("click", run); $("#askFoot").append(b, " "); return b; };
+  const clearBtn = tool(T.clear, () => { if (abort) abort.abort(); log.textContent = ""; talk.length = 0; suggest(); tools(); box.focus(); });
+  const stopBtn = tool(T.withdraw, () => { if (abort) abort.abort(); app().store.del(KEY); talk.length = 0; tries.hidden = true; bubble("me", T.withdrawn); tools(); box.focus(); });
+  const tools = () => { clearBtn.hidden = !log.children.length; stopBtn.hidden = !canAsk() || !agreed(); };
   const form = $("#askForm"), box = form.question, log = $("#askLog"), tries = $("#askTries");
   $("#askLabel").textContent = T.label; box.placeholder = T.ph; $("#askSend").setAttribute("aria-label", T.send); $("#askClose").setAttribute("aria-label", T.close);
-  document.querySelectorAll("[data-ask]").forEach((b) => { if (!b.textContent.trim()) { b.setAttribute("aria-label", T.title); b.title = T.title; } });
+  document.querySelectorAll("[data-ask]").forEach((b) => { if (!b.textContent.trim() || b.closest(".dock")) { b.setAttribute("aria-label", T.title); b.title = T.title; } });
 
   /* ---------- the answer book ---------- */
   const lib = document.querySelector('script[src$="de-payroll.js"]');
@@ -112,8 +120,9 @@
     if (busy || !q) return;
     busy = true; form.classList.add("busy"); tries.hidden = true;
     bubble("you", q);
-    const mine = own(q);
+    const help = P.care(q, L), mine = own(q);
     try {
+      if (help) { const li = bubble("me", help); sources(li, [{ name: "TelefonSeelsorge", url: "https://www.telefonseelsorge.de/" }]); return; } // stays here, like everything personal
       if (mine) { const li = bubble("me", mine); li.classList.add("own"); badge(li, "mine", T.mine); return; } // not added to talk: your numbers never reach the AI
       try { await load(); } catch { if (!canAsk()) { bubble("me", T.offline); return; } }
       const t = book && find(q);
@@ -122,26 +131,34 @@
         if (!same) $(".msg-text", li).prepend(el("b", "msg-topic", t[L].q)); // so it's clear which question this answers
         badge(li, stale ? "warn" : "ok", `${stale ? T.stale : T.checked} ${date(t.checked)}`);
         sources(li, t.sources);
-        talk.push({ role: "user", content: q }, { role: "assistant", content: text });
+        talk.push({ role: "user", content: P.clean(q, L).text }, { role: "assistant", content: text });
         if (canAsk()) offer(li, q);
         return;
       }
-      if (canAsk()) { if (app().store.get("punchcard.aiConsent")) await ai(q); else consent(q); return; }
+      if (canAsk()) { await toAI(q); return; }
       const li = bubble("me", T.none), ul = el("ul", "msg-links");
       OFFICES.forEach(([n, u]) => { const i = el("li"); i.append(link(n, u)); ul.append(i); });
       li.append(ul);
-    } finally { busy = false; form.classList.remove("busy"); down(); }
+    } finally { busy = false; form.classList.remove("busy"); tools(); down(); }
   }
+  const work = async (f) => { if (busy) return; busy = true; form.classList.add("busy"); try { await f(); } finally { busy = false; form.classList.remove("busy"); tools(); } };
   function offer(li, q) {
     const b = el("button", "link", T.askWeb); b.type = "button";
-    b.addEventListener("click", async () => { if (busy) return; b.remove(); if (!app().store.get("punchcard.aiConsent")) { consent(q); return; } busy = true; form.classList.add("busy"); try { await ai(q); } finally { busy = false; form.classList.remove("busy"); } });
+    b.addEventListener("click", () => work(() => { b.remove(); return toAI(q); }));
     li.append(b);
   }
-  function consent(q) {
-    const li = bubble("me", T.consent + " "), a = el("a", "", T.privacy); a.href = "legal.html#datenschutz"; $(".msg-text", li).append(a);
-    const b = el("button", "btn small primary", T.agree); b.type = "button";
-    b.addEventListener("click", async () => { if (busy) return; app().store.set("punchcard.aiConsent", today()); b.remove(); busy = true; form.classList.add("busy"); try { await ai(q); } finally { busy = false; form.classList.remove("busy"); } });
-    li.append(b); down();
+  // Nothing goes to the AI before a yes, and never with details that could identify you.
+  async function toAI(q) {
+    const c = P.clean(q, L);
+    if (agreed() && !c.found.length) { await ai(c.text); return; }
+    const li = bubble("me", [c.found.length && T.tookOut(P.list(c.found, L)), !agreed() && T.consent].filter(Boolean).join(" ") + " "), out = $(".msg-text", li);
+    if (!agreed()) { const a = el("a", "", T.privacy); a.href = "legal.html#datenschutz"; out.append(a); }
+    out.append(el("span", "msg-goes", T.goes), el("q", "", c.text));
+    const row = el("div", "btn-row"), yes = el("button", "btn small primary", agreed() ? T.sendThis : T.agree), no = el("button", "btn small ghost", T.no);
+    yes.type = no.type = "button";
+    yes.addEventListener("click", () => work(() => { if (!agreed()) app().store.set(KEY, today()); row.remove(); return ai(c.text); }));
+    no.addEventListener("click", () => { if (busy) return; row.remove(); bubble("me", T.notSent); });
+    row.append(yes, no); li.append(row); down();
   }
   async function ai(q) {
     const li = bubble("me", ""), out = $(".msg-text", li), wait = el("span", "msg-wait", T.thinking);
@@ -188,9 +205,17 @@
     list.forEach((q) => { const b = el("button", "chip", q); b.type = "button"; b.addEventListener("click", () => answer(q)); tries.append(b); });
     tries.hidden = log.children.length > 0;
   }
+  // The panel on the overview: three questions to start with.
+  function panel() {
+    const box = $("#askPanelTries"); if (!box) return;
+    $("#askPanelTitle").textContent = T.title; $("#askPanelText").textContent = T.panel;
+    const list = [de ? "Wann ist mein nächster Zahltag?" : "When is my next payday?", ...["breaks", "reform-2027"].map((k) => ((book && book.topics.find((x) => x.id === k)) || {})[L]).filter(Boolean).map((x) => x.q)];
+    box.replaceChildren(...list.map((q) => { const b = el("button", "", q); b.type = "button"; b.addEventListener("click", () => { open(); if (log.children.length) talk.length = 0; answer(q); }); return b; }));
+  }
+  panel(); load().then(panel).catch(() => {});
   function open() {
     const who = (app().user && app().user()) || "";
-    if (who !== owner) { owner = who; log.textContent = ""; talk.length = 0; } // never show one person's questions to the next
+    if (who !== owner) { owner = who; log.textContent = ""; talk.length = 0; } tools(); // never show one person's questions to the next
     if (!dialog.open) dialog.showModal();
     suggest(); load().then(suggest).catch(() => {});
     setTimeout(() => box.focus(), 60);

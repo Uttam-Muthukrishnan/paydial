@@ -1,6 +1,6 @@
-// Paydial — © 2026 Uttam Muthukrishnan. All rights reserved.
+// Verdiento — © 2026 Uttam Muthukrishnan. All rights reserved.
 // Supabase Edge Function "mollie". Setup: docs/INVOICES.md.
-// Each person connects their own Mollie account. Money goes from the client to that account; Paydial never holds or moves it.
+// Each person connects their own Mollie account. Money goes from the client to that account; Verdiento never holds or moves it.
 // Nothing about clients or invoices is written to the logs.
 import { createClient } from "npm:@supabase/supabase-js@2.121.0";
 import { serverKey } from "../site-chat/core.mjs";
@@ -102,7 +102,7 @@ Deno.serve(async (req) => {
       return reply({ invoice });
     }
     if (q.do === "disconnect") {
-      must(await admin.from("mollie_links").delete().eq("user_id", me)); // the person can also remove Paydial in their Mollie account
+      must(await admin.from("mollie_links").delete().eq("user_id", me)); // the person can also remove Verdiento in their Mollie account
       return reply({ linked: false });
     }
     throw new BadRequest("do");

@@ -1,4 +1,4 @@
-# Keeps Paydial online without anyone having to look after it.
+# Keeps Verdiento online without anyone having to look after it.
 #
 # Every 6 hours this:
 #  1. Wakes the database. Free Supabase projects pause after 7 days without
@@ -133,7 +133,7 @@ jobs:
         if: always()
         run: |
           {
-            echo "### Paydial uptime"
+            echo "### Verdiento uptime"
             echo "| | |"; echo "|---|---|"
             echo "| Site | $SITE_URL |"
             echo "| Database | ${SB_URL:-unknown} |"

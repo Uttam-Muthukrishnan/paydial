@@ -10,7 +10,7 @@ Full concept, mapped to GDPR, TDDDG, BFSG and OWASP MASVS: [docs/SECURITY-CONCEP
 
 ## Security model
 
-Paydial is a static site that talks to Supabase directly, so **the database is the security boundary**, not the app.
+Verdiento is a static site that talks to Supabase directly, so **the database is the security boundary**, not the app.
 
 | Threat | Protection |
 |---|---|
