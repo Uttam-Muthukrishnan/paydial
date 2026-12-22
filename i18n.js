@@ -35,7 +35,7 @@
     // The overview
     "Overview": "Übersicht", "Ask": "Fragen", "All jobs": "Alle Jobs", "Light or dark": "Hell oder dunkel", "Show shifts from": "Schichten zeigen von",
     "How the month adds up": "So wächst Ihr Monat", "Show fewer": "Weniger zeigen", "Goal": "Ziel",
-    "Tap a day to log a shift. The fuller a day, the longer you worked. An orange dot marks a payday.": "Tippen Sie auf einen Tag, um eine Schicht einzutragen. Je voller der Tag, desto länger die Arbeit. Ein orangefarbener Punkt ist ein Zahltag.",
+    "Tap a day to log a shift. The fuller a day, the longer you worked. A gold dot marks a payday.": "Tippen Sie auf einen Tag, um eine Schicht einzutragen. Je voller der Tag, desto länger die Arbeit. Ein goldener Punkt ist ein Zahltag.",
     // Invoices among the paydays
     "Overdue": "Überfällig", "before income tax": "vor Einkommensteuer", "Invoice due on": "Rechnung fällig am",
     // Front page and demo

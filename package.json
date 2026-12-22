@@ -10,7 +10,7 @@
     "sync": "node scripts/build-www.mjs && cap sync",
     "android": "node scripts/build-www.mjs && cap sync android && cap open android",
     "ios": "node scripts/build-www.mjs && cap sync ios && cap open ios",
-    "assets": "powershell -ExecutionPolicy Bypass -File scripts/draw-resources.ps1 && capacitor-assets generate --android --ios --assetPath resources --iconBackgroundColor \"#241B54\" --iconBackgroundColorDark \"#0F0D1E\" --splashBackgroundColor \"#241B54\" --splashBackgroundColorDark \"#0F0D1E\"",
+    "assets": "powershell -ExecutionPolicy Bypass -File scripts/draw-resources.ps1 && capacitor-assets generate --android --ios --assetPath resources --iconBackgroundColor \"#000000\" --iconBackgroundColorDark \"#000000\" --splashBackgroundColor \"#000000\" --splashBackgroundColorDark \"#000000\"",
     "test": "node tests/de-payroll.test.js && node tests/ui.test.mjs"
   },
   "dependencies": {

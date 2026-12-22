@@ -207,7 +207,7 @@
   // Twelve colours, ordered so that neighbours stay apart on the light and the dark theme, also for colour-blind people.
   // Mid-tones that stand out (3:1 or more) on both the light and the dark background.
   // Bright enough to read on the ember dial, deep enough to see on white.
-  const JOB_COLORS = ["#8E7CFF", "#D9722E", "#149C86", "#CF4B45", "#2F8340", "#B08A00", "#3A8FE0", "#A8551F", "#0E93B0", "#5B67D8", "#D85FA5", "#9A3FC0"];
+  const JOB_COLORS = [0, 1, 2, 3, 4, 5].map((n) => `var(--job-${n})`); // style.css has a value for each theme
   const jobColor = (j) => JOB_COLORS[((j && j.color) || 0) % JOB_COLORS.length];
   const jobById = (id) => (id && jobs.find((j) => j.id === id)) || null;
   // Self-employed jobs are billed (invoice.js), not paid as wages: no payslip, no wage tax.
@@ -1140,7 +1140,7 @@
     box.style.left = `${r.left + r.width / 2}px`; box.style.top = `${r.top + r.height / 2}px`;
     for (let i = 0; i < n; i++) {
       const s = document.createElement("i"), a = (i / n) * Math.PI * 2 + Math.random() * .4, d = 70 + Math.random() * 110;
-      s.style.background = ["#FFB07C", "#B9A8FF", "#5FD3A4", "#FFFFFF"][i % 4];
+      s.style.background = ["#E2BB55", "#FFFFFF", "#F7E8BE", "#8C8C8C"][i % 4];
       box.append(s);
       s.animate([{ transform: "translate(0, 0) scale(1)", opacity: 1 },
         { transform: `translate(${Math.cos(a) * d}px, ${Math.sin(a) * d}px) scale(.9)`, opacity: 1, offset: .55 },
@@ -1329,7 +1329,7 @@
     return fresh;
   }
 
-  // An orange dot outside the ring on every day you're paid.
+  // A gold dot outside the ring on every day you're paid.
   let payDates = [], paySig = "";
   function drawPays() {
     if (!dialInfo) return;
@@ -1539,7 +1539,7 @@
       const share = r.pay / total;
       const b = document.createElement("div");
       b.className = "bubble"; b.setAttribute("role", "listitem");
-      b.style.setProperty("--c", r.job ? jobColor(r.job) : "#7B7794");
+      b.style.setProperty("--c", r.job ? jobColor(r.job) : "var(--ins)");
       b.style.setProperty("--p", String(Math.round(share * 100)));
       b.style.setProperty("--i", String(i));
       b.style.setProperty("--s", `${Math.round(92 + 70 * Math.sqrt(share))}px`);
@@ -3379,7 +3379,7 @@
     if (bar) {
       const light = document.documentElement.dataset.theme === "light"; // theme.js keeps it right when you switch
       bar.setStyle({ style: light ? "LIGHT" : "DARK" }).catch(() => {});
-      bar.setBackgroundColor({ color: light ? "#F2F0FA" : "#0F0D1E" }).catch(() => {});
+      bar.setBackgroundColor({ color: light ? "#F3F3F3" : "#000000" }).catch(() => {});
     }
   }
 

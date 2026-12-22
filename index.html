@@ -10,7 +10,7 @@
   <meta name="referrer" content="no-referrer">
   <title>Verdiento</title>
   <meta name="description" content="Track shifts, pay and paydays, and see your take-home pay after German tax and insurance. Private and synced across your devices.">
-  <meta name="theme-color" content="#0F0D1E">
+  <meta name="theme-color" content="#000000">
   <meta name="color-scheme" content="dark light">
 
   <!-- Install as an app (iOS + Android) -->
@@ -28,6 +28,7 @@
   <script src="theme.js"></script>
 </head>
 <body>
+  <svg class="defs" width="0" height="0" aria-hidden="true" focusable="false"><linearGradient id="gold" gradientUnits="userSpaceOnUse" x1="0" y1="26" x2="100" y2="66"><stop stop-color="#C4963A"/><stop offset=".3" stop-color="#E2BB55"/><stop offset=".5" stop-color="#F9EBB5"/><stop offset=".72" stop-color="#E0B751"/><stop offset="1" stop-color="#BC8E30"/></linearGradient></svg>
   <a class="skip-link" href="#main">Skip to content</a>
 
   <!-- Shown at once while the app starts, so there's never a blank page -->
@@ -253,7 +254,7 @@
             <b id="npAmount" class="amount"></b>
             <p class="np-when" id="npWhen"></p>
             <div class="runway" id="npRunway" aria-hidden="true" hidden></div>
-            <button class="btn on-lilac" id="npSetup" type="button" hidden>Show my take-home pay</button>
+            <button class="btn on-gold" id="npSetup" type="button" hidden>Show my take-home pay</button>
           </section>
           <div class="col now">
             <section class="clock panel" id="clock" aria-label="Clock">
@@ -303,7 +304,7 @@
                 <span class="dc-sub" id="dcSub">hours</span>
               </div>
             </div>
-            <p class="dial-hint">Tap a day to log a shift. The fuller a day, the longer you worked. An orange dot marks a payday.</p>
+            <p class="dial-hint">Tap a day to log a shift. The fuller a day, the longer you worked. A gold dot marks a payday.</p>
             <div class="bubbles" id="byJob" hidden></div>
           </section>
           <div class="col">

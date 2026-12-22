@@ -130,7 +130,7 @@ await test("goal, chart and month changes", { seed: person() }, async (p) => {
 
 await test("dashboard: light and dark, the month's curve, the way to payday, and shifts by job", { seed: person(), width: 1366, height: 900 }, async (p) => {
   await open(p); await wait(900); const bg = () => p.eval(() => getComputedStyle(document.body).backgroundColor + document.documentElement.dataset.theme);
-  assert.match(await bg(), /rgb\(15, 13, 30\)dark/); await p.click("[data-theme-switch]"); await wait(400); assert.match(await bg(), /rgb\(242, 240, 250\)light/);
+  assert.match(await bg(), /rgb\(0, 0, 0\)dark/); await p.click("[data-theme-switch]"); await wait(400); assert.match(await bg(), /rgb\(243, 243, 243\)light/);
   await p.reload(); await open(p); await wait(700); assert.match(await bg(), /light$/, "the choice is kept"); await p.click("[data-theme-switch]"); await wait(300); assert.match(await bg(), /dark$/);
   assert.ok(await p.eval(() => document.querySelectorAll("#earnPlot path").length >= 2), "the curve is there"); assert.ok((await p.text("#earnSay")).length > 10);
   assert.ok(await p.eval(() => document.querySelectorAll("#npRunway *").length > 1), "the days until payday");

@@ -4,7 +4,7 @@
 (function () {
   "use strict";
   const KEY = "verdiento.theme", root = document.documentElement;
-  const COLORS = { dark: "#0F0D1E", light: "#F2F0FA" };
+  const COLORS = { dark: "#000000", light: "#F3F3F3" };
   let now = "dark";
   try { if (localStorage.getItem(KEY) === "light") now = "light"; } catch { /* private mode */ }
   function apply() {

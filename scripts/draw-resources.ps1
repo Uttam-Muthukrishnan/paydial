@@ -9,16 +9,15 @@ $out = Join-Path $root "resources"
 New-Item -ItemType Directory -Force $out | Out-Null
 
 $white = [System.Drawing.Color]::White
-$lilac = [System.Drawing.Color]::FromArgb(255, 185, 168, 255)
-$coin  = [System.Drawing.Color]::FromArgb(255, 255, 176, 124)
+$black = [System.Drawing.Color]::Black
 
-# Night: violet at the top left, almost black at the bottom right, like the app itself.
-function Fill-Night($g, $w, $h, [bool]$deep = $false) {
-  if ($deep) { $a = [System.Drawing.Color]::FromArgb(255, 35, 27, 82); $b = [System.Drawing.Color]::FromArgb(255, 15, 13, 30) }
-  else { $a = [System.Drawing.Color]::FromArgb(255, 58, 44, 140); $b = [System.Drawing.Color]::FromArgb(255, 23, 18, 48) }
-  $brush = New-Object System.Drawing.Drawing2D.LinearGradientBrush (New-Object System.Drawing.PointF 0, 0), (New-Object System.Drawing.PointF $w, $h), $a, $b
-  $brush.WrapMode = [System.Drawing.Drawing2D.WrapMode]::TileFlipXY
-  $g.FillRectangle($brush, 0, 0, $w, $h)
+# Gold: a light band between two deeper golds, across the mark. The same steps as in icons/icon.svg.
+function New-Gold($x0, $y0, $k) {
+  $b = New-Object System.Drawing.Drawing2D.LinearGradientBrush (New-Object System.Drawing.PointF $x0, ($y0 + 26 * $k)), (New-Object System.Drawing.PointF ($x0 + 100 * $k), ($y0 + 66 * $k)), $white, $black
+  $m = New-Object System.Drawing.Drawing2D.ColorBlend 5
+  $m.Colors = [System.Drawing.Color[]]("#C4963A", "#E2BB55", "#F9EBB5", "#E0B751", "#BC8E30" | ForEach-Object { [System.Drawing.ColorTranslator]::FromHtml($_) }); $m.Positions = [single[]](0, 0.3, 0.5, 0.72, 1)
+  $b.WrapMode = [System.Drawing.Drawing2D.WrapMode]::TileFlipXY; $b.InterpolationColors = $m
+  return $b
 }
 
 function New-Canvas($w, $h) {
@@ -39,16 +38,17 @@ function Get-Arc($x1, $y1, $x2, $y2, $r, [bool]$sweep) {
 }
 
 # The mark, $size wide, its middle at (cx, cy). It is drawn on a field of 100 x 100 units, from 18 to 84 in height.
-function Draw-Mark($g, $cx, $cy, $size, $left = $lilac, $right = $white, $dot = $coin) {
+function Draw-Mark($g, $cx, $cy, $size, $plain = $null, $dot = $white) {
   $k = $size / 100; $x0 = $cx - 50 * $k; $y0 = $cy - 51 * $k
+  $fill = if ($plain) { New-Object System.Drawing.SolidBrush $plain } else { New-Gold $x0 $y0 $k }
   $slices = @(
-    @($left, @((Get-Arc 4.4 39.4 26.3 25.7 62 $true) + (Get-Arc 45.4 78.4 43.3 79.7 6 $false))),
-    @($right, @((Get-Arc 73.7 25.7 95.6 39.4 62 $true) + (Get-Arc 56.7 79.7 54.6 78.4 6 $false)))
+    @(, @((Get-Arc 4.4 39.4 26.3 25.7 62 $true) + (Get-Arc 45.4 78.4 43.3 79.7 6 $false))),
+    @(, @((Get-Arc 73.7 25.7 95.6 39.4 62 $true) + (Get-Arc 56.7 79.7 54.6 78.4 6 $false)))
   )
   foreach ($s in $slices) {
-    $pts = [System.Drawing.PointF[]]($s[1] | ForEach-Object { New-Object System.Drawing.PointF ($x0 + $_[0] * $k), ($y0 + $_[1] * $k) })
-    $pen = New-Object System.Drawing.Pen $s[0], (6 * $k); $pen.LineJoin = [System.Drawing.Drawing2D.LineJoin]::Round
-    $g.FillPolygon((New-Object System.Drawing.SolidBrush $s[0]), $pts); $g.DrawPolygon($pen, $pts)
+    $pts = [System.Drawing.PointF[]]($s[0] | ForEach-Object { New-Object System.Drawing.PointF ($x0 + $_[0] * $k), ($y0 + $_[1] * $k) })
+    $pen = New-Object System.Drawing.Pen $fill, (6 * $k); $pen.LineJoin = [System.Drawing.Drawing2D.LineJoin]::Round
+    $g.FillPolygon($fill, $pts); $g.DrawPolygon($pen, $pts)
   }
   $g.FillEllipse((New-Object System.Drawing.SolidBrush $dot), [single]($x0 + 37 * $k), [single]($y0 + 21 * $k), [single](26 * $k), [single](26 * $k))
 }
@@ -56,23 +56,23 @@ function Draw-Mark($g, $cx, $cy, $size, $left = $lilac, $right = $white, $dot = 
 function Save($bg, $path) { $bg[1].Dispose(); $bg[0].Save($path, [System.Drawing.Imaging.ImageFormat]::Png); $bg[0].Dispose() }
 
 # App icon, 1024 x 1024, full bleed (the stores round the corners themselves).
-$c = New-Canvas 1024 1024; Fill-Night $c[1] 1024 1024; Draw-Mark $c[1] 512 512 720; Save $c (Join-Path $out "icon-only.png")
+$c = New-Canvas 1024 1024; $c[1].Clear($black); Draw-Mark $c[1] 512 512 720; Save $c (Join-Path $out "icon-only.png")
 # The website's icons. The mark stays inside the middle 80%, so round and square masks both work.
 foreach ($i in @(@("icon-192.png", 192), @("icon-512.png", 512), @("apple-touch-icon.png", 180))) {
-  $s = $i[1]; $c = New-Canvas $s $s; Fill-Night $c[1] $s $s; Draw-Mark $c[1] ($s / 2) ($s / 2) ($s * 0.68); Save $c (Join-Path (Join-Path $root "icons") $i[0])
+  $s = $i[1]; $c = New-Canvas $s $s; $c[1].Clear($black); Draw-Mark $c[1] ($s / 2) ($s / 2) ($s * 0.68); Save $c (Join-Path (Join-Path $root "icons") $i[0])
 }
 # Android adaptive icon: background layer and a foreground inside the safe zone.
-$c = New-Canvas 1024 1024; Fill-Night $c[1] 1024 1024; Save $c (Join-Path $out "icon-background.png")
+$c = New-Canvas 1024 1024; $c[1].Clear($black); Save $c (Join-Path $out "icon-background.png")
 $c = New-Canvas 1024 1024; $c[1].Clear([System.Drawing.Color]::Transparent); Draw-Mark $c[1] 512 512 640; Save $c (Join-Path $out "icon-foreground.png")
 # Splash screens, 2732 x 2732, mark in the middle.
-$c = New-Canvas 2732 2732; Fill-Night $c[1] 2732 2732; Draw-Mark $c[1] 1366 1366 620; Save $c (Join-Path $out "splash.png")
-$c = New-Canvas 2732 2732; Fill-Night $c[1] 2732 2732 $true; Draw-Mark $c[1] 1366 1366 620; Save $c (Join-Path $out "splash-dark.png")
+$c = New-Canvas 2732 2732; $c[1].Clear($black); Draw-Mark $c[1] 1366 1366 620; Save $c (Join-Path $out "splash.png")
+$c = New-Canvas 2732 2732; $c[1].Clear($black); Draw-Mark $c[1] 1366 1366 620; Save $c (Join-Path $out "splash-dark.png")
 
 # Android notification icon: white on transparent, in the sizes Android expects.
 $res = Join-Path $root "android\app\src\main\res"
 foreach ($d in @(@("mdpi", 24), @("hdpi", 36), @("xhdpi", 48), @("xxhdpi", 72), @("xxxhdpi", 96))) {
   $s = $d[1]; $c = New-Canvas $s $s; $c[1].Clear([System.Drawing.Color]::Transparent)
-  Draw-Mark $c[1] ($s / 2) ($s / 2) ($s * 0.92) $white $white $white
+  Draw-Mark $c[1] ($s / 2) ($s / 2) ($s * 0.92) $white
   $dir = Join-Path $res ("drawable-" + $d[0])
   New-Item -ItemType Directory -Force $dir | Out-Null
   Save $c (Join-Path $dir "ic_stat_paydial.png")

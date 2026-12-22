@@ -9,6 +9,7 @@ Notable changes to Verdiento (and, before the split, Punchcard). Dates are UTC.
 - New design for the app: a dashboard on a 12-column grid for computers, a side bar for tablets, a bar at the bottom for phones. Dark at first, light with one tap
 - New on the dashboard: the way to the next payday day by day, how the month adds up compared with the last one, a day track for every shift, shifts by job, and questions to try
 - `verdiento/about/`: the project website in the same design. `wannetto/about/` leads there; its files are kept as the tag `wannetto-backup`. `about/` is unchanged
+- Colours: black, white and gold, the same in the app, the website, the logo, the icons and the store pictures. The first version in violet, lilac and orange is kept as the tag `verdiento-violet`
 - New app icons, start screens and notification icon for Android and iPhone, and pictures for both stores in German and English (`node scripts/store-pictures.mjs`)
 
 ### Privacy in both chats
