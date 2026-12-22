@@ -1,4 +1,4 @@
-# Keeps Punchcard online without anyone having to look after it.
+# Keeps Paydial online without anyone having to look after it.
 #
 # Every 6 hours this:
 #  1. Wakes the database. Free Supabase projects pause after 7 days without
@@ -118,7 +118,7 @@ jobs:
         run: |
           for i in 1 2 3; do
             code=$(curl -sSL -m 30 -o page.html -w '%{http_code}' "$SITE_URL" || echo 000)
-            if [ "$code" = "200" ] && grep -q 'Punchcard' page.html; then echo "Site: OK at $SITE_URL"; exit 0; fi
+            if [ "$code" = "200" ] && grep -q 'id="signInForm"' page.html; then echo "Site: OK at $SITE_URL"; exit 0; fi
             echo "Attempt $i: HTTP $code"; sleep 30
           done
           echo "::error::The site isn't loading. Usually a GitHub incident: see githubstatus.com"; exit 1
@@ -133,7 +133,7 @@ jobs:
         if: always()
         run: |
           {
-            echo "### Punchcard uptime"
+            echo "### Paydial uptime"
             echo "| | |"; echo "|---|---|"
             echo "| Site | $SITE_URL |"
             echo "| Database | ${SB_URL:-unknown} |"
