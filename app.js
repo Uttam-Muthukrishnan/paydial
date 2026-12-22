@@ -25,7 +25,9 @@
   const esc = (v) => String(v).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
   // Refuse to run inside another site's frame (stops "clickjacking" tricks).
-  if (window.top !== window.self) {
+  // One exception: the demo, which holds only made-up data, on Paydial's own project page (about/).
+  const SHOWCASE = (() => { try { return !!window.PaydialDemo && window.top !== window.self && window.parent === window.top && window.parent.location.origin === location.origin && /\/about\/(index\.html)?$/.test(window.parent.location.pathname); } catch { return false; } })();
+  if (window.top !== window.self && !SHOWCASE) {
     document.body.textContent = "Open Paydial directly at its own address.";
     try { window.top.location = window.self.location.href; } catch {}
     return;
@@ -97,7 +99,7 @@
     b.textContent = "Preview: changes being tested. The live app is not affected.";
     document.body.prepend(b);
   }
-  if (DEMO) {
+  if (DEMO && !SHOWCASE) {
     const b = document.createElement("div");
     b.className = "demo-banner";
     b.setAttribute("role", "note");

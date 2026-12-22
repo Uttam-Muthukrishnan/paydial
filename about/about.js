@@ -19,53 +19,150 @@
   });
   if (location.pathname.includes("/paydial-preview/")) $("#qr").src = "img/qr-preview.svg";
   const eur = (n, d = 0) => new Intl.NumberFormat(locale, { style: "currency", currency: "EUR", minimumFractionDigits: d, maximumFractionDigits: d }).format(n);
-  const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const body = document.body, scenes = all(".scene"), on = () => body.classList.contains("present");
+  let rates = null, list = [];
+
+  /* ---------- motion: can be paused, and starts paused for people who ask their device for less ---------- */
+  const calm = matchMedia("(prefers-reduced-motion: reduce)").matches; let still = calm;
+  const showStill = () => { body.classList.toggle("still", still); $("#still").setAttribute("aria-pressed", String(still)); };
+  showStill();
+  // The section being looked at. Its own small show runs, the others rest.
+  let here = null; const shows = {};
+  const enter = (id) => { if (here === id) return; const old = here; here = id; if (shows[old] && shows[old].out) shows[old].out(); $("#" + id).classList.add("seen"); if (shows[id] && !still) shows[id].in(); all(".bar nav a").forEach((a) => { if (a.hash === "#" + id) a.setAttribute("aria-current", "true"); else a.removeAttribute("aria-current"); }); };
+  const look = () => {
+    if (on()) return;
+    const max = document.documentElement.scrollHeight - innerHeight; $("#read").style.transform = `scaleX(${max > 0 ? Math.min(1, scrollY / max) : 0})`;
+    const s = scenes.find((x) => { const b = x.getBoundingClientRect(); return b.top <= innerHeight * .55 && b.bottom > innerHeight * .55; }); if (s) enter(s.id);
+  };
+  addEventListener("scroll", look, { passive: true }); addEventListener("resize", look);
+  $("#still").addEventListener("click", () => { still = !still; showStill(); const s = shows[here]; if (s) (still ? s.out : s.in)?.(); });
+  // Counts an amount up or down to its new value.
+  const tween = (el, to, write) => { const from = Number(el.dataset.v || 0), id = (el.run = (el.run || 0) + 1), t0 = performance.now(); el.dataset.v = to; if (still || document.hidden) { write(to); return; } const f = (t) => { if (el.run !== id) return; const k = Math.min(1, Math.max(0, t - t0) / 350); write(from + (to - from) * (1 - (1 - k) ** 3)); if (k < 1) requestAnimationFrame(f); }; requestAnimationFrame(f); };
 
   /* ---------- three payouts ---------- */
-  const bars = all("#same dd");
-  const setBar = (dd, net) => { dd.querySelector("i").style.setProperty("--w", net / 1000); dd.querySelector("b").textContent = eur(net); };
+  const bars = all("#same dd"), gross = $("#gRange"), same = $("#same"), KIND = [["student", 1], ["employee", 1], ["employee", 6]];
+  const setBar = (dd, net, of = 1000) => { dd.querySelector("i").style.setProperty("--w", net / of); tween(dd.querySelector("b"), net, (v) => { dd.querySelector("b").textContent = eur(v); }); };
+  function payouts() {
+    const g = Number(gross.value); gross.setAttribute("aria-valuetext", eur(g));
+    if (!rates) { bars.forEach((dd) => setBar(dd, Number(dd.dataset.net))); return; }
+    $("#h-problem").textContent = de ? `Dieselben ${eur(g)} brutto. Drei verschiedene Auszahlungen.` : `The same ${eur(g)} gross. Three different payouts.`;
+    bars.forEach((dd, k) => setBar(dd, Math.round(GermanPayroll.calculate({ state: "BE", age: 25, children: 0, gross: g, category: KIND[k][0], taxClass: KIND[k][1] }, rates).monthly.net), g));
+  }
   bars.forEach((dd) => setBar(dd, Number(dd.dataset.net)));
+  gross.addEventListener("input", payouts);
+  shows.problem = { in() { // the three amounts part in front of the audience
+    same.classList.add("go"); bars.forEach((dd) => dd.querySelector("i").style.setProperty("--w", 1)); void body.offsetWidth; same.classList.remove("go"); setTimeout(payouts, 350); } };
 
-  /* ---------- the dial ---------- */
-  // Days worked: [day, hours, job]. 0 = working student job, 1 = minijob.
-  const DAYS = [[1, 6, 0], [3, 5, 0], [5, 6, 1], [8, 6, 0], [10, 5, 0], [12, 6, 1], [15, 6, 0], [17, 5, 0], [19, 6, 1], [22, 6, 0], [24, 5, 0], [26, 6, 1], [29, 6, 0], [31, 5, 0]], RATE = [17.2, 14.6];
+  /* ---------- the dial: a month you can fill in yourself ---------- */
+  // Days worked: day -> [hours, job]. Job 0 = working student, 1 = minijob.
+  const RATE = [17.2, 14.6], work = new Map([[1, 6, 0], [3, 5, 0], [5, 6, 1], [8, 6, 0], [10, 5, 0], [12, 6, 1], [15, 6, 0], [17, 5, 0], [19, 6, 1], [22, 6, 0], [24, 5, 0], [26, 6, 1], [29, 6, 0], [31, 5, 0]].map(([d, h, k]) => [d, [h, k]]));
   const svg = $("#dial"), range = $("#dRange"), fills = [];
   const at = (r, a) => [200 + r * Math.sin(a), 200 - r * Math.cos(a)].map((n) => n.toFixed(2)).join(" ");
   const seg = (day, r0, r1) => { const s = Math.PI * 2 / 31, a = (day - 1) * s + .018, b = day * s - .018; return `M${at(r0, a)}L${at(r1, a)}A${r1} ${r1} 0 0 1 ${at(r1, b)}L${at(r0, b)}A${r0} ${r0} 0 0 0 ${at(r0, a)}Z`; };
-  const make = (tag, o, text) => { const e = document.createElementNS("http://www.w3.org/2000/svg", tag); for (const k in o) e.setAttribute(k, o[k]); if (text) e.textContent = text; svg.append(e); return e; };
+  const make = (tag, o, text, into = svg) => { const e = document.createElementNS("http://www.w3.org/2000/svg", tag); for (const k in o) e.setAttribute(k, o[k]); if (text) e.textContent = text; into.append(e); return e; };
   for (let d = 1; d <= 31; d++) {
-    make("path", { d: seg(d, 138, 194), class: "d" });
-    const w = DAYS.find((x) => x[0] === d);
-    if (w) fills.push([d, make("path", { d: seg(d, 138, 138 + 56 * w[1] / 8), class: "f" + (w[2] ? " b" : "") })]);
-    const [x, y] = at(124, (d - .5) * Math.PI * 2 / 31).split(" "); make("text", { x, y }, String(d));
+    const g = make("g", { class: "day" }); make("path", { d: seg(d, 138, 194), class: "d" }, "", g); fills[d] = make("path", {}, "", g);
+    const [x, y] = at(124, (d - .5) * Math.PI * 2 / 31).split(" "); make("text", { x, y }, String(d), g);
+    g.addEventListener("click", () => change(d));
   }
-  let rates = null;
+  const hand = make("path", { d: "M200 2A198 198 0 0 1 221 3.2", class: "hand" });
+  const paint = (d) => { const s = work.get(d); if (s) fills[d].setAttribute("d", seg(d, 138, 138 + 56 * s[0] / 8)); fills[d].setAttribute("class", "f" + (s && s[1] ? " b" : "")); };
+  for (let d = 1; d <= 31; d++) paint(d);
+  const pay = (sums) => { const base = { taxClass: 1, state: "BE", age: 25, children: 0 }; return GermanPayroll.calculate({ ...base, category: "student", gross: sums[0] }, rates).monthly.net + GermanPayroll.calculate({ ...base, category: "minijob", gross: sums[1] }, rates).monthly.net; };
   function month(day) {
-    const done = DAYS.filter((x) => x[0] <= day), gross = [0, 1].map((j) => done.filter((x) => x[2] === j).reduce((a, x) => a + x[1] * RATE[j], 0));
-    fills.forEach(([d, e]) => e.classList.toggle("on", d <= day));
+    const sums = [0, 0]; let h = 0; work.forEach(([n, k], d) => { fills[d].classList.toggle("on", d <= day); if (d <= day) { sums[k] += n * RATE[k]; h += n; } });
+    hand.style.transform = `rotate(${day * 360 / 31 - 6}deg)`;
     $("#dDay").textContent = de ? `Nach Tag ${day}` : `After day ${day}`;
-    const base = { taxClass: 1, state: "BE", age: 25, children: 0 };
-    $("#dNet").textContent = rates ? eur(GermanPayroll.calculate({ ...base, category: "student", gross: gross[0] }, rates).monthly.net + GermanPayroll.calculate({ ...base, category: "minijob", gross: gross[1] }, rates).monthly.net) : "";
-    const h = done.reduce((a, x) => a + x[1], 0);
+    if (rates) { const net = pay(sums); tween($("#dNet"), net, (v) => { $("#dNet").textContent = eur(v); }); range.setAttribute("aria-valuetext", `${$("#dDay").textContent}: ${eur(net)}`); }
     $("#dHours").textContent = de ? `netto für ${h} Stunden` : `net for ${h} hours`;
-    range.setAttribute("aria-valuetext", `${$("#dDay").textContent}: ${$("#dNet").textContent}`);
   }
-  let run = 0;
-  range.addEventListener("input", () => { run++; month(Number(range.value)); });
+  let run = 0, again = 0;
+  const halt = () => { run++; clearTimeout(again); };
+  function change(d) { // empty -> working student -> minijob -> empty
+    halt(); const s = work.get(d); if (!s) work.set(d, [6, 0]); else if (!s[1]) work.set(d, [6, 1]); else work.delete(d);
+    paint(d); range.value = 31; void svg.getBoundingClientRect(); month(31);
+  }
+  range.addEventListener("input", () => { halt(); month(Number(range.value)); });
+  range.addEventListener("keydown", (e) => { if (e.key === "Enter") { const d = Number(range.value); change(d); range.value = d; month(d); } });
   function play() {
-    const id = ++run, t0 = performance.now();
-    if (calm) { range.value = 31; month(31); return; }
-    const step = (t) => { if (id !== run) return; const d = Math.min(31, 1 + Math.floor(Math.max(0, t - t0) / 85)); if (Number(range.value) !== d || d === 1) { range.value = d; month(d); } if (d < 31) requestAnimationFrame(step); };
+    halt(); if (still || !rates) { range.value = 31; month(31); return; }
+    const id = run, t0 = performance.now(); let last = 0;
+    const step = (t) => { if (id !== run) return; const d = Math.min(31, 1 + Math.floor(Math.max(0, t - t0) / 110)); if (d !== last) { last = d; range.value = d; month(d); } if (d < 31) requestAnimationFrame(step); else again = setTimeout(play, 7000); };
     requestAnimationFrame(step);
   }
+  shows.start = { in: play, out() { halt(); range.value = 31; month(31); } };
   month(31);
+
+  /* ---------- the live phone: the real app with made-up data, showing itself until someone takes over ---------- */
+  const phone = $("#phone"), steps = all("#steps button"), shots = all("#phone img"); let frame = null, live = false, at3 = 0, tourId = 0, taken = false, asked = 0;
+  const doc = () => frame && frame.contentDocument, sleep = (ms) => new Promise((f) => setTimeout(f, ms));
+  function fit() { if (!frame) return; const k = phone.clientWidth / 390; frame.style.width = "390px"; frame.style.height = phone.clientHeight / k + "px"; frame.style.transform = `scale(${k})`; }
+  function load() {
+    if (frame) return;
+    frame = document.createElement("iframe"); frame.title = de ? "Paydial-Demo mit erfundenen Daten" : "Paydial demo with made-up data"; frame.src = "../?demo"; phone.append(frame); fit(); new ResizeObserver(fit).observe(phone);
+    frame.addEventListener("load", async () => {
+      live = false; let d; try { d = doc(); if (!new URLSearchParams(d.location.search).has("demo")) { frame.classList.remove("on"); d.location.replace(new URL("../?demo", location.href)); return; } } catch { frame.classList.remove("on"); return; }
+      d.addEventListener("pointerdown", (e) => { if (e.isTrusted) take(); }); d.addEventListener("keydown", keys);
+      for (let n = 0; n < 100; n++) { const a = d.querySelector("#app"); if (a && !a.hidden && d.querySelector("#splash").hidden) { live = true; break; } await sleep(150); }
+      if (!live) return; // the pictures stay
+      [d.documentElement, ...d.querySelectorAll("dialog, #askLog")].forEach((x) => { x.style.scrollbarWidth = "none"; }); // a phone shows no scroll bars
+      await sleep(900); frame.classList.add("on"); if (at3) act(at3);
+    });
+  }
+  function take() { taken = true; tourId++; phone.dataset.taken = "1"; steps.forEach((b) => b.classList.remove("run")); }
+  // Things done in the app must not pull the page's focus or scroll position away.
+  const quietly = (f) => { const a = document.activeElement, y = scrollY; f(); if (document.activeElement === frame) { frame.blur(); if (a && a !== body && a !== frame) a.focus({ preventScroll: true }); } if (!on() && scrollY !== y) scrollTo({ top: y, behavior: "instant" }); };
+  const QUESTIONS = de ? ["Wie lang muss meine Pause sein?", "Wie hoch ist der Mindestlohn?", "Wann ist mein nächster Zahltag?"] : ["How long must my break be?", "What is the minimum wage?", "When do I get paid next?"];
+  async function act(k) {
+    if (!live) return; const d = doc(), win = frame.contentWindow, id = ++act.id;
+    quietly(() => { d.querySelectorAll("dialog[open]").forEach((x) => x.close()); });
+    if (k === 0) win.scrollTo({ top: 0, behavior: still ? "instant" : "smooth" });
+    if (k === 1) win.scrollTo({ top: d.querySelector("#paydays").getBoundingClientRect().top + win.scrollY - 14, behavior: still ? "instant" : "smooth" });
+    if (k === 2) {
+      quietly(() => d.querySelector("[data-ask]").click()); await sleep(700);
+      const box = d.querySelector("#askBox"), q = QUESTIONS[asked++ % QUESTIONS.length];
+      for (let n = 1; n <= q.length; n++) { if (id !== act.id) return; box.value = q.slice(0, n); await sleep(still ? 0 : 45); }
+      if (id === act.id) quietly(() => d.querySelector("#askSend").click());
+    }
+  }
+  act.id = 0;
+  function step(k) { at3 = k; steps.forEach((b, n) => { if (n === k) b.setAttribute("aria-current", "step"); else b.removeAttribute("aria-current"); b.classList.remove("run"); }); shots.forEach((x, n) => x.classList.toggle("on", n === k)); act(k); }
+  async function tour() { const id = ++tourId; for (let k = at3; id === tourId && !taken && !still; k = (k + 1) % 3) { step(k); void phone.offsetWidth; steps[k].classList.add("run"); await sleep(9000); } }
+  steps.forEach((b, k) => b.addEventListener("click", () => { load(); take(); step(k); }));
+  shows.product = { in() { load(); tour(); }, out() { tourId++; act.id++; steps.forEach((b) => b.classList.remove("run")); } };
+  new IntersectionObserver((e, o) => { if (e.some((x) => x.isIntersecting)) { o.disconnect(); load(); } }, { rootMargin: "700px" }).observe(phone);
+
+  /* ---------- hours at the minimum wage ---------- */
+  const hours = $("#hRange");
+  function wage() {
+    const h = Number(hours.value), m = list.map((r) => Math.round(h * r.minimumWage * 52 / 12)); $("#hNow").textContent = de ? `${h} Stunden pro Woche` : `${h} hours a week`; hours.setAttribute("aria-valuetext", $("#hNow").textContent);
+    $("#hOut").textContent = list.map((r, k) => `${r.year}: ${eur(m[k])}`).join(", ") + (de ? " brutto im Monat" : " gross a month");
+  }
+  hours.addEventListener("input", wage);
+
+  /* ---------- what leaves the device ---------- */
+  const lane = $("#lane"), items = all("#lane .box button"), say = $("#laneSay"); let laneTimer = 0, laneAt = 0, flight = null;
+  function send(b, spoken) {
+    const goes = !!b.dataset.go, a = b.getBoundingClientRect(), box = lane.getBoundingClientRect(), wire = $(".wire").getBoundingClientRect(), srv = goes ? all("#arrived span")[items.indexOf(b)] : null;
+    items.forEach((x) => x.setAttribute("aria-pressed", String(x === b))); say.setAttribute("aria-live", spoken ? "polite" : "off");
+    say.textContent = b.textContent + ": " + (goes ? (de ? "wird verschlüsselt an Ihr Konto übertragen." : "sent encrypted to your account.") : (de ? "bleibt auf dem Gerät." : "stays on the device."));
+    if (flight) { flight.cancel(); flight = null; } all("#lane .token").forEach((x) => x.remove());
+    if (still) return;
+    const tok = document.createElement("span"); tok.className = "token"; tok.textContent = b.textContent; tok.setAttribute("aria-hidden", "true"); lane.append(tok);
+    const p = (r) => `translate(${r.left - box.left}px, ${r.top - box.top}px)`, from = p(a), down = wire.height > wire.width;
+    const edge = down ? `translate(${wire.left - box.left - a.width / 2}px, ${wire.top - box.top - a.height * .8}px)` : `translate(${wire.left - box.left - a.width * .8}px, ${wire.top - box.top - a.height / 2}px)`;
+    flight = tok.animate(goes ? [{ transform: from }, { transform: edge, offset: .4, easing: "ease-in-out" }, { transform: p(srv.getBoundingClientRect()) }] : [{ transform: from }, { transform: edge, offset: .4, easing: "ease-out" }, { transform: edge, offset: .55 }, { transform: from }], { duration: 1700, easing: "ease-in-out" });
+    flight.onfinish = () => { tok.remove(); if (srv) srv.animate([{ transform: "scale(1)" }, { transform: "scale(1.12)" }, { transform: "scale(1)" }], { duration: 400 }); };
+  }
+  items.forEach((b) => b.addEventListener("click", () => { clearInterval(laneTimer); laneTimer = -1; send(b, true); }));
+  shows.trust = { in() { if (laneTimer === -1) return; const next = () => send(items[laneAt++ % items.length]); clearInterval(laneTimer); next(); laneTimer = setInterval(next, 3400); }, out() { if (laneTimer !== -1) clearInterval(laneTimer); } };
 
   /* ---------- figures ---------- */
   const get = async (p) => { const r = await fetch("../api/v1/" + p); if (!r.ok) throw new Error(p); return r.json(); };
   (async () => {
     const years = (await get("index.json")).countries.DE.years, y = new Date().getFullYear();
     const now = Object.keys(years).map(Number).filter((n) => n <= y).sort((a, b) => a - b).pop();
-    const list = await Promise.all([now, now + 1].filter((n) => years[n]).map((n) => get(years[n])));
+    list = await Promise.all([now, now + 1].filter((n) => years[n]).map((n) => get(years[n])));
     rates = list[0];
     const dec = (n) => eur(n, Number.isInteger(n) ? 0 : 2);
     const rows = [
@@ -79,47 +176,45 @@
     $("#figs thead tr").append(...list.map((r) => cell("th", String(r.year), "col")));
     rows.forEach(([n, f]) => { const tr = document.createElement("tr"); tr.append(cell("th", n, "row"), ...list.map((r) => cell("td", f(r)))); $("#figs tbody").append(tr); });
     $("#checked").textContent = new Date(list.map((r) => r.updated).sort().pop() + "T12:00:00").toLocaleDateString(locale, { day: "numeric", month: "long", year: "numeric" });
-    play();
-  })().catch(() => { $("#figs").parentElement.hidden = true; $(".dial").hidden = true; }); // the rest of the page doesn't depend on it
+    payouts(); wage(); month(31); if (here === "start" && !still) play();
+  })().catch(() => { $("#figs").parentElement.hidden = true; $(".dial").hidden = true; $(".gross").hidden = true; $("#hours").hidden = true; }); // the rest of the page doesn't depend on it
 
   /* ---------- presentation mode ---------- */
-  const scenes = all(".scene"), body = document.body, deck = $("#deck"); let n = 0;
-  const on = () => body.classList.contains("present");
+  const deck = $("#deck"); let n = 0;
   function go(i) {
     n = Math.max(0, Math.min(scenes.length - 1, i));
-    scenes.forEach((s, k) => s.classList.toggle("here", k === n));
+    scenes.forEach((s, k) => { s.classList.toggle("here", k === n); s.classList.toggle("back", k < n); });
     $("#count").textContent = `${n + 1} / ${scenes.length}`; $("#prev").disabled = n === 0; $("#next").disabled = n === scenes.length - 1;
     history.replaceState(null, "", "#" + scenes[n].id);
-    if (n === 0 && rates) play();
-    if (scenes[n].id === "problem" && !calm) { // the three amounts part in front of the audience
-      bars.forEach((dd) => dd.querySelector("i").style.setProperty("--w", 1)); void body.offsetWidth;
-      setTimeout(() => bars.forEach((dd) => setBar(dd, Number(dd.dataset.net))), 350);
-    }
+    if (document.activeElement !== $("#next")) (n === scenes.length - 1 ? $("#prev") : $("#next")).focus({ preventScroll: true }); // the clicker keeps working after a slider or the phone was used
+    enter(scenes[n].id);
   }
   function start() {
     const top = scenes.findIndex((s) => s.getBoundingClientRect().bottom > innerHeight / 2);
-    all("img[loading]").forEach((i) => { i.loading = "eager"; });
-    body.classList.add("present"); deck.hidden = false; go(Math.max(0, top)); $("#next").focus({ preventScroll: true });
+    load(); if (here && shows[here] && shows[here].out) shows[here].out(); here = null;
+    body.classList.add("present"); deck.hidden = false; go(Math.max(0, top)); scenes.forEach((s) => { s.scrollTop = 0; });
     if (document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(() => {});
   }
   function stop() {
     if (!on()) return;
-    body.classList.remove("present"); deck.hidden = true; scenes[n].scrollIntoView({ behavior: "instant" }); $("#present").focus({ preventScroll: true });
+    body.classList.remove("present"); deck.hidden = true; scenes[n].scrollIntoView({ behavior: "instant" }); $("#present").focus({ preventScroll: true }); look();
     if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
   }
   $("#present").addEventListener("click", start); $("#leave").addEventListener("click", stop);
   $("#prev").addEventListener("click", () => go(n - 1)); $("#next").addEventListener("click", () => go(n + 1));
   document.addEventListener("fullscreenchange", () => { if (!document.fullscreenElement) stop(); });
-  document.addEventListener("keydown", (e) => {
+  function keys(e) { // also listens inside the phone, so the clicker works after someone tapped the app
     if (!on() || e.ctrlKey || e.metaKey || e.altKey) return;
     if (e.key === "Escape") { stop(); return; }
-    if (e.target.id === "dRange" && /^(Arrow|Home|End|Page)/.test(e.key)) return; // the slider keeps its own keys
+    if (e.target.matches("input, textarea, select") && !/^Page/.test(e.key)) return; // sliders and text boxes keep their own keys, clickers send Page keys
     const to = { ArrowRight: n + 1, ArrowDown: n + 1, PageDown: n + 1, ArrowLeft: n - 1, ArrowUp: n - 1, PageUp: n - 1, Home: 0, End: scenes.length - 1 }[e.key];
     if (to !== undefined) { e.preventDefault(); go(to); }
     else if (e.key === " " && !e.target.closest("button, a")) { e.preventDefault(); go(n + 1); }
-  });
+  }
+  document.addEventListener("keydown", keys);
   // Swipe on a tablet or phone.
   let x0 = null;
-  document.addEventListener("touchstart", (e) => { x0 = on() && e.target.id !== "dRange" ? e.touches[0].clientX : null; }, { passive: true });
+  document.addEventListener("touchstart", (e) => { x0 = on() && !e.target.closest("input") ? e.touches[0].clientX : null; }, { passive: true });
   document.addEventListener("touchend", (e) => { if (x0 === null) return; const d = e.changedTouches[0].clientX - x0; if (Math.abs(d) > 60) go(n + (d < 0 ? 1 : -1)); });
+  look();
 })();

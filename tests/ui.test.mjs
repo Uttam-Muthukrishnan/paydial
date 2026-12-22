@@ -209,6 +209,7 @@ const ask = async (p, q) => { const n = await p.eval(() => document.querySelecto
 for (const lang of ["en", "de"]) await test(`the demo opens without an account and saves nothing: ${lang}`, { path: "/", query: "?demo", lang }, async (p) => {
   await open(p); await wait(900);
   assert.ok(await p.eval(() => document.querySelectorAll("#paydayList li").length) >= 2);
+  if (lang === "de") assert.ok(!/\btax\b|insurance/.test(await p.text("#paydayList")), "English in the paydays list");
   const n = await p.eval(() => document.querySelectorAll("#shiftList li").length);
   await p.click("#addShiftBtn"); await wait(600); await set(p, "#shiftForm [name=start]", "00:10"); await set(p, "#shiftForm [name=end]", "02:10"); await p.click("#shiftForm button[type=submit]");
   await p.until((n) => document.querySelectorAll("#shiftList li").length === n, 6000, n + 1);
@@ -259,9 +260,11 @@ await test("assistant: AI only after consent, never with your own numbers", { se
 for (const [lang, width] of [["en", 1280], ["de", 390], ["de", 320]]) await test(`project website: opens, fits, one language: ${lang}, ${width}`, { path: "/about/", lang, width, height: 800 }, async (p) => {
   await p.until(() => document.querySelectorAll("#figs tbody tr").length === 5, 15000);
   assert.ok(await p.eval(() => document.documentElement.scrollWidth <= innerWidth), "scrolls sideways");
-  await p.eval(() => document.querySelectorAll("img").forEach((i) => { i.loading = "eager"; }));
+  assert.equal(await p.eval(() => innerWidth), width, "something is wider than the screen");
   await p.until(() => [...document.images].every((i) => i.complete && i.naturalWidth), 8000);
-  if (lang === "de") assert.deepEqual(await p.eval(() => [...document.querySelectorAll("[data-de]")].filter((e) => e.textContent !== e.dataset.de).length + [...document.querySelectorAll("main h1, main h2, main h3, main p, main li, main dt, main dd, .foot a")].filter((e) => !e.children.length && e.textContent.trim() && !e.dataset.de).length), 0, "English left over");
+  // Texts that change as you use the page are checked on their own.
+  if (lang === "de") assert.match(await p.eval(() => ["h-problem", "laneSay", "hOut", "dDay", "dHours", "hNow"].map((i) => document.getElementById(i).textContent).join("|")), /^Dieselben 1\.000.€ brutto\..*\|[^|]*(Gerät|übertragen)[^|]*\|2026: .* brutto im Monat\|Nach Tag \d+\|netto für \d+ Stunden\|10 Stunden pro Woche$/);
+  if (lang === "de") assert.deepEqual(await p.eval(() => [...document.querySelectorAll("[data-de]:not(#h-problem, #laneSay)")].filter((e) => e.textContent !== e.dataset.de).length + [...document.querySelectorAll("main h1, main h2, main h3, main p, main li, main dt, main dd, .foot a")].filter((e) => !e.children.length && e.textContent.trim() && !e.dataset.de && e.id !== "hOut").length), 0, "English left over");
   // The amounts on the page must be what the calculator gives.
   const nets = await p.eval(async () => { const r = await (await fetch("../api/v1/de/2026.json")).json(), o = { state: "BE", age: 25, children: 0, gross: 1000 }; return [["student", 1], ["employee", 1], ["employee", 6]].map(([category, taxClass]) => Math.round(GermanPayroll.calculate({ ...o, category, taxClass }, r).monthly.net)); });
   assert.deepEqual(await p.eval(() => [...document.querySelectorAll("#same dd")].map((e) => Number(e.dataset.net))), nets);
@@ -272,12 +275,48 @@ for (const [lang, width, height] of [["en", 1920, 1080], ["de", 1280, 720], ["de
   await p.eval(() => { document.documentElement.requestFullscreen = null; }); await p.click("#present");
   for (let i = 1; i <= 7; i++) {
     await p.until((t) => document.querySelector("#count").textContent === t, 4000, `${i} / 7`); await wait(150);
-    assert.ok(await p.eval(() => { const s = document.querySelector(".here"); return s.scrollHeight <= s.clientHeight + 1 && s.scrollWidth <= s.clientWidth + 1; }), `slide ${i} is cut off`);
-    assert.equal(await p.eval(() => [...document.querySelectorAll(".scene")].filter((s) => s.offsetHeight).length), 1);
+    assert.ok(await p.eval(() => { const r = document.querySelector(".here .in").getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight && [...document.querySelectorAll(".here .in *")].every((e) => { const b = e.getBoundingClientRect(); return e.closest("#phone, .wire, .token") || (b.left >= -1 && b.right <= innerWidth + 1); }); }), `slide ${i} is cut off`);
+    assert.equal(await p.eval(() => [...document.querySelectorAll(".scene")].filter((s) => getComputedStyle(s).visibility === "visible").length), 1);
     await p.key("PageDown");
   }
   assert.equal(await p.text("#count"), "7 / 7"); await p.key("Home"); assert.equal(await p.text("#count"), "1 / 7");
   await p.key("Escape"); assert.equal(await p.eval(() => document.body.classList.contains("present") || !document.querySelector("#deck").hidden), false);
+});
+
+await test("project website: the controls work", { path: "/about/", width: 1280, height: 900 }, async (p) => {
+  await p.until(() => document.querySelectorAll("#figs tbody tr").length === 5, 15000);
+  const num = async (s) => Number((await p.text(s)).replace(/\D/g, ""));
+  await p.eval(() => document.querySelectorAll("#dial .day")[1].dispatchEvent(new MouseEvent("click", { bubbles: true }))); await wait(600); // day 2 was free
+  assert.equal(await p.text("#dHours"), "net for 85 hours"); const more = await num("#dNet");
+  await p.eval(() => { for (let i = 0; i < 2; i++) document.querySelectorAll("#dial .day")[1].dispatchEvent(new MouseEvent("click", { bubbles: true })); }); await wait(600);
+  assert.equal(await p.text("#dHours"), "net for 79 hours"); assert.ok(await num("#dNet") < more);
+  await set(p, "#gRange", "2000"); await wait(600); assert.match(await p.text("#h-problem"), /€2,000/); const two = await num("#same b"); assert.ok(two > 1500 && two < 2000, String(two));
+  await set(p, "#hRange", "20"); assert.match(await p.text("#hOut"), /2026: €1,205, 2027: €1,265 gross/);
+  await p.click("#lane [data-go='']"); assert.match(await p.text("#laneSay"), /stays on the device/);
+  await p.click("#still"); assert.ok(await p.eval(() => document.body.classList.contains("still")));
+});
+
+await test("project website: the live app shows itself, and the clicker still works after using it", { path: "/about/", width: 1280, height: 900 }, async (p) => {
+  await p.until(() => document.querySelectorAll("#figs tbody tr").length === 5, 15000);
+  await p.eval(() => document.querySelector("#product").scrollIntoView({ behavior: "instant" })); await p.until(() => document.querySelector("#phone iframe.on"), 15000);
+  assert.equal(await p.eval(() => document.querySelector("iframe").contentDocument.querySelectorAll(".demo-banner").length), 0);
+  const y = await p.eval(() => scrollY); await p.click("[data-step='2']");
+  await p.until(() => /30 minutes/.test(document.querySelector("iframe").contentDocument.querySelector("#askLog .msg:last-child")?.textContent), 9000);
+  assert.ok(Math.abs(await p.eval(() => scrollY) - y) < 400, "the page jumped");
+  await p.eval(() => { document.documentElement.requestFullscreen = null; }); await p.click("#present"); const n = await p.text("#count");
+  await p.eval(() => { const d = document.querySelector("iframe").contentDocument; d.querySelector("#askBox").dispatchEvent(new d.defaultView.KeyboardEvent("keydown", { key: "PageDown", bubbles: true })); });
+  assert.notEqual(await p.text("#count"), n);
+});
+
+await test("project website: nothing moves for people who ask for less motion", { path: "/about/", calm: true, width: 1280, height: 900 }, async (p) => {
+  await p.until(() => document.querySelectorAll("#figs tbody tr").length === 5, 15000); await wait(400);
+  assert.equal(await p.text("#dDay"), "After day 31"); assert.equal(await p.eval(() => document.getAnimations().filter((a) => a.playState === "running").length), 0);
+});
+
+await test("the app still refuses to run inside a frame, apart from the demo on the project page", { path: "/about/", width: 1280, height: 900 }, async (p) => {
+  const text = (at, src) => p.eval(async (at, src) => { history.replaceState(null, "", at); const f = document.createElement("iframe"); f.src = src; let last = ""; f.sandbox = "allow-scripts allow-same-origin"; document.body.append(f); for (let i = 0; i < 60; i++) { await new Promise((r) => setTimeout(r, 100)); last = f.contentDocument?.body?.textContent.trim() || ""; if (/^Open Paydial directly/.test(last)) break; } f.remove(); return last.slice(0, 40); }, at, src);
+  assert.match(await text("/about/", "/index.html"), /^Open Paydial directly/); // the real app, even on the project page
+  assert.match(await text("/elsewhere/", "/index.html?demo"), /^Open Paydial directly/); // the demo, on any other page
 });
 
 await b.stop();

@@ -571,7 +571,7 @@
     [/^(.+), so far$/, "$1, bisher"],
     [/^(.+), finished$/, "$1, abgeschlossen"],
     [/^of (.+) gross$/, "von $1 brutto"],
-    [/^Main job, class (.+)$/, "Hauptjob, Klasse $1"],
+    [/^Main job, class ([IV]+)$/, "Hauptjob, Klasse $1"],
     [/^(Minijob rules|Main job, class [IV]+|Second job, class VI): tax (.+), insurance (.+)$/, (m, r, t, i) => `${tr(r)}: Steuer ${t}, Sozialabgaben ${i}`],
     [/^ ?\(removed\)$/, " (entfernt)"],
     [/^To your bank account on$/, "Auf Ihr Konto am"],
