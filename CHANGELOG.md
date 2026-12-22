@@ -19,6 +19,7 @@ Notable changes to Verdiento (and, before the split, Punchcard). Dates are UTC.
 
 ### Website on small screens
 - A menu with all sections; before, the links were missing below 1120 px. Presentation mode shows how far the talk is
+- Says what a midijob is, and names it next to the minijob, so the word isn't taken for a typing mistake
 
 ### Privacy in both chats
 - Personal details are taken out on the device before a question can reach the AI, and again on the server. The exact text is shown first and can be refused
