@@ -22,6 +22,10 @@
   const body = document.body, scenes = all(".scene"), on = () => body.classList.contains("present");
   let rates = null, list = [];
 
+  // Headlines rise word by word. The words stay plain text, so they are read and copied as before.
+  all("main h1, main h2:not(#h-problem)").forEach((h) => { const words = h.textContent.split(" "); h.textContent = ""; words.forEach((w, k) => { const o = document.createElement("span"), i = document.createElement("span"); o.className = "w"; i.textContent = w; i.style.transitionDelay = k * 45 + "ms"; o.append(i); if (k) h.append(" "); h.append(o); }); });
+  body.classList.add("moves");
+
   /* ---------- motion: can be paused, and starts paused for people who ask their device for less ---------- */
   const calm = matchMedia("(prefers-reduced-motion: reduce)").matches; let still = calm;
   const showStill = () => { body.classList.toggle("still", still); $("#still").setAttribute("aria-pressed", String(still)); };
@@ -31,17 +35,37 @@
   const enter = (id) => { if (here === id) return; const old = here; here = id; if (shows[old] && shows[old].out) shows[old].out(); $("#" + id).classList.add("seen"); if (shows[id] && !still) shows[id].in(); all(".bar nav a").forEach((a) => { if (a.hash === "#" + id) a.setAttribute("aria-current", "true"); else a.removeAttribute("aria-current"); }); };
   const look = () => {
     if (on()) return;
+    $(".bar").classList.toggle("solid", scrollY > 40); follow();
     const max = document.documentElement.scrollHeight - innerHeight; $("#read").style.transform = `scaleX(${max > 0 ? Math.min(1, scrollY / max) : 0})`;
     const s = scenes.find((x) => { const b = x.getBoundingClientRect(); return b.top <= innerHeight * .55 && b.bottom > innerHeight * .55; }); if (s) enter(s.id);
   };
   addEventListener("scroll", look, { passive: true }); addEventListener("resize", look);
-  $("#still").addEventListener("click", () => { still = !still; showStill(); const s = shows[here]; if (s) (still ? s.out : s.in)?.(); });
+  $("#still").addEventListener("click", () => { still = !still; showStill(); glide(); const s = shows[here]; if (s) (still ? s.out : s.in)?.(); });
   // Counts an amount up or down to its new value.
   const tween = (el, to, write) => { const from = Number(el.dataset.v || 0), id = (el.run = (el.run || 0) + 1), t0 = performance.now(); el.dataset.v = to; if (still || document.hidden) { write(to); return; } const f = (t) => { if (el.run !== id) return; const k = Math.min(1, Math.max(0, t - t0) / 350); write(from + (to - from) * (1 - (1 - k) ** 3)); if (k < 1) requestAnimationFrame(f); }; requestAnimationFrame(f); };
 
+  /* ---------- the opening: two paydays in space ---------- */
+  // They lean towards the pointer and drift apart on the way down. Everything eases to its place and then rests.
+  const stage = $("#stage"), aim = { x: 0, y: 0, s: 0 }, pos = { x: 0, y: 0, s: 0 }; let gliding = 0;
+  function glide() { if (!gliding) gliding = requestAnimationFrame(drift); }
+  function drift() {
+    gliding = 0; if (still) { aim.x = aim.y = aim.s = pos.x = pos.y = pos.s = 0; }
+    let far = false; for (const k in pos) { pos[k] += (aim[k] - pos[k]) * .085; if (Math.abs(aim[k] - pos[k]) > .0008) far = true; else pos[k] = aim[k]; stage.style.setProperty("--" + k, pos[k].toFixed(4)); }
+    if (far) glide();
+  }
+  if (matchMedia("(hover: hover)").matches) $("#start").addEventListener("pointermove", (e) => { aim.x = e.clientX / innerWidth * 2 - 1; aim.y = e.clientY / innerHeight * 2 - 1; glide(); });
+  addEventListener("scroll", () => { if (scrollY < innerHeight * 1.5) { aim.s = Math.min(1, scrollY / innerHeight); glide(); } }, { passive: true });
+
+  // What Paydial covers: takes turns until someone picks one.
+  const keyBtns = all("#keys button"), covers = all(".cover"); let cover = 0, coverTimer = 0, chosen = false;
+  const showCover = (k) => { cover = k; keyBtns.forEach((b, i) => { b.setAttribute("aria-pressed", String(i === k)); b.classList.remove("run"); }); covers.forEach((c, i) => c.classList.toggle("on", i === k)); };
+  const nextCover = () => { clearTimeout(coverTimer); if (chosen || still) return; void body.offsetWidth; keyBtns[cover].classList.add("run"); coverTimer = setTimeout(() => { showCover((cover + 1) % covers.length); nextCover(); }, 4500); };
+  keyBtns.forEach((b, k) => b.addEventListener("click", () => { chosen = true; clearTimeout(coverTimer); showCover(k); }));
+  shows.start = { in: nextCover, out() { clearTimeout(coverTimer); keyBtns.forEach((b) => b.classList.remove("run")); } };
+
   /* ---------- three payouts ---------- */
-  const bars = all("#same dd"), gross = $("#gRange"), same = $("#same"), KIND = [["student", 1], ["employee", 1], ["employee", 6]];
-  const setBar = (dd, net, of = 1000) => { dd.querySelector("i").style.setProperty("--w", net / of); tween(dd.querySelector("b"), net, (v) => { dd.querySelector("b").textContent = eur(v); }); };
+  const bars = all("#same dd[data-net]"), losses = all("#same .loss span"), gross = $("#gRange"), same = $("#same"), KIND = [["student", 1], ["employee", 1], ["employee", 6]];
+  const setBar = (dd, net, of = 1000) => { dd.querySelector("i").style.setProperty("--w", net / of); tween(dd.querySelector("b"), net, (v) => { dd.querySelector("b").textContent = eur(v); }); losses[bars.indexOf(dd)].textContent = de ? `${eur(of - net)} Abzüge` : `${eur(of - net)} taken off`; };
   function payouts() {
     const g = Number(gross.value); gross.setAttribute("aria-valuetext", eur(g));
     if (!rates) { bars.forEach((dd) => setBar(dd, Number(dd.dataset.net))); return; }
@@ -83,7 +107,17 @@
   const hand = make("path", { d: "M200 2A198 198 0 0 1 221 3.2", class: "hand" });
   const paint = (d) => { const s = work.get(d); if (s) fills[d].setAttribute("d", seg(d, 138, 138 + 56 * s[0] / 8)); fills[d].setAttribute("class", "f" + (s && s[1] ? " b" : "")); };
   for (let d = 1; d <= 31; d++) paint(d);
-  const pay = (sums) => { const base = { taxClass: 1, state: "BE", age: 25, children: 0 }; return GermanPayroll.calculate({ ...base, category: "student", gross: sums[0] }, rates).monthly.net + GermanPayroll.calculate({ ...base, category: "minijob", gross: sums[1] }, rates).monthly.net; };
+  // The same ring, small: on the cards with the days of that job, and between the words that run past.
+  const ring = (el, lit) => { for (let d = 1; d <= 31; d++) make("path", { d: seg(d, 118, 194), class: lit(d) ? "l" : "" }, "", el); };
+  all("#stage svg").forEach((el, k) => ring(el, (d) => work.has(d) && work.get(d)[1] === k));
+  all("#runLine svg").forEach((el, k) => ring(el, (d) => d <= 6 + k * 5));
+  $("#runLine").append(...[...$("#runLine").children].map((e) => e.cloneNode(true)));
+  const nets = (sums) => ["student", "minijob"].map((category, k) => GermanPayroll.calculate({ taxClass: 1, state: "BE", age: 25, children: 0, category, gross: sums[k] }, rates).monthly.net), pay = (sums) => nets(sums)[0] + nets(sums)[1];
+  function cards() { // the paydays on the cards: calculated like everything else, with the next 15th and the next 1st
+    const sums = [0, 0]; work.forEach(([n, k]) => { sums[k] += n * RATE[k]; }); const [a, b] = nets(sums), t = new Date(), y = t.getFullYear(), m = t.getMonth(), amounts = all("#stage b"), days = all("#stage small");
+    [a, b, a + b].forEach((v, k) => { amounts[k].textContent = eur(v); });
+    [new Date(y, m + (t.getDate() >= 15 ? 1 : 0), 15), new Date(y, m + 1, 1)].forEach((d, k) => { const s = d.toLocaleDateString(locale, { day: "numeric", month: "long" }); days[k].textContent = de ? `Zahltag ${s}` : `Payday ${s}`; });
+  }
   function month(day) {
     const sums = [0, 0]; let h = 0; work.forEach(([n, k], d) => { fills[d].classList.toggle("on", d <= day); if (d <= day) { sums[k] += n * RATE[k]; h += n; } });
     hand.style.transform = `rotate(${day * 360 / 31 - 6}deg)`;
@@ -105,7 +139,7 @@
     const step = (t) => { if (id !== run) return; const d = Math.min(31, 1 + Math.floor(Math.max(0, t - t0) / 110)); if (d !== last) { last = d; range.value = d; month(d); } if (d < 31) requestAnimationFrame(step); else again = setTimeout(play, 7000); };
     requestAnimationFrame(step);
   }
-  shows.start = { in: play, out() { halt(); range.value = 31; month(31); } };
+  shows.month = { in: play, out() { halt(); range.value = 31; month(31); } };
   month(31);
 
   /* ---------- the live phone: the real app with made-up data, showing itself until someone takes over ---------- */
@@ -126,9 +160,19 @@
       await sleep(900); frame.classList.add("on"); if (at3) act(at3);
     });
   }
+  const shield = $("#shield");
+  shield.addEventListener("click", () => { load(); take(); shield.hidden = true; });
+  phone.addEventListener("pointerleave", (e) => { if (e.pointerType === "mouse") shield.hidden = false; });
+  // On a large screen the section stays in place while its three steps go by with the scrolling.
+  const tall = $("#product"), wide = matchMedia("(min-width: 901px) and (min-height: 600px)"), pinned = () => wide.matches && !on(); let part = -1;
+  function follow() {
+    if (!pinned()) return; const r = tall.getBoundingClientRect(), p = Math.min(.9999, Math.max(0, -r.top / (r.height - innerHeight))), k = Math.floor(p * 3);
+    steps.forEach((b, n) => b.style.setProperty("--p", Math.min(1, Math.max(0, p * 3 - n)).toFixed(3)));
+    if (k !== part) { part = k; if (k !== at3) step(k); }
+  }
   function take() { taken = true; tourId++; phone.dataset.taken = "1"; steps.forEach((b) => b.classList.remove("run")); }
   // Things done in the app must not pull the page's focus or scroll position away.
-  const quietly = (f) => { const a = document.activeElement, y = scrollY; f(); if (document.activeElement === frame) { frame.blur(); if (a && a !== body && a !== frame) a.focus({ preventScroll: true }); } if (!on() && scrollY !== y) scrollTo({ top: y, behavior: "instant" }); };
+  const quietly = (f) => { const a = document.activeElement, y = scrollY; f(); if (document.activeElement === frame) { frame.blur(); if (a && a !== body && a !== frame) a.focus({ preventScroll: true }); } if (!on() && Math.abs(scrollY - y) > 200) scrollTo({ top: y, behavior: "instant" }); };
   const QUESTIONS = de ? ["Wie lang muss meine Pause sein?", "Wie hoch ist der Mindestlohn?", "Wann ist mein nächster Zahltag?"] : ["How long must my break be?", "What is the minimum wage?", "When do I get paid next?"];
   async function act(k) {
     if (!live) return; const d = doc(), win = frame.contentWindow, id = ++act.id;
@@ -143,19 +187,11 @@
     }
   }
   act.id = 0;
-  function step(k) { at3 = k; steps.forEach((b, n) => { if (n === k) b.setAttribute("aria-current", "step"); else b.removeAttribute("aria-current"); b.classList.remove("run"); }); shots.forEach((x, n) => x.classList.toggle("on", n === k)); act(k); }
-  async function tour() { const id = ++tourId; for (let k = at3; id === tourId && !taken && !still; k = (k + 1) % 3) { step(k); void phone.offsetWidth; steps[k].classList.add("run"); await sleep(9000); } }
+  function step(k) { at3 = k; steps.forEach((b, n) => { if (n === k) b.setAttribute("aria-current", "step"); else b.removeAttribute("aria-current"); b.classList.remove("run"); }); shots.forEach((x, n) => x.classList.toggle("on", n === k)); phone.dataset.at = k; act(k); }
+  async function tour() { const id = ++tourId; if (pinned()) { act(at3); return; } for (let k = at3; id === tourId && !taken && !still; k = (k + 1) % 3) { step(k); void phone.offsetWidth; steps[k].classList.add("run"); await sleep(9000); } }
   steps.forEach((b, k) => b.addEventListener("click", () => { load(); take(); step(k); }));
   shows.product = { in() { load(); tour(); }, out() { tourId++; act.id++; steps.forEach((b) => b.classList.remove("run")); } };
   new IntersectionObserver((e, o) => { if (e.some((x) => x.isIntersecting)) { o.disconnect(); load(); } }, { rootMargin: "700px" }).observe(phone);
-
-  /* ---------- hours at the minimum wage ---------- */
-  const hours = $("#hRange");
-  function wage() {
-    const h = Number(hours.value), m = list.map((r) => Math.round(h * r.minimumWage * 52 / 12)); $("#hNow").textContent = de ? `${h} Stunden pro Woche` : `${h} hours a week`; hours.setAttribute("aria-valuetext", $("#hNow").textContent);
-    $("#hOut").textContent = list.map((r, k) => `${r.year}: ${eur(m[k])}`).join(", ") + (de ? " brutto im Monat" : " gross a month");
-  }
-  hours.addEventListener("input", wage);
 
   /* ---------- what leaves the device ---------- */
   const lane = $("#lane"), items = all("#lane .box button"), say = $("#laneSay"); let laneTimer = 0, laneAt = 0, flight = null;
@@ -193,8 +229,8 @@
     $("#figs thead tr").append(...list.map((r) => cell("th", String(r.year), "col")));
     rows.forEach(([n, f]) => { const tr = document.createElement("tr"); tr.append(cell("th", n, "row"), ...list.map((r) => cell("td", f(r)))); $("#figs tbody").append(tr); });
     $("#checked").textContent = new Date(list.map((r) => r.updated).sort().pop() + "T12:00:00").toLocaleDateString(locale, { day: "numeric", month: "long", year: "numeric" });
-    payouts(); wage(); month(31); if (here === "start" && !still) play();
-  })().catch(() => { $("#figs").parentElement.hidden = true; $(".dial").hidden = true; $(".gross").hidden = true; $("#hours").hidden = true; }); // the rest of the page doesn't depend on it
+    payouts(); month(31); cards(); if (here === "month" && !still) play();
+  })().catch(() => { $("#figs").parentElement.hidden = true; $("#month").hidden = true; stage.hidden = true; $(".gross").hidden = true; }); // the rest of the page doesn't depend on it
 
   /* ---------- presentation mode ---------- */
   const deck = $("#deck"); let n = 0;
