@@ -4,25 +4,11 @@
 // counts the question against the limits in the database, and only then asks Claude. Questions are never stored or logged here.
 import Anthropic from "npm:@anthropic-ai/sdk@1.24.0";
 import { createClient } from "npm:@supabase/supabase-js@2.121.0";
-import { answer, BadRequest, digest, readInput, systemPrompt } from "./core.mjs";
+import { BadRequest, readInput, systemPrompt } from "./core.mjs";
+import { answerStream, berlinDay, knowledge } from "./shared.mjs";
 
 const ORIGINS = ["https://uttam-muthukrishnan.github.io", "https://localhost", "capacitor://localhost"];
-const RULES = "https://uttam-muthukrishnan.github.io/paydial/api/v1/";
 const client = new Anthropic({ apiKey: Deno.env.get("ANTHROPIC_API_KEY") ?? "", maxRetries: 1 });
-
-// The same files the app uses, so a new year or a corrected rule reaches the assistant without a new deployment.
-let known: { at: number; rates: unknown[]; topics: string[] } = { at: 0, rates: [], topics: [] };
-async function knowledge(year: number) {
-  if (Date.now() - known.at < 3600_000) return known;
-  const get = async (p: string) => { const r = await fetch(RULES + p, { signal: AbortSignal.timeout(4000) }); if (!r.ok) throw new Error(p); return r.json(); };
-  try {
-    const [book, index] = await Promise.all([get("rules/de.json"), get("index.json")]);
-    const years = index.countries.DE.years;
-    const files = await Promise.all([year, year + 1].filter((y) => years[y]).map((y) => get(years[y])));
-    known = { at: Date.now(), ...digest(files, book) };
-  } catch { /* keep the last copy; the assistant still searches the official pages */ }
-  return known;
-}
 
 Deno.serve(async (req) => {
   const origin = req.headers.get("origin") ?? "";
@@ -47,24 +33,7 @@ Deno.serve(async (req) => {
   if (limitError) return refuse(503, "unavailable"); // no counting, no answers: the bill must stay capped
   if (allowed !== "ok") return refuse(429, String(allowed));
 
-  const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Berlin" }).format(new Date());
-  const { rates, topics } = await knowledge(Number(today.slice(0, 4)));
-  const system = systemPrompt({ lang: input.lang, today, rates, topics });
-  const gone = new AbortController(), enc = new TextEncoder();
-  const body = new ReadableStream({
-    async start(out) {
-      const send = (m: unknown) => { try { out.enqueue(enc.encode(JSON.stringify(m) + "\n")); } catch { /* the reader has left */ } };
-      try {
-        await answer({ client, input, system, send, signal: gone.signal });
-      } catch (e) {
-        // The kind of problem only, never the question.
-        const kind = e instanceof Anthropic.RateLimitError ? "rate limit" : e instanceof Anthropic.AuthenticationError ? "API key refused" : e instanceof Anthropic.APIError ? `API ${e.status}` : "other";
-        if (!gone.signal.aborted) console.error(`ask: ${kind}`);
-        send({ end: "cut", sources: [] });
-      }
-      try { out.close(); } catch { /* already closed */ }
-    },
-    cancel() { gone.abort(); },
-  });
+  const today = berlinDay(), { rates, topics } = await knowledge(Number(today.slice(0, 4)));
+  const body = answerStream({ name: "ask", client, input, system: systemPrompt({ lang: input.lang, today, rates, topics }) });
   return new Response(body, { headers: { ...cors, "content-type": "application/x-ndjson", "cache-control": "no-store" } });
 });

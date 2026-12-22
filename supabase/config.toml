@@ -2,6 +2,10 @@
 [functions.ask]
 verify_jwt = false
 
+# Website visitors have no login; "site-chat" counts them instead. See supabase/functions/site-chat/index.ts.
+[functions.site-chat]
+verify_jwt = false
+
 # The same for "mollie"; see supabase/functions/mollie/index.ts.
 [functions.mollie]
 verify_jwt = false

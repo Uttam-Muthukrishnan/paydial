@@ -397,6 +397,30 @@ for (const [lang, width, height] of [["en", 1280, 800], ["de", 390, 844], ["de",
   await p.eval(() => document.querySelector("#present").click()); await wait(400); assert.equal(await p.eval(() => getComputedStyle(document.querySelector(".chat-fab")).display), "none");
 });
 
+await test("Wannetto website chat: the AI answers only after a yes", { path: "/wannetto/about/", width: 390, height: 844, calm: true }, async (p) => {
+  await p.until(() => document.querySelectorAll("#figs tbody tr").length === 5, 15000);
+  assert.equal(await p.eval(() => document.querySelector("script[data-ai]").dataset.ai.replace(/^https:\/\/xhzirajhrmmambdspqvp\.supabase\.co\/functions\/v1\/site-chat$/, "")), "");
+  // A stand-in for the server: window.reply decides what it says, window.sent keeps what it was asked.
+  await p.eval(() => { document.querySelector("script[data-ai]").dataset.ai = "https://chat.test/ai"; window.sent = []; const real = window.fetch;
+    window.fetch = async (u, o) => { if (!String(u).startsWith("https://chat.test/")) return real(u, o); window.sent.push(JSON.parse(o.body)); if (window.reply === "down") throw new TypeError("Failed to fetch"); if (window.reply === "limit") return new Response('{"error":"visitor_limit"}', { status: 429 });
+      const lines = [{ search: 1 }, { t: "This is a **test** " }, { t: "answer <img src=x>." }]; if (window.reply !== "cut") lines.push({ end: "ok", sources: window.reply === "bare" ? [] : [{ url: "https://www.bmas.de/x", name: "BMAS" }, { url: "javascript:alert(1)", name: "bad" }] }); return new Response(lines.map((l) => JSON.stringify(l)).join("\n") + "\n"); }; });
+  const last = () => p.eval(() => [...document.querySelectorAll(".chat-log .me")].pop().innerText), sent = () => p.eval(() => window.sent);
+  const ask = async (q) => { await p.eval((q) => { document.querySelector(".chat-form input").value = q; document.querySelector(".chat-send").click(); }, q); await wait(400); return last(); };
+  const chip = async (text) => { await p.eval((t) => [...document.querySelectorAll(".chat-chips button")].find((b) => b.innerText === t).click(), text); await wait(400); return last(); };
+  await p.click(".chat-fab"); await wait(300);
+  assert.match(await ask("Can I work as a waiter in a museum?"), /Anthropic in the USA/); assert.equal((await sent()).length, 0, "sent before the yes");
+  assert.match(await chip("No, thanks"), /nothing was sent/); assert.equal((await sent()).length, 0);
+  await ask("Can I work as a waiter in a museum?"); const a = await chip("Yes, ask the AI");
+  assert.match(a, /This is a test answer <img src=x>\./); assert.match(a, /AI answer, can contain mistakes\. Source: BMAS/); assert.ok(!/bad/.test(a)); assert.equal(await p.eval(() => document.querySelectorAll(".chat-log img").length), 0);
+  assert.ok(await p.eval(() => { const l = document.querySelector(".chat-log").getBoundingClientRect(), m = [...document.querySelectorAll(".chat-log .me")].pop().getBoundingClientRect(); return m.top >= l.top - 1 && m.bottom <= l.bottom + 1; }), "the AI's answer is out of view");
+  assert.deepEqual(await sent(), [{ lang: "en", messages: [{ role: "user", content: "Can I work as a waiter in a museum?" }] }]);
+  // A written answer still comes first, free and without the AI; more only on request. A calculated amount is never passed on.
+  assert.match(await ask("how long is my break?"), /ArbZG/); await ask("€1,234 gross"); assert.equal((await sent()).length, 1); await ask("how long is my break?"); await chip("Ask the AI about this");
+  const all = await sent(); assert.equal(all.length, 2); assert.ok(!/1,?234/.test(JSON.stringify(all))); assert.ok(all[1].messages.length <= 9 && all[1].messages.every((m, i) => m.role === (i % 2 ? "assistant" : "user")));
+  for (const [reply, want] of [["bare", /without an official source/], ["cut", /cut short/], ["limit", /all your AI questions for today/], ["down", /can't be reached/]]) { await p.eval((r) => { window.reply = r; }, reply); assert.match(await ask("Can I work as a waiter in a museum?"), want); }
+  assert.ok(await p.eval(() => document.documentElement.scrollWidth <= innerWidth));
+});
+
 await test("project website: an older saved app in the phone can't take the page away", { path: "/about/", width: 1280, height: 900 }, async (p) => {
   await p.until(() => document.querySelectorAll("#figs tbody tr").length === 5, 15000);
   await p.eval(() => document.querySelector("#product").scrollIntoView({ behavior: "instant" })); await p.until(() => document.querySelector("#phone iframe.on"), 15000);

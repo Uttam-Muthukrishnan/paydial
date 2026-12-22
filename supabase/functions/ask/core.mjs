@@ -61,7 +61,7 @@ export function digest(rateFiles, book) {
  * Asks Claude and reports through send(): {t: "text"}, {search: 1}, and one final {end, sources}.
  * end is "ok", "refused" or "cut".
  */
-export async function answer({ client, input, system, send, signal }) {
+export async function answer({ client, input, system, send, signal, searches = 3, resumes = MAX_RESUMES }) {
   const messages = [...input.messages], sources = new Map();
   for (let round = 0; ; round++) {
     const stream = client.beta.messages.stream({
@@ -72,7 +72,7 @@ export async function answer({ client, input, system, send, signal }) {
       output_config: { effort: "medium" },
       system: [{ type: "text", text: system, cache_control: { type: "ephemeral" } }],
       tools: [{
-        type: "web_search_20260318", name: "web_search", max_uses: 3, allowed_domains: DOMAINS, allowed_callers: ["direct"],
+        type: "web_search_20260318", name: "web_search", max_uses: searches, allowed_domains: DOMAINS, allowed_callers: ["direct"],
         user_location: { type: "approximate", country: "DE", timezone: "Europe/Berlin" },
       }],
       messages,
@@ -85,7 +85,7 @@ export async function answer({ client, input, system, send, signal }) {
     for (const b of done.content) for (const c of (b.type === "text" && b.citations) || []) {
       if (c.type === "web_search_result_location" && isOfficial(c.url) && !sources.has(c.url)) sources.set(c.url, String(c.title || new URL(c.url).hostname).slice(0, 140));
     }
-    if (done.stop_reason === "pause_turn" && round < MAX_RESUMES) { messages.push({ role: "assistant", content: done.content }); continue; }
+    if (done.stop_reason === "pause_turn" && round < resumes) { messages.push({ role: "assistant", content: done.content }); continue; }
     send({
       end: done.stop_reason === "refusal" ? "refused" : done.stop_reason === "end_turn" ? "ok" : "cut",
       sources: [...sources].slice(0, 5).map(([url, name]) => ({ url, name })),

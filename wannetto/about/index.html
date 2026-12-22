@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; upgrade-insecure-requests">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://xhzirajhrmmambdspqvp.supabase.co; object-src 'none'; base-uri 'none'; form-action 'none'; upgrade-insecure-requests">
   <meta name="robots" content="noindex">
   <meta name="referrer" content="no-referrer">
   <title>Wannetto: know what reaches your account, and when</title>
@@ -283,6 +283,8 @@
   <script src="../../api/v1/answers.js"></script>
   <script src="about.js"></script>
   <script src="chat-answers.js"></script>
-  <script src="chat.js"></script>
+  <!-- The AI in the chat. Empty = written answers only. After the setup in docs/WEBSITE-CHAT.md:
+       data-ai="https://xhzirajhrmmambdspqvp.supabase.co/functions/v1/site-chat" -->
+  <script src="chat.js" data-ai=""></script>
 </body>
 </html>

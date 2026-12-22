@@ -1,9 +1,11 @@
 /* Wannetto, project website. © 2026 Uttam Muthukrishnan. All rights reserved.
    The floating chat. It answers from written texts (chat-answers.js) and the app's checked rules (api/v1/rules/de.json),
    works out net pay with the app's own calculator, and leads people to the right part of the page.
-   It is a program, not a person and not a language model, and says so. Nothing typed here leaves the browser. */
+   Up to here nothing typed leaves the browser. Only when there is no written answer, or the visitor wants more, and only
+   after they agree, can an AI on the server answer (docs/WEBSITE-CHAT.md). It is switched on in index.html (data-ai). */
 (function () {
   "use strict";
+  const me = document.currentScript, aiUrl = () => me.dataset.ai; // empty: written answers only
   const $ = (s, el = document) => el.querySelector(s), de = document.documentElement.lang === "de", L = de ? "de" : "en", t = (g, e) => (de ? g : e), locale = de ? "de-DE" : "en-GB";
   const { norm, find, fill, eur } = window.PaydialAnswers(locale), site = window.WannettoAnswers, base = "../../api/v1/";
   const calm = () => document.body.classList.contains("still") || matchMedia("(prefers-reduced-motion: reduce)").matches, small = () => innerWidth < 760;
@@ -102,32 +104,82 @@
     if (/^(hi|hello|hey|hallo|moin|servus|guten (tag|morgen|abend)|good (morning|afternoon|evening))( there| zusammen)?$/.test(s)) { say("me", t("Hallo! Fragen Sie mich zur App oder zu Lohn und Arbeitszeit in Deutschland. Ich kann Ihnen auch die Seite zeigen.", "Hello! Ask me about the app, or about pay and working hours in Germany. I can also show you around.")); starters(); return true; }
     if (/^(thanks|thank you|thx|danke|vielen dank|danke schon|super|ok|okay|great|perfect|perfekt)( very much| a lot| sehr)?$/.test(s)) { say("me", t("Gern. Haben Sie noch eine Frage?", "You're welcome. Anything else?")); starters(); return true; }
     if (/^(bye|goodbye|tschuss|auf wiedersehen)$/.test(s)) { say("me", t("Auf Wiedersehen!", "Goodbye!")); starters(); return true; }
-    if (/\b(are you|bist du|sind sie)\b.*\b(ai|ki|bot|robot|human|real|mensch|echt|person|chatgpt|computer)\b/.test(s)) { say("me", t("Ich bin ein automatischer Assistent, kein Mensch. Ich antworte nur mit Texten, die vorher geschrieben und geprüft wurden, und rechne mit dem Lohnrechner der App. Was Sie hier schreiben, verlässt Ihren Browser nicht.", "I'm an automatic assistant, not a person. I only answer with texts that were written and checked beforehand, and I calculate with the app's own pay calculator. What you write here doesn't leave your browser.")); suggest(["contact", "data"]); return true; }
+    if (/\b(are you|bist du|sind sie)\b.*\b(ai|ki|bot|robot|human|real|mensch|echt|person|chatgpt|computer)\b/.test(s)) { say("me", t("Ich bin ein automatischer Assistent, kein Mensch. Ich antworte mit Texten, die vorher geschrieben und geprüft wurden, und rechne mit dem Lohnrechner der App. ", "I'm an automatic assistant, not a person. I answer with texts that were written and checked beforehand, and I calculate with the app's own pay calculator. ")
+      + (aiUrl() ? t("Fehlt eine solche Antwort, kann eine KI antworten, aber nur, wenn Sie zustimmen. Vorher verlässt nichts, was Sie schreiben, Ihren Browser.", "If there's no such answer, an AI can reply, but only if you agree. Until then nothing you write leaves your browser.") : t("Was Sie hier schreiben, verlässt Ihren Browser nicht.", "What you write here doesn't leave your browser."))); suggest(["contact", "data"]); return true; }
     if (/\b(tour|show me around|guide me|rundgang|zeig mir die seite|fuhr mich|herumfuhren)\b/.test(s)) { tour(0); return true; }
     if (/^(what is wannetto|was ist wannetto|what is this|was ist das|what does (it|wannetto) do|help|hilfe|what can you do|was kannst du|was konnen sie)$/.test(s)) { reply(byId("what")); return true; }
     return false;
   }
   function reply(x, q) {
-    const own = site.includes(x), stale = !own && x.reviewBy < new Date().toISOString().slice(0, 10), li = say("me", own ? x[L].a : fill(x[L].a, book.now, book.next));
+    const own = site.includes(x), stale = !own && x.reviewBy < new Date().toISOString().slice(0, 10), text = own ? x[L].a : fill(x[L].a, book.now, book.next), li = say("me", text);
     if (q && norm(q).trim() !== norm(x[L].q).trim()) $(".chat-text", li).prepend(el("b", "", x[L].q)); // so it's clear which question this answers
     if (!own) {
       const on = new Date(x.checked + "T12:00:00").toLocaleDateString(locale, { day: "numeric", month: "long", year: "numeric" }), src = el("small", "", stale ? t(`Prüfung fällig, zuletzt geprüft am ${on}. `, `Due for a review, last checked on ${on}. `) : t(`Geprüft am ${on}. `, `Checked on ${on}. `));
       x.sources.forEach((s, i) => { const a = el("a", "", s.name); a.href = s.url; a.target = "_blank"; a.rel = "noopener noreferrer"; src.append(i ? ", " : t("Quelle: ", "Source: "), a); }); li.append(src);
     } else if (x.demo) li.append(demo()); else if (x.go) li.append(show(x.go));
     suggest(own ? x.next : ["second-job", "breaks", "start"].filter((id) => id !== x.id));
+    if (!q) return;
+    remember(q, text);
+    if (aiUrl()) chips.append(button("ai", t("Die KI dazu fragen", "Ask the AI about this"), () => run(() => wantAI(q, true))));
+  }
+
+  /* ---------- the AI, only after a yes ---------- */
+  const talk = []; let agreed = false; // both only until the page is left
+  const remember = (q, a) => { talk.push({ role: "user", content: q }, { role: "assistant", content: a.slice(0, 1400) }); };
+  const contact = () => button("chat-go", t("Zum Kontakt", "Go to contact"), () => go("try"));
+  function wantAI(q, more) {
+    if (agreed) return askAI(q);
+    const a = el("a", "", t("Datenschutz", "Privacy")); a.href = de ? "../../legal.html#datenschutz" : "../../legal.html#english"; a.target = "_blank"; a.rel = "noopener";
+    say("me", (more ? "" : t("Dazu habe ich keine geprüfte Antwort, aber eine KI kann es versuchen. ", "I don't have a checked answer to that, but an AI can try. "))
+      + t("Dafür gehen Ihre Frage und die letzten Fragen und Antworten aus diesem Chat über unseren Server an Anthropic in den USA und werden dort bis zu 30 Tage gespeichert. Bitte schreiben Sie nichts Persönliches. Einverstanden?", "For that, your question and the last questions and answers in this chat go through our server to Anthropic in the USA, where they are kept for up to 30 days. Please don't write anything personal. Is that all right?"), el("small", "", a));
+    offer([[t("Ja, KI fragen", "Yes, ask the AI"), () => run(() => { agreed = true; return askAI(q); })], [t("Nein, danke", "No, thanks"), () => { say("me", t("In Ordnung, es wurde nichts gesendet.", "All right, nothing was sent."), contact()); starters(); }]]);
+  }
+  async function askAI(q) {
+    chips.replaceChildren();
+    const li = say("me", ""), out = $(".chat-text", li), wait = el("span", "chat-wait", t("Die KI denkt nach", "The AI is thinking")), stop = new AbortController(), timer = setTimeout(() => stop.abort(), 120000);
+    li.setAttribute("aria-busy", "true"); out.append(wait);
+    const follow = () => { if (log.scrollHeight - log.scrollTop - log.clientHeight < 140) log.scrollTop = Math.min(log.scrollHeight, li.offsetTop - 14); };
+    let text = "", src = [], end = "", error = "";
+    try {
+      const res = await fetch(aiUrl(), { method: "POST", signal: stop.signal, credentials: "omit", headers: { "content-type": "application/json" }, body: JSON.stringify({ lang: L, messages: [...talk.slice(-6), { role: "user", content: q }] }) });
+      if (!res.ok) error = (await res.json().catch(() => ({}))).error || "unavailable";
+      else {
+        const read = res.body.getReader(), dec = new TextDecoder(); let buf = "";
+        for (;;) {
+          const { done, value } = await read.read(); if (done) break;
+          buf += dec.decode(value, { stream: true }); const lines = buf.split("\n"); buf = lines.pop();
+          for (const line of lines.filter(Boolean)) {
+            const m = JSON.parse(line);
+            if (m.t) { text += m.t; out.textContent = text.replace(/\*\*/g, ""); follow(); }
+            else if (m.search && !text) wait.textContent = t("Die KI sucht auf amtlichen Websites", "The AI is searching official websites");
+            else if (m.end) { end = m.end; src = (m.sources || []).filter((s) => /^https:\/\//.test(s.url)); }
+          }
+        }
+      }
+    } catch { /* no end mark: the answer isn't whole */ } finally { clearTimeout(timer); wait.remove(); li.removeAttribute("aria-busy"); }
+    if (!text.trim() || end === "refused") {
+      out.textContent = error === "visitor_limit" ? t("Für heute haben Sie alle KI-Fragen genutzt. Geprüfte Antworten gibt es weiterhin.", "You've used all your AI questions for today. The checked answers still work.")
+        : /_limit$/.test(error) ? t("Die KI hat ihr Limit an Antworten erreicht. Geprüfte Antworten gibt es weiterhin.", "The AI has reached its limit of answers. The checked answers still work.")
+        : end === "refused" ? t("Diese Frage beantwortet die KI nicht.", "The AI won't answer that question.")
+        : t("Die KI ist gerade nicht erreichbar. Versuchen Sie es später noch einmal, oder schreiben Sie uns.", "The AI can't be reached right now. Try again later, or write to us.");
+      li.append(contact()); chips.replaceChildren(); requestAnimationFrame(() => { log.scrollTop = log.scrollHeight; }); return;
+    }
+    const note = el("small", "ai-note", end !== "ok" ? t("KI-Antwort, unvollständig. Bitte nicht darauf verlassen.", "AI answer, cut short. Please don't rely on it.") : src.length ? t("KI-Antwort, kann Fehler enthalten. Quelle: ", "AI answer, can contain mistakes. Source: ") : t("KI-Antwort ohne amtliche Quelle, kann Fehler enthalten.", "AI answer without an official source, can contain mistakes."));
+    if (end === "ok") { src.forEach((s, i) => { const a = el("a", "", s.name || new URL(s.url).hostname); a.href = s.url; a.target = "_blank"; a.rel = "noopener noreferrer"; note.append(i ? ", " : "", a); }); remember(q, text); }
+    li.append(note); suggest(["start", "contact"]);
+    requestAnimationFrame(() => log.scrollTo({ top: li.offsetTop - 14, behavior: calm() ? "auto" : "smooth" })); // read from its beginning
   }
   let busy = false;
-  async function ask(q) {
-    if (busy) return; busy = true;
-    try {
-      panel.classList.remove("low"); say("you", q); chips.replaceChildren(); await load();
-      if (small_talk(q) || net(q)) return;
-      const x = find(q, topics());
-      if (x) { reply(x, q); return; }
-      say("me", t("Dazu habe ich keine geprüfte Antwort, und raten möchte ich nicht. Vielleicht hilft eine dieser Fragen, oder Sie schreiben uns direkt.", "I don't have a checked answer to that, and I'd rather not guess. Maybe one of these helps, or write to us directly."), button("chat-go", t("Zum Kontakt", "Go to contact"), () => go("try")));
-      starters();
-    } finally { busy = false; }
-  }
+  const run = async (f) => { if (busy) return; busy = true; panel.classList.remove("low"); form.classList.add("busy"); try { await f(); } finally { busy = false; form.classList.remove("busy"); } };
+  const ask = (q) => run(async () => {
+    say("you", q); chips.replaceChildren(); await load();
+    if (small_talk(q) || net(q)) return;
+    const x = find(q, topics());
+    if (x) { reply(x, q); return; }
+    if (aiUrl()) { await wantAI(q); return; }
+    say("me", t("Dazu habe ich keine geprüfte Antwort, und raten möchte ich nicht. Vielleicht hilft eine dieser Fragen, oder Sie schreiben uns direkt.", "I don't have a checked answer to that, and I'd rather not guess. Maybe one of these helps, or write to us directly."), contact());
+    starters();
+  });
   form.addEventListener("submit", (e) => { e.preventDefault(); const q = box.value.trim(); if (!q || busy) return; box.value = ""; ask(q); });
 
   /* ---------- opening and closing ---------- */

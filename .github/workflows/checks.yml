@@ -27,7 +27,7 @@ jobs:
           node --check wannetto/about/about.js
           node --check scripts/check-rules.mjs
           node --check supabase/functions/ask/core.mjs
-          node --check supabase/functions/mollie/core.mjs
+          for f in ask/shared site-chat/core site-chat/facts mollie/core; do node --check supabase/functions/$f.mjs; done
           node --check sw.js
           node --check config.js
           node --check api/v1/de-payroll.js
@@ -50,7 +50,7 @@ jobs:
         run: |
           grep -q 'Content-Security-Policy' index.html || { echo "::error::index.html lost its Content-Security-Policy"; exit 1; }
           grep -q 'integrity="sha256-' index.html || { echo "::error::the Supabase script lost its integrity check"; exit 1; }
-          if grep -nE 'service_role|sb_secret_|sk-ant-' config.js app.js assistant.js invoice.js index.html; then
+          if grep -nE 'service_role|sb_secret_|sk-ant-' config.js app.js assistant.js invoice.js index.html wannetto/about/*.js wannetto/about/index.html supabase/functions/*/*; then
             echo "::error::a secret Supabase key must never be in the site files"; exit 1
           fi
           # GDPR: no fonts or scripts from other companies (visitor IPs would go to them).
@@ -79,6 +79,7 @@ jobs:
           node scripts/check-rules.mjs --offline
           node tests/ask.test.mjs
           node tests/match.test.mjs
+          node tests/site-chat.test.mjs
 
       - name: The invoice server checks every detail and keeps permissions encrypted
         run: node tests/mollie.test.mjs

@@ -1,5 +1,7 @@
 # The assistant
 
+This is the assistant inside the app. The chat on the project website is described in [WEBSITE-CHAT.md](WEBSITE-CHAT.md).
+
 "Ask Paydial" gives three kinds of answer and always says which one it is.
 
 | Label | Where it comes from | Leaves the device? |

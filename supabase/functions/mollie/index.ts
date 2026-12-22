@@ -3,13 +3,14 @@
 // Each person connects their own Mollie account. Money goes from the client to that account; Paydial never holds or moves it.
 // Nothing about clients or invoices is written to the logs.
 import { createClient } from "npm:@supabase/supabase-js@2.121.0";
+import { serverKey } from "../site-chat/core.mjs";
 import { authorizeUrl, BadRequest, call, invoiceBody, MollieError, pickProfile, readId, readInvoice, seal, tokens, unseal, view } from "./core.mjs";
 
 const env = (k: string) => Deno.env.get(k) ?? "";
 const ORIGINS = ["https://uttam-muthukrishnan.github.io", "https://localhost", "capacitor://localhost"];
 const app = { clientId: env("MOLLIE_CLIENT_ID"), secret: env("MOLLIE_CLIENT_SECRET"), redirect: env("MOLLIE_REDIRECT") };
 const KEY = env("TOKEN_KEY"), TEST = env("MOLLIE_LIVE") !== "yes"; // test mode unless switched on by hand
-const admin = createClient(env("SUPABASE_URL"), env("SUPABASE_SERVICE_ROLE_KEY"), { auth: { persistSession: false, autoRefreshToken: false } });
+const admin = createClient(env("SUPABASE_URL"), serverKey(env("SUPABASE_SECRET_KEYS"), env("SUPABASE_SERVICE_ROLE_KEY")), { auth: { persistSession: false, autoRefreshToken: false } });
 const must = <T>(r: { data: T; error: unknown }) => { if (r.error) throw new Error("database"); return r.data; };
 
 Deno.serve(async (req) => {
