@@ -345,7 +345,7 @@ input:disabled, select:disabled { color: var(--muted); cursor: not-allowed; }
 .month-head { display: flex; align-items: center; gap: 8px; }
 .month-title { flex: 1; margin: 0; text-align: center; font: 700 clamp(19px, 1.7vw, 23px)/1.1 var(--display); letter-spacing: -.02em; }
 .month-title .yr { color: var(--muted); font-weight: 400; }
-.dial { position: relative; width: min(100%, 540px); margin: auto; aspect-ratio: 1; }
+.dial { touch-action: pan-y; position: relative; width: min(100%, 540px); margin: auto; aspect-ratio: 1; }
 .dial svg { display: block; width: 100%; height: 100%; overflow: visible; }
 .tick { stroke: var(--line-2); stroke-width: 1.6; opacity: .5; }
 .tick.on { stroke: var(--accent); opacity: 1; }
@@ -462,10 +462,11 @@ input:disabled, select:disabled { color: var(--muted); cursor: not-allowed; }
 .sheet {
   /* Stated here because a closing dialog loses the browser's own centring while it fades out. */
   position: fixed; inset: 0; margin: auto; height: fit-content;
-  width: min(500px, calc(100vw - 24px)); max-height: calc(100vh - 32px); max-height: calc(100dvh - 32px); padding: 26px; overflow: auto;
+  width: min(500px, calc(100vw - 24px)); max-height: calc(100vh - 32px); max-height: calc(100dvh - 32px); padding: 26px; overflow: auto; overscroll-behavior: contain;
   background: var(--panel); color: var(--fg); border: 1px solid var(--line-2); border-radius: 24px;
   box-shadow: 0 40px 90px -30px rgba(0, 0, 0, .8);
 }
+.grab { display: none; }
 .sheet::backdrop { background: rgba(0, 0, 0, .72); }
 .sheet:not([open]) { pointer-events: none; }
 /* Sheets open and close with the same movement. Older browsers just show and hide them. */
@@ -476,6 +477,7 @@ input:disabled, select:disabled { color: var(--muted); cursor: not-allowed; }
   .sheet[open]::backdrop { opacity: 1; }
   @starting-style { .sheet[open] { opacity: 0; transform: var(--from); } .sheet[open]::backdrop { opacity: 0; } }
 }
+.sheet.held { transition: none !important; } /* it's under a finger */
 .sheet[open] .stack > :nth-child(-n+9) { animation: rise .5s var(--out) backwards; }
 .sheet[open] .stack > :nth-child(2) { animation-delay: .04s; } .sheet[open] .stack > :nth-child(3) { animation-delay: .07s; }
 .sheet[open] .stack > :nth-child(4) { animation-delay: .1s; } .sheet[open] .stack > :nth-child(5) { animation-delay: .13s; }
@@ -569,6 +571,10 @@ body.hide-amounts :is(#npAmount, .earn-plot, .earn-say, .shift-sum, #sumPay, .pd
 .toast button { flex-shrink: 0; min-height: 36px; margin: -6px -8px -6px 0; padding: 0 14px; border: 0; border-radius: 9px; background: var(--ink-fill); color: var(--on-ink); font: 700 14px/1 var(--sans); }
 
 /* ---------- Motion ---------- */
+/* From page to page the picture fades over, and light and dark open like a circle from their button (theme.js). */
+@media (prefers-reduced-motion: no-preference) { @view-transition { navigation: auto; } }
+.turning::view-transition-old(root), .turning::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+.turning *, .turning *::before, .turning *::after { transition: none !important; }
 @keyframes rise { from { opacity: 0; transform: translateY(14px); } }
 .app.boot .layout > .row > *, .app.boot .layout > .panel { animation: rise .7s var(--out) both; }
 .app.boot .now { animation-delay: .07s; } .app.boot .ask-panel { animation-delay: .14s; }
@@ -585,7 +591,6 @@ body.hide-amounts :is(#npAmount, .earn-plot, .earn-say, .shift-sum, #sumPay, .pd
 #settingsBtn svg, #topSignOutBtn svg { transition: transform .4s var(--spring); }
 #settingsBtn:hover svg { transform: rotate(45deg); }
 #topSignOutBtn:hover svg { transform: translateX(-2px); }
-:is(.stat b, #npAmount, .pd-money, .shift-pay) { transition: filter .25s; }
 
 /* ---------- Start-up: the coin drops into the V ---------- */
 .splash { position: fixed; inset: 0; z-index: 70; isolation: isolate; overflow: hidden; display: grid; place-items: center; background: var(--night); }
@@ -659,7 +664,7 @@ label.check input { width: 22px; min-height: 0; height: 22px; flex-shrink: 0; pa
 .tax-result { display: grid; gap: 14px; padding-top: 16px; border-top: 1px solid var(--line); }
 .tax-net { display: grid; gap: 6px; }
 .tax-net b { font: 500 clamp(40px, 8vw, 54px)/1 var(--display); letter-spacing: -.04em; color: var(--fg); font-variant-numeric: tabular-nums; }
-.tax-bar { display: flex; height: 12px; gap: 3px; border-radius: 6px; overflow: hidden; }
+.tax-bar { contain: strict; display: flex; height: 12px; gap: 3px; border-radius: 6px; overflow: hidden; }
 .tax-bar i { display: block; min-width: 0; border-radius: 3px; transition: flex-grow .6s var(--out); }
 .tax-bar .b-net { flex: var(--n-net, 1) 1 0; background: var(--ink-fill); }
 .tax-bar .b-tax { flex: var(--n-tax, 0) 1 0; background: var(--tax); }
@@ -989,6 +994,9 @@ body.hide-amounts .msg.own .msg-text { filter: blur(9px); user-select: none; }
     --from: translateY(60%); width: 100vw; max-width: 100vw; max-height: 92vh; max-height: 92dvh; margin: auto 0 0;
     padding: 24px 18px calc(var(--safe-b) + 20px); border-radius: 24px 24px 0 0; border-width: 1px 0 0;
   }
+  .grab { display: block; position: absolute; z-index: 2; left: 0; right: 0; top: 0; height: 24px; } .grab::before { content: ""; display: block; width: 40px; height: 5px; margin: 9px auto 0; border-radius: 3px; background: var(--line-2); }
+  .pull { touch-action: none; } .stack > h3.pull { margin: -8px 0; padding: 8px 0; }
+  html:has(dialog[open]) { overflow: hidden; } /* the page behind stays where it is */
   .sheet-actions { bottom: calc(-20px - var(--safe-b)); padding-bottom: calc(var(--safe-b) + 4px); }
   .sheet-actions .btn { flex: 1; }
   .sheet-actions .spacer { display: none; }

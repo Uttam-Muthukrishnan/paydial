@@ -12,6 +12,14 @@ Notable changes to Verdiento (and, before the split, Punchcard). Dates are UTC.
 - Colours: black, white and gold, the same in the app, the website, the logo, the icons and the store pictures. The first version in violet, lilac and orange is kept as the tag `verdiento-violet`
 - New app icons, start screens and notification icon for Android and iPhone, and pictures for both stores in German and English (`node scripts/store-pictures.mjs`)
 
+### Smoother movement
+- Website: only what is on the screen moves, everything else rests. The app in the phone starts while the opening is being read, not in the middle of scrolling. Movements run at the same speed on every screen
+- App: on a phone, sheets follow the finger and close when pulled down, and the month ring turns with a swipe. Light and dark open like a circle from their button. Hiding amounts, the tax sheet and the settings answer faster
+- Pages fade into each other in browsers that support it. "Reduce motion" still switches all of this off
+
+### Website on small screens
+- A menu with all sections; before, the links were missing below 1120 px. Presentation mode shows how far the talk is
+
 ### Privacy in both chats
 - Personal details are taken out on the device before a question can reach the AI, and again on the server. The exact text is shown first and can be refused
 - Consent can be withdrawn and the chat cleared at any time

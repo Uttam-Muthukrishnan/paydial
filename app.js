@@ -1918,6 +1918,25 @@
     if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) d.close();
   }));
 
+  // On a phone a sheet follows your finger: pull it down by its handle or its title to close it, let go early and it comes back.
+  const phone = matchMedia("(max-width: 560px)");
+  document.querySelectorAll("dialog.sheet").forEach((d) => {
+    const grab = document.createElement("span"); grab.className = "grab"; grab.setAttribute("aria-hidden", "true"); d.prepend(grab);
+    let from = null, t0 = 0, dy = 0;
+    const down = (e) => { if (!phone.matches || e.button || from !== null || e.target.closest("button, a, input")) return; from = e.clientY; t0 = e.timeStamp; dy = 0; e.currentTarget.setPointerCapture(e.pointerId); };
+    const move = (e) => { if (from === null) return; dy = Math.max(0, e.clientY - from); d.classList.toggle("held", true); d.style.transform = `translateY(${dy}px)`; };
+    const up = (e) => {
+      if (from === null) return;
+      const flick = dy > 24 && dy / Math.max(1, e.timeStamp - t0) > .5;
+      from = null; d.classList.remove("held"); d.style.transform = ""; // the stylesheet carries it on from here
+      if (e.type === "pointerup" && (dy > 110 || flick)) { buzz(); d.close(); }
+    };
+    [grab, d.querySelector("h3").closest(".ask-head, .inv-head") || d.querySelector("h3")].forEach((h) => {
+      h.classList.add("pull");
+      h.addEventListener("pointerdown", down); h.addEventListener("pointermove", move); h.addEventListener("pointerup", up); h.addEventListener("pointercancel", up);
+    });
+  });
+
   /* ---------------- navigation ---------------- */
   // The month slides in from the side you're heading to.
   function showMonth(d) {
@@ -1945,17 +1964,25 @@
     if (e.key === "ArrowRight") goMonth(1);
   });
 
-  // Swipe left/right on the dial to change month.
+  // Swipe left/right on the dial to change month. The ring turns with your finger and springs back if you let go early.
   (() => {
-    let x0 = null, y0 = null;
-    const card = $("#dial");
-    card.addEventListener("touchstart", (e) => { x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; }, { passive: true });
+    let x0 = null, y0 = null, turn = 0;
+    const card = $("#dial"), ring = $("#dialDays");
+    const back = () => { if (turn) { ring.style.transform = ""; play(ring, [{ transform: `rotate(${turn}deg)` }, { transform: "none" }], { duration: 420, easing: SPRING }); } turn = 0; };
+    card.addEventListener("touchstart", (e) => { if (e.touches.length > 1) { x0 = null; back(); return; } x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; }, { passive: true });
+    card.addEventListener("touchmove", (e) => {
+      if (x0 === null || calm()) return;
+      const dx = e.touches[0].clientX - x0, dy = e.touches[0].clientY - y0;
+      if (!turn && (Math.abs(dx) < 10 || Math.abs(dx) < Math.abs(dy) * 1.5)) return;
+      turn = Math.max(-16, Math.min(16, dx * .11)); ring.style.transform = `rotate(${turn}deg)`;
+    }, { passive: true });
     card.addEventListener("touchend", (e) => {
       if (x0 === null) return;
       const dx = e.changedTouches[0].clientX - x0, dy = e.changedTouches[0].clientY - y0;
       x0 = null;
-      if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.5) goMonth(dx < 0 ? 1 : -1);
+      if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.5) { turn = 0; ring.style.transform = ""; goMonth(dx < 0 ? 1 : -1); } else back();
     }, { passive: true });
+    card.addEventListener("touchcancel", () => { x0 = null; back(); }, { passive: true });
   })();
 
   /* ---------------- paydays, tax and net pay (Germany) ----------------
@@ -2740,7 +2767,7 @@
     if (n === "mainJob" || e.target.dataset.k) { describeJobs(); calcTax(); }
   });
   tf.addEventListener("submit", (e) => e.preventDefault());
-  taxDialog.addEventListener("close", () => { paydaySig = ""; renderPaydays(); });
+  taxDialog.addEventListener("close", () => { paydaySig = ""; setTimeout(renderPaydays, calm() ? 0 : 320); }); // once the sheet has slid away, so it slides smoothly
   $("#npSetup").addEventListener("click", () => $("#taxBtn").click());
   // Keep the panel current while on shift, and roll over at midnight.
   setInterval(() => {

@@ -130,10 +130,11 @@ await test("goal, chart and month changes", { seed: person() }, async (p) => {
 
 await test("dashboard: light and dark, the month's curve, the way to payday, and shifts by job", { seed: person(), width: 1366, height: 900 }, async (p) => {
   await open(p); await wait(900); const bg = () => p.eval(() => getComputedStyle(document.body).backgroundColor + document.documentElement.dataset.theme);
-  assert.match(await bg(), /rgb\(0, 0, 0\)dark/); await p.click("[data-theme-switch]"); await wait(400); assert.match(await bg(), /rgb\(243, 243, 243\)light/);
-  await p.reload(); await open(p); await wait(700); assert.match(await bg(), /light$/, "the choice is kept"); await p.click("[data-theme-switch]"); await wait(300); assert.match(await bg(), /dark$/);
+  assert.match(await bg(), /rgb\(0, 0, 0\)dark/); await p.click("[data-theme-switch]"); await wait(500); assert.match(await bg(), /rgb\(243, 243, 243\)light/);
+  await p.reload(); await open(p); await wait(700); assert.match(await bg(), /light$/, "the choice is kept"); await p.click("[data-theme-switch]"); await wait(500); assert.match(await bg(), /dark$/); assert.equal(await p.eval(() => document.documentElement.classList.contains("turning")), false);
   assert.ok(await p.eval(() => document.querySelectorAll("#earnPlot path").length >= 2), "the curve is there"); assert.ok((await p.text("#earnSay")).length > 10);
   assert.ok(await p.eval(() => document.querySelectorAll("#npRunway *").length > 1), "the days until payday");
+  await p.click("#prevMonth"); await wait(300); // a finished month: on the first days of a month only one job may have shifts yet
   const count = () => p.eval(() => document.querySelectorAll("#shiftList li").length); if (await p.eval(() => !document.querySelector("#shiftMore").hidden)) await p.click("#shiftMore");
   const all = await count(), sums = []; const tabs = await p.eval(() => document.querySelectorAll("#shiftTabs button").length); assert.ok(tabs >= 3, "all jobs, and one for each");
   for (let i = 2; i <= tabs; i++) { await p.click(`#shiftTabs button:nth-child(${i})`); await wait(200); if (await p.eval(() => !document.querySelector("#shiftMore").hidden)) await p.click("#shiftMore"); await wait(100); sums.push(await count()); }
@@ -466,6 +467,54 @@ await test("project website: an older saved app in the phone can't take the page
 await test("project website: nothing moves for people who ask for less motion", { path: "/about/", calm: true, width: 1280, height: 900 }, async (p) => {
   await p.until(() => document.querySelectorAll("#figs tbody tr").length === 5, 15000); await wait(400);
   assert.equal(await p.text("#dDay"), "After day 31"); assert.equal(await p.eval(() => document.getAnimations().filter((a) => a.playState === "running").length), 0);
+});
+
+// A finger on the screen: from one point to another in small steps, let go at the end (or kept down).
+const drag = async (p, x, y, dx, dy, { steps = 12, pause = 16, hold = false } = {}) => {
+  await p.call("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x, y }] });
+  for (let i = 1; i <= steps; i++) { await p.call("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x: x + dx * i / steps, y: y + dy * i / steps }] }); await wait(pause); }
+  if (!hold) await p.call("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+};
+
+await test("phone: a sheet follows the finger, comes back when let go early, and closes when pulled down", { seed: person(), dark: true }, async (p) => {
+  await open(p); await p.eval(() => document.querySelector("#addShiftBtn").click()); await wait(700);
+  const at = () => p.eval(() => { const d = document.querySelector("#shiftDialog"), r = d.getBoundingClientRect(); return { open: d.open, top: Math.round(r.top), h: innerHeight }; }), rest = await at();
+  assert.ok(rest.open && await p.eval(() => getComputedStyle(document.querySelector("#shiftDialog .grab")).display) === "block");
+  await drag(p, 190, rest.top + 12, 0, 70, { hold: true }); assert.ok(Math.abs((await at()).top - rest.top - 70) < 4, "the sheet isn't under the finger"); await wait(200);
+  await p.call("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] }); await wait(700); assert.deepEqual(await at(), rest, "it came back");
+  await drag(p, 120, rest.top + 44, 0, 200); await wait(700); assert.equal((await at()).open, false, "pulling the title down closes it");
+  assert.equal(await p.eval(() => document.querySelector("#shiftDialog").style.transform), "");
+  await p.eval(() => document.querySelector("#settingsBtn").click()); await wait(700); const y = await p.eval(() => scrollY); // a long sheet scrolls inside, the page behind stays
+  await drag(p, 190, 600, 0, -300); await wait(500); assert.ok(await p.eval(() => document.querySelector("#settingsDialog").open && document.querySelector("#settingsDialog").scrollTop > 50)); assert.equal(await p.eval(() => scrollY), y);
+});
+
+await test("phone: the month ring turns with the finger and changes the month", { seed: person(), dark: true }, async (p) => {
+  await open(p); await p.eval(() => document.querySelector("#dial").scrollIntoView({ block: "center", behavior: "instant" })); await wait(900);
+  const title = () => p.text("#monthTitle"), now = await title(), at = await p.eval(() => { const r = document.querySelector("#dial").getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }), turned = () => p.eval(() => document.querySelector("#dialDays").style.transform);
+  await drag(p, at[0], at[1], -45, 0, { hold: true }); assert.match(await turned(), /rotate\(-4\.\d+deg\)/); await p.call("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] }); await wait(500); assert.equal(await title(), now); assert.equal(await turned(), "");
+  await drag(p, at[0], at[1], 110, 0); await wait(800); const before = await title(); assert.notEqual(before, now); assert.equal(await turned(), "");
+  await drag(p, at[0], at[1], -110, 0); await wait(800); assert.equal(await title(), now);
+  await drag(p, at[0], at[1], 5, -160); await wait(500); assert.equal(await title(), now, "scrolling must not change the month");
+});
+
+for (const [width, height] of [[320, 640], [844, 390], [820, 1180]]) await test(`project website: the menu on small screens (${width} px)`, { path: "/verdiento/about/", width, height }, async (p) => {
+  await p.until(() => document.querySelectorAll("#figs tbody tr").length === 5, 15000); await wait(400);
+  const open = () => p.eval(() => document.body.classList.contains("menu")), shown = () => p.eval(() => [...document.querySelectorAll("#nav a")].filter((a) => { const r = a.getBoundingClientRect(); return getComputedStyle(a).visibility === "visible" && r.top >= 0 && r.bottom <= innerHeight && r.right <= innerWidth; }).length);
+  assert.equal(await shown(), 0, "closed: the links can't be reached"); await p.click("#menu"); await wait(1100); assert.equal(await shown(), 6, "all sections fit"); assert.ok(await p.eval(() => document.querySelector("main").inert && document.activeElement.closest("#nav")));
+  await p.key("Escape"); await wait(700); assert.equal(await open(), false); assert.equal(await p.eval(() => document.activeElement.id), "menu"); assert.equal(await p.eval(() => document.querySelector("main").inert), false);
+  await p.click("#menu"); await wait(1100); await p.click("#nav a[href='#trust']"); assert.equal(await open(), false); await p.until(() => Math.abs(document.querySelector("#trust").getBoundingClientRect().top) < innerHeight * .4, 5000);
+  if (width === 320) { await p.eval(() => { document.documentElement.requestFullscreen = null; }); await p.click("#menu"); await wait(1100); await p.click("#nav [data-present]"); await wait(500); assert.match(await p.text("#count"), /\/ 13$/); await p.click("#leave"); await wait(300); assert.equal(await p.eval(() => document.activeElement.id), "menu"); }
+  assert.ok(await p.eval(() => document.documentElement.scrollWidth <= innerWidth));
+});
+
+await test("project website: only what is on the screen moves, and nothing is wider than the screen", { path: "/verdiento/about/", width: 1280, height: 900 }, async (p) => {
+  await p.until(() => document.querySelectorAll("#figs tbody tr").length === 5, 15000); await wait(1500);
+  const moving = () => p.eval(() => { const l = (d) => d.getAnimations().filter((a) => a.playState === "running" && a.effect.getComputedTiming().iterations === Infinity).map((a) => a.effect.target.closest(".scene, .run-line, #app")).filter(Boolean).map((e) => e.id || "run-line"), f = document.querySelector("#phone iframe"); return [...new Set([...l(document), ...(f && f.contentDocument ? l(f.contentDocument) : [])])]; });
+  assert.deepEqual(await moving(), ["start"]);
+  for (const id of ["name", "inside", "rules", "faq"]) { await p.eval((i) => document.getElementById(i).scrollIntoView({ block: "start", behavior: "instant" }), id); await wait(900); const far = await p.eval((l) => l.filter((i) => { const r = (document.getElementById(i === "app" ? "product" : i) || document.querySelector(".run-line")).getBoundingClientRect(); return r.top > innerHeight * 1.3 || r.bottom < -innerHeight * .3; }), await moving()); assert.deepEqual(far, [], `moving out of sight at ${id}`); }
+  await p.eval(() => document.getElementById("name").scrollIntoView({ block: "start", behavior: "instant" })); await wait(2600);
+  assert.ok(await p.eval(() => document.documentElement.scrollWidth <= innerWidth), "the name makes the page too wide");
+  const [ve, o] = await p.eval(() => [".ve", ".o"].map((s) => { const r = document.querySelector("#fuse " + s).getBoundingClientRect(); return s === ".o" ? r.left : r.right; })); assert.ok(Math.abs(ve - o) < 2, "the two words don't meet");
 });
 
 await test("the app still refuses to run inside a frame, apart from the demo on the project page", { path: "/about/", width: 1280, height: 900 }, async (p) => {

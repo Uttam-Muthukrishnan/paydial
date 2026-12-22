@@ -27,13 +27,15 @@
   <a class="skip" href="#main" data-de="Zum Inhalt">Skip to content</a>
   <header class="bar">
     <a class="mark" href="#start"><svg viewBox="0 18 100 66" aria-hidden="true"><path class="m-l" d="M4.4 39.4A62 62 0 0 1 26.3 25.7L45.4 78.4A6 6 0 0 0 43.3 79.7Z"/><path class="m-r" d="M73.7 25.7A62 62 0 0 1 95.6 39.4L56.7 79.7A6 6 0 0 0 54.6 78.4Z"/><circle class="m-c" cx="50" cy="34" r="13"/></svg>Verdiento</a>
-    <nav aria-label="Sections" data-de-label="Abschnitte">
+    <nav id="nav" aria-label="Sections" data-de-label="Abschnitte">
       <a href="#inside" data-de="Überblick">Overview</a><a href="#market" data-de="Markt">Market</a><a href="#trust" data-de="Sicherheit">Security</a><a href="#business" data-de="Geschäft">Business</a><a href="#faq" data-de="Fragen">Questions</a><a href="#try" data-de="Kontakt">Contact</a>
+      <button class="btn" type="button" data-present data-de="Präsentieren">Present</button>
     </nav>
     <div class="bar-end">
       <span class="lang" role="group" aria-label="Language"><button type="button" data-lang="de" lang="de">DE</button><button type="button" data-lang="en" lang="en">EN</button></span>
       <button class="icon" type="button" id="still" aria-pressed="false" aria-label="Pause motion" data-de-label="Bewegung anhalten"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="pa" d="M8.5 5.5v13M15.5 5.5v13"/><path class="pl" d="M8 5l11 7-11 7z"/></svg></button>
       <button class="btn" type="button" id="present" data-de="Präsentieren">Present</button>
+      <button class="icon" type="button" id="menu" aria-expanded="false" aria-controls="nav" aria-label="Menu" data-de-label="Menü"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="m1" d="M4 8.5h16"/><path class="m2" d="M4 15.5h16"/></svg></button>
     </div>
     <i class="read" id="read" aria-hidden="true"></i>
   </header>
@@ -279,6 +281,7 @@
   </main>
 
   <footer class="foot"><span>© 2026 Uttam Muthukrishnan</span><a href="../../legal.html#impressum" data-de="Impressum">Legal notice</a><a href="../../legal.html#datenschutz" data-de="Datenschutz">Privacy</a><span data-de="Schätzungen, keine Steuerberatung.">Estimates, not tax advice.</span></footer>
+  <div class="far" aria-hidden="true" hidden><i id="far"></i></div>
   <div class="deck" id="deck" hidden><button type="button" id="prev" aria-label="Previous slide" data-de-label="Vorherige Folie">‹</button><span id="count" role="status"></span><button type="button" id="next" aria-label="Next slide" data-de-label="Nächste Folie">›</button><button type="button" id="leave" data-de="Beenden">Exit</button></div>
 
   <script src="../../api/v1/de-payroll.js"></script>

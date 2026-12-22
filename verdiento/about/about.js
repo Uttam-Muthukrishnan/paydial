@@ -18,7 +18,7 @@
     b.addEventListener("click", () => { if (b.dataset.lang === lang) return; try { localStorage.setItem("paydial.lang", b.dataset.lang); } catch { /* ignore */ } location.reload(); });
   });
   if (location.pathname.includes("/paydial-preview/")) $("#qr").src = "img/qr-preview.svg";
-  const eur = (n, d = 0) => new Intl.NumberFormat(locale, { style: "currency", currency: "EUR", minimumFractionDigits: d, maximumFractionDigits: d }).format(n);
+  const EUR = [0, 2].map((d) => new Intl.NumberFormat(locale, { style: "currency", currency: "EUR", minimumFractionDigits: d, maximumFractionDigits: d })), eur = (n, d = 0) => EUR[d ? 1 : 0].format(n), TWO = new Intl.NumberFormat(locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   const body = document.body, scenes = all(".scene"), slides = scenes.filter((s) => !s.matches(".aside")), on = () => body.classList.contains("present");
   let rates = null, list = [];
 
@@ -33,35 +33,53 @@
   // The section being looked at. Its own small show runs, the others rest.
   let here = null; const shows = {};
   const enter = (id) => { if (here === id) return; const old = here; here = id; if (shows[old] && shows[old].out) shows[old].out(); $("#" + id).classList.add("seen"); if (shows[id] && !still) shows[id].in(); all(".bar nav a").forEach((a) => { if (a.hash === "#" + id) a.setAttribute("aria-current", "true"); else a.removeAttribute("aria-current"); }); };
+  const bar = $(".bar"), read = $("#read");
   const look = () => {
     if (on()) return;
-    $(".bar").classList.toggle("solid", scrollY > 40); follow();
-    const max = document.documentElement.scrollHeight - innerHeight; $("#read").style.transform = `scaleX(${max > 0 ? Math.min(1, scrollY / max) : 0})`;
-    const s = scenes.find((x) => { const b = x.getBoundingClientRect(); return b.top <= innerHeight * .55 && b.bottom > innerHeight * .55; }); if (s) enter(s.id);
+    const y = scrollY, h = innerHeight, max = document.documentElement.scrollHeight - h, steer = follow(), s = scenes.find((x) => { const b = x.getBoundingClientRect(); return b.top <= h * .55 && b.bottom > h * .55; });
+    bar.classList.toggle("solid", y > 40); read.style.transform = `scaleX(${max > 0 ? Math.min(1, Math.max(0, y / max)) : 0})`; if (steer) steer(); if (s && ready) enter(s.id);
   };
-  addEventListener("scroll", look, { passive: true }); addEventListener("resize", look);
+  let ready = still; const begin = () => { if (!ready) { ready = true; look(); } }; // the opening starts once its first pictures are drawn, so its cards don't stutter on the way in
+  (function draw(k) { if (k) requestAnimationFrame(() => draw(k - 1)); else begin(); })(4); setTimeout(begin, 900);
+  let due = 0; const soon = () => { if (!due) due = requestAnimationFrame(() => { due = 0; look(); }); }; // everything is read first and written after, once per picture
+  addEventListener("scroll", soon, { passive: true }); addEventListener("resize", soon);
+  // Only what is on the screen moves. The rest waits, which keeps scrolling smooth and saves battery.
+  const awake = new IntersectionObserver((l) => l.forEach((e) => { e.target.classList.toggle("off", !e.isIntersecting); if (e.target === tall) appRest(!e.isIntersecting); }), { rootMargin: "15% 0px" });
+  // The same speed on every screen, whether it draws 60 or 144 pictures a second.
+  const ease = (last, now, ms) => 1 - Math.exp(-Math.min(64, last ? now - last : 16) / ms);
   $("#still").addEventListener("click", () => { still = !still; showStill(); glide(); const s = shows[here]; if (s) (still ? s.out : s.in)?.(); });
   // Counts an amount up or down to its new value.
   const tween = (el, to, write) => { const from = Number(el.dataset.v || 0), id = (el.run = (el.run || 0) + 1), t0 = performance.now(); el.dataset.v = to; if (still || document.hidden) { write(to); return; } const f = (t) => { if (el.run !== id) return; const k = Math.min(1, Math.max(0, t - t0) / 350); write(from + (to - from) * (1 - (1 - k) ** 3)); if (k < 1) requestAnimationFrame(f); }; requestAnimationFrame(f); };
 
+  /* ---------- the menu on small screens ---------- */
+  const menuBtn = $("#menu"), entries = all("#nav > *"); entries.forEach((e, k) => e.style.setProperty("--i", k));
+  const menu = (open, back) => { if (open === body.classList.contains("menu")) return; body.classList.toggle("menu", open); menuBtn.setAttribute("aria-expanded", String(open)); all("main, .foot, .chat, .chat-fab").forEach((e) => { e.inert = open; }); if (open) entries[0].focus({ preventScroll: true }); else if (back) menuBtn.focus({ preventScroll: true }); };
+  menuBtn.addEventListener("click", () => menu(!body.classList.contains("menu"), true));
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape") menu(false, true); });
+  document.addEventListener("click", (e) => { if (e.target.closest("#nav a, .bar .mark")) menu(false); });
+  matchMedia("(min-width: 1121px)").addEventListener("change", () => menu(false));
+
   /* ---------- the opening: two paydays in space ---------- */
   // They lean towards the pointer and drift apart on the way down. Everything eases to its place and then rests.
-  const stage = $("#stage"), aim = { x: 0, y: 0, s: 0 }, pos = { x: 0, y: 0, s: 0 }; let gliding = 0;
+  const stage = $("#stage"), aim = { x: 0, y: 0, s: 0 }, pos = { x: 0, y: 0, s: 0 }; let gliding = 0, drew = 0;
   function glide() { if (!gliding) gliding = requestAnimationFrame(drift); }
-  function drift() {
-    gliding = 0; if (still) { aim.x = aim.y = aim.s = pos.x = pos.y = pos.s = 0; }
-    let far = false; for (const k in pos) { pos[k] += (aim[k] - pos[k]) * .085; if (Math.abs(aim[k] - pos[k]) > .0008) far = true; else pos[k] = aim[k]; stage.style.setProperty("--" + k, pos[k].toFixed(4)); }
-    if (far) glide();
+  function drift(now) {
+    gliding = 0; const k0 = ease(drew, now, 185); drew = now; if (still) { aim.x = aim.y = aim.s = pos.x = pos.y = pos.s = 0; }
+    let far = false; for (const k in pos) { pos[k] += (aim[k] - pos[k]) * k0; if (Math.abs(aim[k] - pos[k]) > .0008) far = true; else pos[k] = aim[k]; stage.style.setProperty("--" + k, pos[k].toFixed(4)); }
+    if (far) glide(); else drew = 0;
   }
   if (matchMedia("(hover: hover)").matches) $("#start").addEventListener("pointermove", (e) => { aim.x = e.clientX / innerWidth * 2 - 1; aim.y = e.clientY / innerHeight * 2 - 1; glide(); });
   addEventListener("scroll", () => { if (scrollY < innerHeight * 1.5) { aim.s = Math.min(1, scrollY / innerHeight); glide(); } }, { passive: true });
+
+  // The name: the two words stand as far apart as the letters between them are wide.
+  const fuse = $("#fuse"), between = fuse.querySelector(".ko"), apart = () => { const r = document.createRange(); r.selectNodeContents(between); fuse.style.setProperty("--d", (r.getBoundingClientRect().width / parseFloat(getComputedStyle(fuse).fontSize) + .22).toFixed(3) + "em"); };
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(apart); else apart();
 
   // What Verdiento covers: takes turns until someone picks one.
   const keyBtns = all("#keys button"), covers = all(".cover"); let cover = 0, coverTimer = 0, chosen = false;
   const showCover = (k) => { cover = k; keyBtns.forEach((b, i) => { b.setAttribute("aria-pressed", String(i === k)); b.classList.remove("run"); }); covers.forEach((c, i) => c.classList.toggle("on", i === k)); };
   const nextCover = () => { clearTimeout(coverTimer); if (chosen || still) return; void body.offsetWidth; keyBtns[cover].classList.add("run"); coverTimer = setTimeout(() => { showCover((cover + 1) % covers.length); nextCover(); }, 4500); };
   keyBtns.forEach((b, k) => b.addEventListener("click", () => { chosen = true; clearTimeout(coverTimer); showCover(k); }));
-  // The name: "Wann" and "netto" move together until they share one n.
   shows.start = { in: nextCover, out() { clearTimeout(coverTimer); keyBtns.forEach((b) => b.classList.remove("run")); } };
 
   /* ---------- three payouts ---------- */
@@ -79,7 +97,7 @@
     same.classList.add("go"); bars.forEach((dd) => dd.querySelector("i").style.setProperty("--w", 1)); void body.offsetWidth; same.classList.remove("go"); setTimeout(payouts, 350); } };
 
   /* ---------- how many people this is for ---------- */
-  const sizes = all("#sizes dd"), mil = (v) => new Intl.NumberFormat(locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(v) + (de ? " Mio." : " million"), share = $("#mRange");
+  const sizes = all("#sizes dd"), mil = (v) => TWO.format(v) + (de ? " Mio." : " million"), share = $("#mRange");
   const count = (dd) => tween(dd, Number(dd.dataset.n), (v) => { dd.textContent = mil(v); });
   function reach() { const v = Number(share.value), p = new Intl.NumberFormat(locale).format(v) + (de ? " %" : "%"), n = new Intl.NumberFormat(locale).format(Math.round(v / 100 * 4.70e6)); $("#mOut").textContent = de ? `${p} sind ${n} Menschen` : `${p} is ${n} people`; share.setAttribute("aria-valuetext", p); }
   sizes.forEach((dd) => { dd.dataset.v = dd.dataset.n; dd.textContent = mil(Number(dd.dataset.n)); });
@@ -154,6 +172,10 @@
   const phone = $("#phone"), steps = all("#steps button"), shots = all("#phone img"); let frame = null, live = false, tried = false, at3 = 0, tourId = 0, taken = false, asked = 0;
   const doc = () => frame && frame.contentDocument, sleep = (ms) => new Promise((f) => setTimeout(f, ms));
   function fit() { if (!frame) return; const k = phone.clientWidth / 390; frame.style.width = "390px"; frame.style.height = phone.clientHeight / k + "px"; frame.style.transform = `scale(${k})`; }
+  // Starting the app takes a moment of work. It happens while the opening is being read, or else once the scrolling has come to rest. Until then the pictures show the same screens.
+  let calmly = 0; const later = () => { clearTimeout(calmly); calmly = setTimeout(() => { removeEventListener("scroll", later); load(); }, 260); };
+  const loadSoon = () => { if (!frame) { addEventListener("scroll", later, { passive: true }); later(); } };
+  let hush = null, asleep = true; const appRest = (rest) => { asleep = rest; if (hush) hush.disabled = !rest; }; // its light and its dot rest while nobody can see them
   function load() {
     if (frame) return;
     frame = document.createElement("iframe"); frame.title = de ? "Verdiento-Demo mit erfundenen Daten" : "Verdiento demo with made-up data"; frame.src = "../../?demo";
@@ -161,11 +183,14 @@
     phone.append(frame); fit(); new ResizeObserver(fit).observe(phone);
     frame.addEventListener("load", async () => {
       live = false; let d; try { d = doc(); if (!new URLSearchParams(d.location.search).has("demo")) { frame.classList.remove("on"); d.location.replace(new URL("../../?demo", location.href)); return; } } catch { frame.classList.remove("on"); return; }
+      try { hush = new frame.contentWindow.CSSStyleSheet(); hush.replaceSync(".clock *::before, .dial::after { animation-play-state: paused !important; }"); d.adoptedStyleSheets = [...d.adoptedStyleSheets, hush]; appRest(asleep); } catch { hush = null; } // older browsers let them run
       d.addEventListener("pointerdown", (e) => { if (e.isTrusted) take(); }); d.addEventListener("keydown", keys);
       for (let n = 0; n < 100; n++) { const a = d.querySelector("#app"); if (a && !a.hidden && d.querySelector("#splash").hidden) { live = true; break; } await sleep(150); }
       if (!live) { if (!tried) { tried = true; await sleep(4000); d.location.reload(); } return; } // the pictures stay; a browser that still had an older app saved has the new one by now
       [d.documentElement, ...d.querySelectorAll("dialog, #askLog")].forEach((x) => { x.style.scrollbarWidth = "none"; }); // a phone shows no scroll bars
       await sleep(900); frame.classList.add("on"); if (at3) act(at3);
+      // The first time a graphics card draws something, it has to prepare for it. For the phone that happens here: it slides in once from below, unseen, while the opening is being read, and not in the middle of scrolling.
+      await sleep(700); if (scrollY < 40 && !on() && tall.getBoundingClientRect().top > innerHeight) { const show = $(".show"); show.classList.add("warm"); appRest(false); for (let y = 100; y >= 0 && scrollY < 40; y -= 2.5) { show.style.top = y + "vh"; await sleep(20); } show.style.top = ""; show.classList.remove("warm"); appRest(tall.classList.contains("off")); }
     });
   }
   const shield = $("#shield");
@@ -174,9 +199,8 @@
   // On a large screen the section stays in place while its three steps go by with the scrolling.
   const tall = $("#product"), wide = matchMedia("(min-width: 901px) and (min-height: 600px)"), pinned = () => wide.matches && !on(); let part = -1;
   function follow() {
-    if (!pinned()) return; const r = tall.getBoundingClientRect(), p = Math.min(.9999, Math.max(0, -r.top / (r.height - innerHeight))), k = Math.floor(p * 3);
-    steps.forEach((b, n) => b.style.setProperty("--p", Math.min(1, Math.max(0, p * 3 - n)).toFixed(3)));
-    if (k !== part) { part = k; if (k !== at3) step(k); }
+    if (!pinned()) return null; const r = tall.getBoundingClientRect(), p = Math.min(.9999, Math.max(0, -r.top / (r.height - innerHeight))), k = Math.floor(p * 3);
+    return () => { steps.forEach((b, n) => b.style.setProperty("--p", Math.min(1, Math.max(0, p * 3 - n)).toFixed(3))); if (k !== part) { part = k; if (k !== at3) step(k); } };
   }
   function take() { taken = true; tourId++; phone.dataset.taken = "1"; steps.forEach((b) => b.classList.remove("run")); }
   // Things done in the app must not pull the page's focus or scroll position away.
@@ -198,12 +222,13 @@
   function step(k) { at3 = k; steps.forEach((b, n) => { if (n === k) b.setAttribute("aria-current", "step"); else b.removeAttribute("aria-current"); b.classList.remove("run"); }); shots.forEach((x, n) => x.classList.toggle("on", n === k)); phone.dataset.at = k; act(k); }
   async function tour() { const id = ++tourId; if (pinned()) { act(at3); return; } for (let k = at3; id === tourId && !taken && !still; k = (k + 1) % 3) { step(k); void phone.offsetWidth; steps[k].classList.add("run"); await sleep(9000); } }
   steps.forEach((b, k) => b.addEventListener("click", () => { load(); take(); step(k); }));
-  shows.product = { in() { load(); tour(); }, out() { tourId++; act.id++; steps.forEach((b) => b.classList.remove("run")); } };
-  new IntersectionObserver((e, o) => { if (e.some((x) => x.isIntersecting)) { o.disconnect(); load(); } }, { rootMargin: "700px" }).observe(phone);
+  shows.product = { in() { if (on()) load(); else loadSoon(); tour(); }, out() { tourId++; act.id++; steps.forEach((b) => b.classList.remove("run")); } };
+  new IntersectionObserver((e, o) => { if (e.some((x) => x.isIntersecting)) { o.disconnect(); loadSoon(); } }, { rootMargin: "1200px" }).observe(phone);
+  if (!(navigator.connection && navigator.connection.saveData)) addEventListener("load", () => setTimeout(() => { if (scrollY < 40) loadSoon(); }, 2600)); // not for people who save mobile data
 
   /* ---------- the overview: its columns pass at slightly different speeds ---------- */
-  const mosaic = $("#mosaic"), pace = { at: 0, to: 0, id: 0 };
-  const paceStep = () => { pace.id = 0; pace.at = still ? 0 : pace.at + (pace.to - pace.at) * .1; mosaic.style.setProperty("--m", pace.at.toFixed(4)); if (Math.abs(pace.to - pace.at) > .002 && !still) pace.id = requestAnimationFrame(paceStep); };
+  const mosaic = $("#mosaic"), pace = { at: 0, to: 0, id: 0, last: 0 };
+  const paceStep = (now) => { pace.id = 0; pace.at = still ? 0 : pace.at + (pace.to - pace.at) * ease(pace.last, now, 160); pace.last = now; mosaic.style.setProperty("--m", pace.at.toFixed(4)); if (Math.abs(pace.to - pace.at) > .002 && !still) pace.id = requestAnimationFrame(paceStep); else pace.last = 0; };
   addEventListener("scroll", () => { if (on()) return; const r = mosaic.getBoundingClientRect(); if (r.bottom < -200 || r.top > innerHeight + 200) return; pace.to = Math.max(-1, Math.min(1, (r.top + r.height / 2 - innerHeight / 2) / innerHeight)); if (!pace.id) pace.id = requestAnimationFrame(paceStep); }, { passive: true });
   // One answer open at a time.
   const asks = all("#faq details"); asks.forEach((x) => x.addEventListener("toggle", () => { if (x.open) asks.forEach((o) => { if (o !== x) o.open = false; }); }));
@@ -261,7 +286,7 @@
   function go(i) {
     n = Math.max(0, Math.min(slides.length - 1, i));
     slides.forEach((s, k) => { s.classList.toggle("here", k === n); s.classList.toggle("back", k < n); });
-    $("#count").textContent = `${n + 1} / ${slides.length}`; $("#prev").disabled = n === 0; $("#next").disabled = n === slides.length - 1;
+    $("#count").textContent = `${n + 1} / ${slides.length}`; $("#far").style.transform = `scaleX(${(n + 1) / slides.length})`; $("#prev").disabled = n === 0; $("#next").disabled = n === slides.length - 1;
     history.replaceState(null, "", "#" + slides[n].id);
     if (document.activeElement !== $("#next")) (n === slides.length - 1 ? $("#prev") : $("#next")).focus({ preventScroll: true }); // the clicker keeps working after a slider or the phone was used
     enter(slides[n].id);
@@ -269,15 +294,15 @@
   function start() {
     const top = slides.findIndex((s) => s.getBoundingClientRect().bottom > innerHeight / 2);
     load(); if (here && shows[here] && shows[here].out) shows[here].out(); here = null;
-    body.classList.add("present"); deck.hidden = false; go(Math.max(0, top)); slides.forEach((s) => { s.scrollTop = 0; });
+    body.classList.add("present"); deck.hidden = $("#far").parentElement.hidden = false; go(Math.max(0, top)); slides.forEach((s) => { s.scrollTop = 0; });
     if (document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(() => {});
   }
   function stop() {
     if (!on()) return;
-    body.classList.remove("present"); deck.hidden = true; slides[n].scrollIntoView({ behavior: "instant" }); $("#present").focus({ preventScroll: true }); look();
+    body.classList.remove("present"); deck.hidden = $("#far").parentElement.hidden = true; slides[n].scrollIntoView({ behavior: "instant" }); ($("#present").offsetParent ? $("#present") : menuBtn).focus({ preventScroll: true }); look();
     if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
   }
-  $("#present").addEventListener("click", start); $("#leave").addEventListener("click", stop);
+  all("#present, [data-present]").forEach((b) => b.addEventListener("click", () => { menu(false); start(); })); $("#leave").addEventListener("click", stop);
   $("#prev").addEventListener("click", () => go(n - 1)); $("#next").addEventListener("click", () => go(n + 1));
   document.addEventListener("fullscreenchange", () => { if (!document.fullscreenElement) stop(); });
   function keys(e) { // also listens inside the phone, so the clicker works after someone tapped the app
@@ -293,5 +318,5 @@
   let x0 = null;
   document.addEventListener("touchstart", (e) => { x0 = on() && !e.target.closest("input") ? e.touches[0].clientX : null; }, { passive: true });
   document.addEventListener("touchend", (e) => { if (x0 === null) return; const d = e.changedTouches[0].clientX - x0; if (Math.abs(d) > 60) go(n + (d < 0 ? 1 : -1)); });
-  look();
+  look(); all(".scene, .run-line").forEach((x) => awake.observe(x));
 })();
