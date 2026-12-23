@@ -78,12 +78,26 @@ Pay schedules (pay period, payday, kind of job, main job) are saved with your jo
 
 - **What's left.** The **Money** panel shows what remains until the end of the month: pay that has arrived, pay still to come (after tax), minus what you've spent and the regular payments still ahead. While you're clocked in it rises live.
 - **Add spending.** Type an amount and what it was for. The category is chosen for you; tap the entry to change it, and Verdiento remembers it for next time.
+- **Account balance.** Enter your balance once. From then on Verdiento counts along: every payment, every pay, every regular payment. Reading a bank statement makes it exact again.
+- **Automatic payments.** On an iPhone, the Shortcuts app can pass on each payment, so you see at once what you spent and what's left. **Automatic payments** shows the steps ([PAYMENTS.md](PAYMENTS.md)).
+- **Refunds.** Money back from a shop is matched to your purchase and lowers what you spent there.
 - **Read a bank statement.** At your bank, export your bookings as CSV, CAMT or MT940, then open the file here. Verdiento shows what it found before anything is saved. Reading the same file again changes nothing.
-- **Regular payments and budget.** Rent, phone and passes are taken off in advance. With a budget, you hear about it at 80% and when it's used up.
+- **Regular payments and budget.** Rent, phone and passes are taken off in advance. They can also come every three, six or twelve months. With a budget, you hear about it at 80% and when it's used up; single categories can have their own limit.
 - **Check a payslip.** Upload the PDF, or type in the numbers. Compare what was read with your payslip, tap **Check**, and you get a report: hours and gross against your shifts, every deduction against Verdiento's calculation, why they differ and what each line means.
 - **Month's report.** Income, taxes and insurance, spending by category, regular payments and checked payslips on one page, to print or save as a PDF.
 - **Notices.** The bell shows pay that arrived or is missing, payments due and your budget. In the browser, device notifications appear only while Verdiento is open.
-- **Protection.** All of this stays on this device, encrypted. It isn't on your other devices: save your entries as CSV before you change devices. You can add your own password; if you forget it, the data can't be recovered.
+- **Protection.** All of this stays on this device, encrypted. It isn't on your other devices: save a **backup** (one encrypted file) and restore it there. You can add your own password, and then open with a fingerprint or face. If you forget the password, the data can't be recovered.
+
+## Planning
+
+- **The next 60 days.** Your balance day by day, with pay, regular payments and your usual spending. The tightest day is marked. Move over the line, or use the arrow keys, to read any day.
+- **Contracts.** What each one costs a month, a year and in hours of work, and until when you can cancel. **Write the cancellation** makes the letter; you send it yourself.
+- **Savings goals.** How much you need a month. What you put aside no longer counts as available.
+- **Shared bills.** One pays, everyone shares. Verdiento works out who gives how much to whom and shows a QR code that German banking apps can read, with account, amount and purpose filled in.
+- **Tax return.** What the tax office may pay back for the year, how that comes about, whether and by when you must file, and where to enter what. Add pay from other jobs, your way to work and study costs. An estimate, not tax advice.
+- **All accounts.** Savings, cash, investments and debts in one total.
+- **Calculators.** Can I afford this? How much do I need to work for a net amount? Loans, savings, VAT.
+- **Security check.** What's protected and what you can still turn on.
 
 ## Security options
 

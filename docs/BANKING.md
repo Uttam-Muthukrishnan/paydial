@@ -12,7 +12,7 @@ The user downloads the bookings at their own bank and opens the file in Verdient
 
 The file is read on the device and never sent. Verdiento asks for no bank password and no TAN. Reading the same bookings again doesn't count them twice. From the file it recognises pay, compares it with the calculation, finds payments that come back every month and tells the user about both.
 
-Because nothing connects to the bank, Verdiento learns about a payment **when the file is opened**, not at the moment the money moves.
+Because nothing connects to the bank, Verdiento learns about a payment **when the file is opened**, not at the moment the money moves. The exception is the iPhone app: there the phone itself can pass on each payment ([PAYMENTS.md](PAYMENTS.md)).
 
 ## Automatic: what an instant "money has arrived" needs
 

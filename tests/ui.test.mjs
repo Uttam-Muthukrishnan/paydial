@@ -612,6 +612,7 @@ await test("money: an extra password locks it, a wrong one doesn't open it, and 
   await tap(p, "Lock now"); await p.until(() => document.querySelector("#spend [name=pass]")); assert.ok(!/Bakery/.test(await p.text("#app"))); assert.equal(await p.eval(() => document.querySelector("#slips").hidden && document.querySelector("#cats").hidden && document.querySelector("#noticeBtn").hidden), true);
   await p.reload(); await open(p); await p.until(() => document.querySelector("#spend [name=pass]"), 8000);
   await set(p, "#spend [name=pass]", "wrong-password"); await tap(p, "Open", "#spend"); await p.until(() => /isn't right/.test(document.querySelector("#spend .error")?.textContent), 15000);
+  for (let i = 0; i < 2; i++) { await tap(p, "Open", "#spend"); await p.until(() => { const e = document.querySelector("#spend .error"); return !document.querySelector("#spend .primary[type=submit]").disabled && /isn't right/.test(e?.textContent); }, 15000); await wait(100); } await tap(p, "Open", "#spend"); await p.until(() => /Too many tries/.test(document.querySelector("#spend .error")?.textContent), 3000); await p.eval(() => PaydialApp.store.set("punchcard.money.tries", { n: 3, until: 0 }));
   await set(p, "#spend [name=pass]", "Only-for-tests-1"); await tap(p, "Open", "#spend"); await p.until(() => /Bakery/.test(document.querySelector("#spend")?.textContent), 15000);
 });
 

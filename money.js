@@ -214,8 +214,11 @@
     if (state === "none") {
       spend.replaceChildren(head("Ausgaben", "Spending", "spendTitle"), note(t("Dieser Browser kann nichts verschlüsselt auf dem Gerät ablegen (zum Beispiel im privaten Fenster). Ausgaben, Kontoauszüge und Abrechnungen bleiben deshalb aus.", "This browser can't keep anything encrypted on the device (in a private window, for example), so spending, statements and payslips stay off."))); slipBox.hidden = true; return;
     }
+    // Every wrong try after the third one has to wait longer, also after a reload: 5 seconds, 10, 20 … up to five minutes.
+    const TRIES = "punchcard.money.tries", tries = () => app().store.get(TRIES) || { n: 0, until: 0 };
     const f = form([keepApart(), field(t("Passwort für Ihre Gelddaten", "Password for your money data"), "pass", "", { type: "password", autocomplete: "current-password", wide: true })], t("Öffnen", "Open"), async (x) => {
-      if (!(await box.unlock(x.pass.value))) { await new Promise((r) => setTimeout(r, 600)); stop4(t("Das Passwort stimmt nicht.", "That password isn't right.")); }
+      const w = Math.ceil((tries().until - Date.now()) / 1000); if (w > 0) stop4(t(`Zu viele Versuche. Bitte warten Sie noch ${w} Sekunden.`, `Too many tries. Please wait another ${w} seconds.`));
+      if (await box.unlock(x.pass.value)) app().store.del(TRIES); else { const n = tries().n + 1; app().store.set(TRIES, { n, until: n < 3 ? 0 : Date.now() + Math.min(300, 5 * 2 ** (n - 3)) * 1000 }); await new Promise((r) => setTimeout(r, 600)); stop4(t("Das Passwort stimmt nicht.", "That password isn't right.")); }
       await opened();
     });
     const quick = box.hasPasskey() && btn(t("Mit Fingerabdruck, Gesicht oder PIN öffnen", "Open with fingerprint, face or PIN"), "primary", async (e) => { e.target.disabled = true; try { await box.unlockPasskey(); await opened(); } catch { e.target.disabled = false; app().toast(t("Das hat nicht geklappt. Nehmen Sie Ihr Passwort.", "That didn't work. Use your password.")); } });

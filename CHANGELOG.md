@@ -4,6 +4,24 @@ Notable changes to Verdiento (and, before the split, Punchcard). Dates are UTC.
 
 ## Unreleased: Verdiento
 
+### All in one: payments, planning, taxes
+- Account balance that counts along with every payment, pay and regular payment. Statement files make it exact again
+- Payments as they happen: the iPhone app takes them from Apple Pay and from the bank's own notifications through Shortcuts and says at once what's left. Refunds find their purchase. Nothing is counted twice (docs/PAYMENTS.md)
+- The next 60 days on the account, with the tightest day
+- Contracts with notice deadlines, yearly cost, price rises and a ready cancellation letter
+- Savings goals, limits for single categories, payments every three, six or twelve months, search in all entries
+- Shared bills with as few transfers as possible and a QR code for the banking app
+- Tax return estimate for the year with the steps, deadlines and where to enter what
+- Calculators: can I afford this, hours needed for a net amount, loans, savings, VAT
+- All accounts in one total
+
+### Stronger still
+- The money data opens with a fingerprint or face through the device's security chip. Wrong passwords have to wait longer and longer
+- Encrypted backup of everything that exists only on the device, and restoring it on another one
+- Notifications show no names or amounts unless switched on
+- Security check in the app, and a self-check against the BSI guideline for finance apps (docs/SECURITY-CONCEPT.md)
+- The iPhone's Face ID question is in German and uses the right name
+
 ### Money: spending, statements, payslips
 - What's left until the end of the month, live: pay that arrived or is on its way, other income, spending and regular payments still to come. With categories, a budget and quick entry
 - Read a statement file from any bank (CSV, CAMT.052/053, MT940), on the device. Pay is recognised and compared with the calculation, monthly payments are found, nothing is counted twice. No bank password, no TAN. What automatic alerts need: docs/BANKING.md

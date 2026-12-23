@@ -155,7 +155,9 @@ paydial/
 ├── assistant.js           The assistant: checked answers, your own numbers, optional AI
 ├── about/                 Project website with presentation mode (Present button, clicker or arrow keys)
 ├── invoice.js             Invoices for self-employed work, from recorded shifts (docs/INVOICES.md)
-├── money.js               Spending, budget, reports, payslip check and notices
+├── money.js               Spending, balance, live payments, budget, reports, payslip check and notices (docs/PAYMENTS.md)
+├── plan.js                60-day forecast, contracts, goals, shared bills, tax return, calculators, security check
+├── calc.js, qr.js         The sums behind them, and QR codes for bank transfers
 ├── bank.js, payslip.js    Read statement files and payslip PDFs, on the device (docs/BANKING.md)
 ├── vault.js               Encrypted storage on the device for tax details, invoices and money data
 ├── verdiento/about/       The project website in the app's design, with a chat (preview only)
