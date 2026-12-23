@@ -33,7 +33,7 @@ actor PaymentInbox {
         return folder.appendingPathComponent("payment-inbox.json")
     }()
     // The same rules as in the app: calc.js reads "12,50 €" and the messages of the banks.
-    private lazy var reader: JSValue? = {
+    private lazy var reader: JavaScriptCore.JSValue? = { // Capacitor has a JSValue of its own
         guard let url = Bundle.main.url(forResource: "calc", withExtension: "js", subdirectory: "public"), let code = try? String(contentsOf: url, encoding: .utf8), let context = JSContext() else { return nil }
         context.evaluateScript(code)
         return context.objectForKeyedSubscript("PaydialCalc")
