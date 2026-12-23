@@ -3584,6 +3584,9 @@
     payInput(id, gross) { const p = taxProfile(); return jobInput(p, id, jobSetup(p, id).category, gross, p.mainJob === id); },
     period: (id, day) => GermanPayroll.payPeriod(day, jobSetup(taxProfile(), id)),
     remind: () => syncReminders(),
+    // For the security check (plan.js), and after a backup was restored (money.js).
+    async safety() { const can = await lockSupported(); return { mfa: mfaOn, lock: lockOn(), lockCan: can, open: () => { const d = $("#moneyDialog"); if (d.open) d.close(); $("#settingsBtn").click(); setTimeout(() => { const b = $("#mfaBtn"); b.scrollIntoView({ block: "center" }); }, 80); } }; },
+    renew: () => { paydaySig = ""; renderPaydays(); if (window.PaydialInvoices) window.PaydialInvoices.render(); },
     open: () => appOpen && !!user && $("#appLock").hidden,
     token: async () => (await sb.auth.getSession()).data.session.access_token,
     facts() {

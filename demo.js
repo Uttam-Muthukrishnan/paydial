@@ -74,12 +74,17 @@
     const plan = [["REWE Markt", 2385, "food", 7, 2], ["Mensa", 465, "out", 3, 1], ["dm-drogerie markt", 1190, "food", 16, 4], ["Bäckerei Sommer", 380, "food", 5, 3], ["Kino am Park", 1150, "fun", 21, 9], ["Buchladen Uni", 2490, "study", 34, 12], ["Pizzeria Napoli", 1480, "out", 13, 6], ["ALDI Nord", 1874, "food", 11, 5]];
     plan.forEach(([name, cents, cat, every, first]) => { for (let d = first, i = 0; d < 85; d += every, i++) book(ago(d), -(cents + ((i * 137) % 400)), name, "Kartenzahlung", cat); });
     const fixed = [["WG-Zimmer Miete", 43000, "home", 1], ["Deutschlandticket", 6300, "travel", 1], ["Handyvertrag", 999, "deals", 5], ["Musik-Abo", 599, "deals", 28]].map(([name, cents, cat, day], i) => ({ id: `demo-f${i}`, name, cents, cat, day }));
+    const later = (months, day) => ymd(new Date(now.getFullYear(), now.getMonth() + months, day)), en = !document.documentElement.lang.startsWith("de"), say = (g, e) => (en ? e : g);
+    Object.assign(fixed[0], { kind: "rent" }); Object.assign(fixed[2], { kind: "consumer", end: later(2, 14), no: "4711-0815" }); Object.assign(fixed[3], { kind: "consumer" });
     for (let back = 0; back < 3; back++) fixed.forEach((f) => book(ymd(new Date(now.getFullYear(), now.getMonth() - back, f.day)), -f.cents, f.name, "Lastschrift", f.cat));
     const fig = (p, more) => ({ month: p.end.slice(0, 7), ...p.result.monthly, hours: Math.round(p.hours * 100) / 100, payout: p.net, ...more });
     if (shop) slips.push({ id: "demo-s1", jobId: shop.jobId, name: shop.name, at: today, state: "ok", fig: fig(shop, { taxClass: 1 }) });
     if (less) slips.push({ id: "demo-s2", jobId: cafe.jobId, name: cafe.name, at: today, state: "diff", fig: fig(cafe, { gross, pension, net: Math.round((gross - pension) * 100) / 100, payout: Math.round((gross - pension) * 100) / 100, hours: Math.round((cafe.hours - cafe.shifts[cafe.shifts.length - 1].hours) * 100) / 100 }) });
+    const cover = { id: "demo-f4", name: "Haftpflichtversicherung", cents: 5490, cat: "deals", day: 15, every: 12, from: later(4, 1).slice(0, 7), kind: "insurance", end: later(4, 14) }; fixed.push(cover);
     items.sort((a, b) => a.date.localeCompare(b.date));
-    return { book: { items, fixed, budget: 95000, imports: [{ at: today, from: ago(85), to: ago(1), kind: "CAMT", n: items.length }] }, slips, notices: [] };
+    const goals = [{ id: "demo-g1", name: say("Führerschein", "Driving licence"), target: 250000, by: later(9, 1), log: [[70, 30000], [40, 30000], [9, 25000]].map(([d, cents]) => ({ date: ago(d), cents })) }, { id: "demo-g2", name: say("Rücklage", "Emergency fund"), target: 100000, by: "", log: [{ date: ago(75), cents: 40000 }] }];
+    const groups = [{ id: "demo-w1", name: say("WG", "Flat share"), people: ["", "Lena", "Tom"], items: [["demo-i1", say("Putzmittel", "Cleaning things"), 1860, 0, 12], ["demo-i2", say("Großeinkauf", "Big shop"), 6430, 0, 6], ["demo-i3", "Internet", 3499, 1, 4]].map(([id, what, cents, by, d]) => ({ id, what, cents, by, for: [0, 1, 2], date: ago(d) })), paid: [] }];
+    return { book: { items, fixed, goals, groups, balance: { cents: 64210, date: ago(1), at: +now, src: "bank" }, accounts: [{ id: "demo-a1", name: say("Tagesgeld", "Savings"), kind: "save", cents: 125000, date: ago(9) }], me: { name: "Alex Beispiel", street: "Musterstraße 1", city: "10115 Berlin", iban: "DE89370400440532013000" }, tax: { [now.getFullYear()]: { km: 9, tools: 389, study: 640, moreGross: 9360, moreTax: 463, morePension: 870.48 } }, budget: 95000, imports: [{ at: today, from: ago(85), to: ago(1), kind: "CAMT", n: items.length }] }, slips, notices: [] };
   }
   window.PaydialDemo = {
     money,

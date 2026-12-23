@@ -3,7 +3,9 @@
    1. Spending: typed in, or read from the bank's statement file (bank.js). Pay comes from the shifts, after tax.
    2. Payslips: read on this device (payslip.js), compared line by line with Verdiento's calculation, and explained.
    3. Reports for a month or a payslip, on the screen, on paper or as a PDF.
-   4. Notices: pay that arrived, bills due, a budget nearly used up.
+   4. Notices: every payment with what is left, pay that arrived, bills due, a budget nearly used up.
+      Payments come in live from the iPhone app (Apple Pay and bank messages, see docs/PAYMENTS.md) or are typed in.
+   5. Contracts, goals, shared bills, the forecast, the tax return and the calculators are in plan.js, the sums in calc.js.
    Everything here stays on this device, encrypted (vault.js). Nothing is sent, and no bank password is ever asked for.
    Texts are in both languages, so these panels are translate="no". */
 (function () {
@@ -11,7 +13,7 @@
   const $ = (s, el = document) => el.querySelector(s);
   const spend = $("#spend"), slipBox = $("#slips"), catBox = $("#cats"), dialog = $("#moneyDialog"), body = $("#moneyBody"), bell = $("#noticeBtn");
   if (!spend || !dialog || !window.PaydialVault) return;
-  const V = window.PaydialVault, B = window.PaydialBank, P = window.PaydialSlip, DEMO = window.PaydialDemo, app = () => window.PaydialApp || {};
+  const V = window.PaydialVault, B = window.PaydialBank, C = window.PaydialCalc, P = window.PaydialSlip, DEMO = window.PaydialDemo, app = () => window.PaydialApp || {};
   const de = !!(window.PaydialI18n && window.PaydialI18n.lang === "de"), t = (g, e) => (de ? g : e), locale = de ? "de-DE" : "en-GB";
   const cur = () => (app().currency ? app().currency() : "EUR"), format = (c) => new Intl.NumberFormat(locale, { style: "currency", currency: cur() }), sym = () => format().formatToParts(0).find((p) => p.type === "currency").value;
   const eur = (c) => format().format((Math.round(c) || 0) / 100);
@@ -58,11 +60,11 @@
   const N = (text) => ({ text, num: true }), two = (a, b) => el("span", "two", a, el("small", "", b));
 
   const CATS = { home: ["Wohnen", "Home"], food: ["Lebensmittel und Drogerie", "Groceries"], out: ["Essen gehen", "Eating out"], travel: ["Mobilität", "Transport"], deals: ["Verträge und Abos", "Contracts and subscriptions"], health: ["Gesundheit", "Health"], study: ["Studium und Bildung", "Study and training"], shop: ["Einkäufe", "Shopping"], fun: ["Freizeit und Reisen", "Free time and travel"], cash: ["Bargeld", "Cash"], other: ["Sonstiges", "Other"], own: ["Eigene Umbuchung", "Between my own accounts"] };
-  const INS = { wage: ["Lohn", "Pay"], income: ["Andere Einnahme", "Other income"], own: CATS.own }, nameCat = (c) => { const x = CATS[c] || INS[c] || CATS.other; return t(x[0], x[1]); };
+  const INS = { wage: ["Lohn", "Pay"], income: ["Andere Einnahme", "Other income"], refund: ["Rückerstattung", "Refund"], own: CATS.own }, nameCat = (c) => { const x = CATS[c] || INS[c] || CATS.other; return t(x[0], x[1]); };
   const catOptions = (inn) => Object.keys(inn ? INS : CATS).map((k) => [k, nameCat(k)]);
 
   /* ---------- what is kept ---------- */
-  const EMPTY = () => ({ items: [], fixed: [], budget: 0, rules: {}, gone: [], imports: [], tell: { income: true, bills: true, budget: true, system: false } });
+  const EMPTY = () => ({ items: [], fixed: [], budget: 0, limits: {}, rules: {}, gone: [], imports: [], balance: null, accounts: [], goals: [], groups: [], me: { name: "", iban: "" }, tax: {}, saved: "", tell: { pay: true, income: true, bills: true, budget: true, system: false, detail: false } });
   let box = null, who = "", state = "closed", book = EMPTY(), slips = [], notices = [], run = 0;
   const ready = () => state === "open" && !!who;
   async function load() {
@@ -85,9 +87,9 @@
       if (m.gone || m.rekeyed) { stop(); start(); return; }
       if (ready()) { await load().catch(() => {}); redraw(); }
     });
-    redraw(); check();
+    redraw(); check(); inbox(); askLinked();
   }
-  function stop() { run++; if (box) box.close(); box = null; who = ""; state = "closed"; book = EMPTY(); slips = []; notices = []; sig = ""; parts = null; if (dialog.open) dialog.close(); spend.hidden = slipBox.hidden = catBox.hidden = bell.hidden = true; spend.replaceChildren(); slipBox.replaceChildren(); catBox.replaceChildren(); $("#money").hidden = true; }
+  function stop() { run++; const q = who && app().plugin && app().plugin("PaymentInbox"); if (q) q.clear().catch(() => {}); if (box) box.close(); box = null; who = ""; state = "closed"; book = EMPTY(); slips = []; notices = []; sig = ""; parts = null; if (dialog.open) dialog.close(); spend.hidden = slipBox.hidden = catBox.hidden = bell.hidden = true; spend.replaceChildren(); slipBox.replaceChildren(); catBox.replaceChildren(); $("#money").hidden = true; if (window.PaydialPlan) window.PaydialPlan.stop(); }
   async function forget(id) { if (DEMO || !V.works) return; const b = V.box(app().ns, id, "money"); await b.destroy(); b.close(); }
 
   /* ---------- the calculation ---------- */
@@ -113,15 +115,80 @@
     const mine = book.items.filter((i) => i.date >= from && i.date <= to && i.cat !== "own" && !used.has(i.id));
     // An invoice paid into the account is the same money as its booking.
     const taken = new Set(); invoices.forEach((v) => { const hit = mine.find((i) => i.cents === v.cents && !taken.has(i.id) && Math.abs(gap(i.date, v.date)) < 15); if (hit) { taken.add(hit.id); v.here = true; v.date = hit.date; } });
-    const other = mine.filter((i) => i.cents > 0 && !taken.has(i.id)), out2 = mine.filter((i) => i.cents < 0), paidOnce = new Set();
-    const bills = month < thisMonth() ? [] : book.fixed.map((f) => {
-      const on = `${month}-${String(Math.min(f.day, +to.slice(8))).padStart(2, "0")}`, hit = out2.find((i) => !paidOnce.has(i.id) && Math.abs(-i.cents - f.cents) <= f.cents * .12 && (same(i.name, f.name) || (i.cat === f.cat && Math.abs(gap(i.date, on)) < 7)));
+    const other = mine.filter((i) => i.cents > 0 && i.cat !== "refund" && !taken.has(i.id)), out2 = mine.filter((i) => i.cents < 0), paidOnce = new Set();
+    const bills = month < thisMonth() ? [] : book.fixed.filter((f) => C.dueIn(f, month)).map((f) => {
+      const on = C.dueIn(f, month), hit = out2.find((i) => !paidOnce.has(i.id) && Math.abs(-i.cents - f.cents) <= f.cents * .12 && (same(i.name, f.name) || (i.cat === f.cat && Math.abs(gap(i.date, on)) < 7)));
       if (hit) paidOnce.add(hit.id); return { ...f, on, hit, done: !!hit || on < now };
     }).sort((a, b) => a.on.localeCompare(b.on));
     const cats = {}; out2.forEach((i) => { cats[i.cat] = (cats[i.cat] || 0) - i.cents; }); bills.filter((b) => b.done && !b.hit).forEach((b) => { cats[b.cat] = (cats[b.cat] || 0) + b.cents; });
+    // Things paid in cash came out of money already counted when it was withdrawn.
+    if (cats.cash) { cats.cash -= Math.min(cats.cash, add(out2.filter((i) => i.cash), (i) => -i.cents)); if (!cats.cash) delete cats.cash; }
+    // A refund takes back what was spent. If the purchase was in an earlier month, the rest counts as money coming in.
+    mine.filter((i) => i.cents > 0 && i.cat === "refund").forEach((r) => { const o = book.items.find((i) => i.id === r.of), c = o ? o.cat : "", back = Math.min(r.cents, cats[c] || 0); if (back) { cats[c] -= back; if (!cats[c]) delete cats[c]; } if (r.cents > back) other.push({ ...r, cents: r.cents - back }); });
+    const aside = add(book.goals, (g) => add(g.log.filter((x) => x.date >= from && x.date <= to), (x) => x.cents));
     const come = add(pays, (p) => p.cents) + add(invoices, (v) => v.cents) + add(other, (i) => i.cents), here = add(pays.filter((p) => p.here), (p) => p.cents) + add(invoices.filter((v) => v.here), (v) => v.cents) + add(other, (i) => i.cents);
     const spent = add(Object.values(cats), (c) => c), ahead = add(bills.filter((b) => !b.done), (b) => b.cents), days = month === thisMonth() ? gap(now, to) + 1 : 0;
-    return { month, from, to, pays, invoices, other, items: out2, bills, cats, income: come, here, due: come - here, spent, ahead, left: come - spent - ahead, days, live: pays.some((p) => p.live) };
+    return { month, from, to, pays, invoices, other, items: out2, bills, cats, income: come, here, due: come - here, spent, ahead, aside, left: come - spent - ahead - aside, days, live: pays.some((p) => p.live) };
+  }
+
+  /** What is on the account now: the last known balance and everything after it. Null as long as none is known. */
+  async function account() {
+    const b = book.balance; if (!b) return null; const now = today(), all = await app().pays(plus(b.date, 1), now), { out } = arrivals(all), seen = book.imports.reduce((a, x) => (x.to > a ? x.to : a), "");
+    const since = book.items.filter((i) => !i.cash && i.date <= now && (i.date > b.date || (i.date === b.date && (i.made || 0) > b.at) || (b.src === "bank" && !i.mark && i.date > plus(b.date, -5)))); // the last: paid, but not booked by the bank yet
+    const pay = all.filter((p) => p.payday > b.date && p.payday < now && !out.has(p.jobId + p.start) && seen < plus(p.payday, 3)), bills = [];
+    for (let m = b.date.slice(0, 7); m <= now.slice(0, 7); m = otherMonth(m, 1)) book.fixed.forEach((f) => { const on = C.dueIn(f, m); if (on && on > b.date && on < now && seen < on && !since.some((i) => Math.abs(-i.cents - f.cents) <= f.cents * .12 && (same(i.name, f.name) || (i.cat === f.cat && Math.abs(gap(i.date, on)) < 7)))) bills.push(f); });
+    return { cents: b.cents + add(since, (i) => i.cents) + add(pay, (p) => cent(p.net)) - add(bills, (f) => f.cents), from: b, since: since.length, pay, bills, exact: !since.length && !pay.length && !bills.length };
+  }
+
+  /* ---------- payments as they happen ---------- */
+  // From the phone (Apple Pay, the bank's own messages) or the demo. Told twice counts once; a refund finds its purchase.
+  async function take(p, at = Date.now()) {
+    if (!ready() || !p || !p.cents || Math.abs(p.cents) > 1e8 || (p.currency && p.currency !== cur())) return null;
+    if (p.ref && (book.items.some((i) => i.ref === p.ref) || book.gone.includes(p.ref))) return null;
+    const t2 = C.twin(book.items, p, at); if (t2) { t2.twin = true; if (!t2.name && p.name) { t2.name = p.name; t2.cat = guess(t2); saveBook(); redraw(); } return null; }
+    const it = { id: uid(), date: iso(new Date(at)), cents: p.cents, name: String(p.name || "").slice(0, 80), text: "", made: at, src: "live", via: p.via || "" }; if (p.ref) it.ref = p.ref;
+    const o = p.cents > 0 ? C.refundOf(book.items, it) : null; if (o) { it.cat = "refund"; it.of = o.id; } else it.cat = p.refund ? "refund" : guess(it);
+    book.items.push(it); await saveBook(); await redraw(); const [m, acc] = await Promise.all([model(thisMonth()), account()]), who = it.name || nameCat(it.cat);
+    const rest = acc ? t(`Noch etwa ${eur(acc.cents)} auf dem Konto.`, `About ${eur(acc.cents)} left in the account.`) : m.left < 0 ? t(`Diesen Monat fehlen ${eur(-m.left)}.`, `You're ${eur(-m.left)} short this month.`) : t(`Diesen Monat bleiben ${eur(m.left)}.`, `${eur(m.left)} left this month.`);
+    const [title, text] = it.cat === "refund" ? [t(`${eur(it.cents)} zurück von ${who}`, `${eur(it.cents)} back from ${who}`), (o ? t(`Zum Einkauf vom ${long(o.date)}. `, `For your purchase on ${long(o.date)}. `) : "") + rest] : it.cents > 0 ? [t(`${eur(it.cents)} von ${who} eingegangen`, `${eur(it.cents)} arrived from ${who}`), rest] : [t(`${eur(-it.cents)} bei ${who}`, `${eur(-it.cents)} at ${who}`), rest];
+    tell(it.cents > 0 && it.cat !== "refund" ? "income" : "pay", "live" + it.id, title, text, !!p.told); if (Date.now() - at < 60000) banner(title, text, () => entry(it)); return it;
+  }
+  // The notice slides in at the top while Verdiento is open.
+  let gone = 0;
+  function banner(title, text, open) {
+    clearTimeout(gone); const b = el("button", "push", set(el("img"), { src: "icons/icon.svg", alt: "", width: 36, height: 36 }), el("span", "", el("b", "amount", title), el("span", "amount", text)));
+    const shut = btn("×", "icon push-x", () => away()); shut.setAttribute("aria-label", t("Schließen", "Close")); b.type = "button"; const live = el("div", "push-live", b, shut); live.setAttribute("role", "status"); live.setAttribute("translate", "no"); const away = () => { live.classList.add("out"); setTimeout(() => live.remove(), 300); };
+    document.querySelectorAll(".push-live").forEach((x) => x.remove()); b.addEventListener("click", () => { away(); open(); }); (dialog.open ? dialog : document.body).append(live); gone = setTimeout(away, 7000); app().buzz();
+  }
+  // Payments the iPhone app noted while Verdiento was closed.
+  let fetching = false;
+  async function inbox() {
+    const q = app().plugin && app().plugin("PaymentInbox"); if (!q || !ready() || fetching) return; fetching = true;
+    try { const { payments } = await q.peek(); for (const x of payments || []) { const p = x.via === "wallet" ? C.readTap(x) : C.readNotice(x); if (p) await take({ ...p, via: x.via, ref: x.id, told: true }, Number(x.at) || Date.now()); await q.done({ id: x.id }); } } catch { /* stays there for the next time */ }
+    fetching = false;
+  }
+  // What the phone may say about the money left while Verdiento is closed: nothing, unless amounts in notifications are switched on.
+  async function forPhone(m) {
+    const q = app().plugin && app().plugin("PaymentInbox"); if (!q) return; const acc = await account(), on = book.tell.pay && book.tell.system && book.tell.detail && !box.hasPassword() && !document.body.classList.contains("hide-amounts");
+    q.setLeft({ tell: book.tell.pay && book.tell.system, detail: on, cents: on ? (acc ? acc.cents : m.left) : 0, account: !!acc, lang: de ? "de" : "en", currency: cur() }).catch(() => {});
+  }
+  const DEMO_PAY = [{ cents: -1250, name: "REWE Markt" }, { cents: -3990, name: "Zalando" }, { cents: 3990, name: "Zalando", refund: true }, { cents: -480, name: "Mensa" }, { cents: 2500, name: "Lena Vogt" }]; let demoAt = 0;
+  const demoPay = () => take({ ...DEMO_PAY[demoAt++ % DEMO_PAY.length], via: "demo" });
+  // A shortcut on the iPhone can open Verdiento with #pay=12,50|REWE. Any website could do that too, so it is only entered after a tap.
+  function fromLink() {
+    const m = /^#pay=(.{1,200})$/.exec(location.hash); if (!m) return; history.replaceState(null, "", location.pathname + location.search); let s = m[1]; try { s = decodeURIComponent(s.replace(/\+/g, " ")); } catch { /* as it is */ }
+    const [amount, ...shop] = s.split("|"), p = C.readTap({ amount, merchant: shop.join(" ") }); linked = p || null;
+  }
+  let linked = null; fromLink(); addEventListener("hashchange", () => { fromLink(); askLinked(); });
+  function askLinked() {
+    if (!linked || !ready()) return; const p = linked; linked = null;
+    show(t("Zahlung eintragen?", "Add this payment?"), el("p", "", el("b", "amount", eur(-p.cents)), p.name ? t(` bei ${p.name}`, ` at ${p.name}`) : ""), note(t("Kam über einen Link oder Kurzbefehl. Tragen Sie nur ein, was Sie selbst bezahlt haben.", "This came from a link or shortcut. Only add what you paid yourself.")), el("div", "sheet-actions", btn(t("Nicht eintragen", "Don't add"), "ghost", () => dialog.close()), el("span", "spacer"), btn(t("Eintragen", "Add"), "primary", async () => { dialog.close(); await take({ ...p, via: "link" }); })));
+  }
+  function balanceEdit() {
+    const b = book.balance, f = form([amountField(`${t("Kontostand jetzt", "Balance now")} (${sym()})`, "amount", null, { required: true, wide: true, hint: t("wie Ihre Bank ihn zeigt, bei Minus mit Minuszeichen", "as your bank shows it, with a minus sign if it's overdrawn") })], t("Speichern", "Save"), async (x) => {
+      const c = B.cents(x.amount.value); if (c == null || Math.abs(c) > 1e10) stop4(t("Geben Sie Ihren Kontostand ein, zum Beispiel 850,00.", "Enter your balance, for example 850.00.")); book.balance = { cents: c, date: today(), at: Date.now(), src: "hand" }; await saveBook(); dialog.close(); redraw();
+    }, b && btn(t("Nicht mehr anzeigen", "Stop showing it"), "ghost", async () => { book.balance = null; await saveBook(); dialog.close(); redraw(); }));
+    show(t("Kontostand", "Account balance"), note(t("Verdiento rechnet ab diesem Stand weiter: jede Zahlung, jeder Lohn und jede feste Zahlung zählt mit. Ein eingelesener Kontoauszug stellt den Stand wieder genau, wenn die Bank ihn in die Datei schreibt.", "Verdiento counts on from this balance: every payment, pay and regular payment is included. Reading a bank statement makes it exact again, if your bank writes the balance into the file.")), f);
   }
 
   /* ---------- the panels ---------- */
@@ -130,12 +197,16 @@
   async function render() {
     if (state === "closed" || !app().pays) return;
     $("#money").hidden = false; spend.hidden = false; slipBox.hidden = false; bell.hidden = !ready();
-    if (!ready()) { closedPanels(); return; }
+    if (!ready()) { closedPanels(); if (window.PaydialPlan) window.PaydialPlan.stop(); return; }
     const mine = ++drawing, m = await model(thisMonth()); if (mine !== drawing || !ready()) return;
-    const s = JSON.stringify([m.month, today(), m.income, m.here, m.spent, m.ahead, m.live, book.budget, book.items.slice(-1), book.items.length, slips.map((x) => [x.id, x.state, x.fig.net]), notices.filter((n) => !n.read).length, box.hasPassword()]);
+    const s = JSON.stringify([m.month, today(), m.income, m.here, m.spent, m.ahead, m.aside, m.live, book.budget, book.limits, book.balance, book.accounts, book.goals, book.groups, book.fixed, book.tax, book.saved, book.items.slice(-1), book.items.length, slips.map((x) => [x.id, x.state, x.fig.net]), notices.filter((n) => !n.read).length, box.hasPassword(), box.hasPasskey()]);
     if (s === sig) return; sig = s;
     if (!parts) build();
-    drawSpend(m); drawSlips(); drawCats(m); drawBell(); watch(m);
+    drawSpend(m); drawSlips(); drawCats(m); drawBell(); watch(m); forPhone(m); account().then((a) => { if (parts && ready()) drawAccount(a); }); if (window.PaydialPlan) window.PaydialPlan.draw(m);
+  }
+  function drawAccount(a) {
+    parts.acc.replaceChildren(a ? btn(t(`Auf dem Konto ${a.exact ? "" : "etwa "}${eur(a.cents)}`, `${a.exact ? "" : "About "}${eur(a.cents)} in the account`), "link amount", balanceEdit) : btn(t("Kontostand eintragen", "Enter your account balance"), "link", balanceEdit),
+      a ? el("small", "", a.exact ? t(`Stand ${long(a.from.date)}`, `as of ${long(a.from.date)}`) : t(`gerechnet ab ${long(a.from.date)}`, `counted on from ${long(a.from.date)}`)) : el("small", "", t("dann sehen Sie nach jeder Zahlung, was übrig ist", "then you see what's left after every payment")));
   }
   function closedPanels() {
     if (sig === "shut " + state) return; sig = "shut " + state; parts = null; catBox.hidden = true;
@@ -145,25 +216,27 @@
     }
     const f = form([keepApart(), field(t("Passwort für Ihre Gelddaten", "Password for your money data"), "pass", "", { type: "password", autocomplete: "current-password", wide: true })], t("Öffnen", "Open"), async (x) => {
       if (!(await box.unlock(x.pass.value))) { await new Promise((r) => setTimeout(r, 600)); stop4(t("Das Passwort stimmt nicht.", "That password isn't right.")); }
-      state = "open"; await load(); touched = Date.now(); redraw(); check();
+      await opened();
     });
-    spend.replaceChildren(head("Ausgaben und Abrechnungen", "Spending and payslips", "spendTitle"), note(t("Mit Ihrem Passwort verschlüsselt.", "Encrypted with your password.")), f, btn(t("Passwort vergessen", "Forgot the password"), "link", () => wipe(t("Ohne das Passwort kann niemand diese Daten öffnen, auch Verdiento nicht. Alles löschen und neu anfangen?", "Without the password nobody can open this data, Verdiento included. Delete all of it and start again?")))); slipBox.hidden = true;
+    const quick = box.hasPasskey() && btn(t("Mit Fingerabdruck, Gesicht oder PIN öffnen", "Open with fingerprint, face or PIN"), "primary", async (e) => { e.target.disabled = true; try { await box.unlockPasskey(); await opened(); } catch { e.target.disabled = false; app().toast(t("Das hat nicht geklappt. Nehmen Sie Ihr Passwort.", "That didn't work. Use your password.")); } });
+    spend.replaceChildren(head("Ausgaben und Abrechnungen", "Spending and payslips", "spendTitle"), note(t("Mit Ihrem Passwort verschlüsselt.", "Encrypted with your password.")), ...(quick ? [quick] : []), f, btn(t("Passwort vergessen", "Forgot the password"), "link", () => wipe(t("Ohne das Passwort kann niemand diese Daten öffnen, auch Verdiento nicht. Alles löschen und neu anfangen?", "Without the password nobody can open this data, Verdiento included. Delete all of it and start again?")))); slipBox.hidden = true;
   }
+  async function opened() { state = "open"; await load(); touched = Date.now(); redraw(); check(); inbox(); askLinked(); }
   function build() {
     parts = {}; const p = parts, line = (cls, g, e) => { const dd = el("dd", "amount"); return [el("dt", cls, t(g, e)), dd]; };
     p.title = set(el("h3"), { id: "spendTitle" }); p.left = el("b", "left amount"); p.say = el("p", "left-say"); p.bar = el("div", "left-bar", el("i", "s"), el("i", "a"), el("i", "l")); p.bar.setAttribute("aria-hidden", "true");
-    const rows = [line("in", "Schon da", "Arrived"), line("due", "Kommt noch", "Still to come"), line("spent", "Ausgegeben", "Spent"), line("ahead", "Feste Zahlungen, die noch kommen", "Regular payments still to come")]; [p.here, p.due, p.spent, p.ahead] = rows.map((r) => r[1]);
+    const rows = [line("in", "Schon da", "Arrived"), line("due", "Kommt noch", "Still to come"), line("spent", "Ausgegeben", "Spent"), line("ahead", "Feste Zahlungen, die noch kommen", "Regular payments still to come"), line("aside", "Für Ziele zurückgelegt", "Put aside for goals")]; [p.here, p.due, p.spent, p.ahead, p.aside] = rows.map((r) => r[1]); p.asideName = rows[4][0]; p.acc = el("p", "acc-line");
     p.list = el("ol", "spend-list"); p.more = el("p", "spend-more"); p.budget = el("div", "spend-budget");
     const amount = set(amountField(`${t("Betrag", "Amount")} (${sym()})`, "amount", null, { placeholder: de ? "0,00" : "0.00" }), {}), what = field(t("Wofür?", "What for?"), "name", "", { maxLength: 60, autocomplete: "off", placeholder: t("zum Beispiel Bäcker", "for example bakery") });
     const quick = el("form", "spend-quick", amount, what, set(el("button", "btn primary", t("Eintragen", "Add")), { type: "submit" })), err = el("p", "error"); err.setAttribute("role", "alert"); quick.noValidate = true;
     quick.addEventListener("submit", (e) => {
       e.preventDefault(); const c = amountOf(quick.elements.amount.value), name = quick.elements.name.value.trim(); err.textContent = "";
       if (!c || c > 1e8) { err.textContent = t("Geben Sie einen Betrag ein, zum Beispiel 12,50.", "Enter an amount, for example 12.50."); quick.elements.amount.focus(); return; }
-      const it = { id: uid(), date: today(), cents: -c, name, text: "" }; it.cat = guess(it); book.items.push(it); quick.reset(); saveBook(); redraw(); app().buzz();
+      const it = { id: uid(), date: today(), cents: -c, name, text: "", made: Date.now() }; it.cat = guess(it); book.items.push(it); quick.reset(); saveBook(); redraw(); app().buzz();
       app().toast(t(`${eur(c)} eingetragen: ${nameCat(it.cat)}.`, `${eur(c)} added: ${nameCat(it.cat)}.`), { label: t("Ändern", "Change"), run: () => entry(it) });
     });
-    spend.replaceChildren(el("div", "log-head", p.title, btn(t("Monatsbericht", "Month's report"), "ghost small", () => report(thisMonth()))), p.left, p.say, p.bar, el("dl", "left-rows", ...rows.flat()), p.budget, quick, err, p.list, p.more,
-      el("div", "btn-row", btn(t("Kontoauszug einlesen", "Read a bank statement"), "ghost", importStart), btn(t("Feste Zahlungen", "Regular payments"), "ghost", fixedView), btn(t("Budget", "Budget"), "ghost", budgetView), btn(t("Schutz", "Protection"), "ghost", protect)));
+    spend.replaceChildren(el("div", "log-head", p.title, btn(t("Monatsbericht", "Month's report"), "ghost small", () => report(thisMonth()))), p.left, p.say, p.acc, p.bar, el("dl", "left-rows", ...rows.flat()), p.budget, quick, err, p.list, p.more,
+      el("div", "btn-row", btn(t("Kontoauszug einlesen", "Read a bank statement"), "ghost", importStart), btn(t("Feste Zahlungen", "Regular payments"), "ghost", fixedView), btn(t("Budget", "Budget"), "ghost", budgetView), btn(t("Schutz", "Protection"), "ghost", protect), DEMO ? btn(t("Zahlung simulieren", "Simulate a payment"), "ghost", demoPay) : btn(t("Zahlungen automatisch", "Automatic payments"), "ghost", autoView)));
     p.slips = el("ol", "inv-list"); p.slipNote = note("");
     slipBox.replaceChildren(el("div", "log-head", set(el("h3", "", t("Gehaltsabrechnung prüfen", "Check a payslip")), { id: "slipsTitle" })), p.slipNote, p.slips, el("div", "btn-row", picker(t("Abrechnung hochladen (PDF)", "Upload a payslip (PDF)"), ".pdf,application/pdf", "primary", readSlip), btn(t("Von Hand eingeben", "Type it in"), "ghost", () => slipForm({}))));
   }
@@ -176,8 +249,8 @@
     p.left.textContent = eur(m.left); p.left.classList.toggle("under", m.left < 0);
     const each = m.days > 0 && m.left > 0 ? t(` Das sind ${eur(Math.floor(m.left / m.days))} am Tag, noch ${m.days} ${m.days === 1 ? "Tag" : "Tage"}.`, ` That's ${eur(Math.floor(m.left / m.days))} a day for ${m.days} more day${m.days === 1 ? "" : "s"}.`) : "";
     p.say.replaceChildren(m.left < 0 ? t(`mehr verplant, als bis ${long(m.to)} hereinkommt.`, `more than comes in by ${long(m.to)}.`) : t(`bleiben Ihnen bis ${long(m.to)}.`, `left for you until ${long(m.to)}.`), el("span", "amount", each), m.live ? t(" Steigt gerade, während Sie arbeiten.", " Rising right now, while you work.") : "");
-    const whole = Math.max(1, m.income, m.spent + m.ahead); [["s", m.spent], ["a", m.ahead], ["l", Math.max(0, m.left)]].forEach(([c, v]) => $("." + c, p.bar).style.setProperty("flex-grow", (v / whole).toFixed(4)));
-    p.here.textContent = eur(m.here); p.due.textContent = eur(m.due); p.spent.textContent = eur(m.spent); p.ahead.textContent = eur(m.ahead);
+    const whole = Math.max(1, m.income, m.spent + m.ahead); [["s", m.spent], ["a", m.ahead + Math.max(0, m.aside)], ["l", Math.max(0, m.left)]].forEach(([c, v]) => $("." + c, p.bar).style.setProperty("flex-grow", (v / whole).toFixed(4)));
+    p.here.textContent = eur(m.here); p.due.textContent = eur(m.due); p.spent.textContent = eur(m.spent); p.ahead.textContent = eur(m.ahead); p.aside.textContent = eur(m.aside); p.aside.hidden = p.asideName.hidden = !m.aside;
     p.budget.replaceChildren(); if (book.budget) { const used = m.spent + m.ahead, bar = el("div", "goal-bar" + (used > book.budget ? " over" : ""), el("i")); bar.setAttribute("aria-hidden", "true"); $("i", bar).style.transform = `scaleX(${Math.min(1, used / book.budget)})`; p.budget.append(bar, note(used > book.budget ? t(`${eur(used - book.budget)} über Ihrem Budget von ${eur(book.budget)}`, `${eur(used - book.budget)} over your budget of ${eur(book.budget)}`) : t(`${pct(used / book.budget, 0)} von ${eur(book.budget)} Budget`, `${pct(used / book.budget, 0)} of your ${eur(book.budget)} budget`))); }
     const last = [...book.items].filter((i) => i.date <= today()).sort((a, b) => b.date.localeCompare(a.date)).slice(0, 5); p.list.replaceChildren(...last.map(itemRow));
     p.more.replaceChildren(...(book.items.length > 5 ? [btn(t(`Alle ${book.items.length} Buchungen`, `All ${book.items.length} entries`), "link", () => allItems(""))] : !book.items.length ? [note(t("Tragen Sie eine Ausgabe ein oder lesen Sie einen Kontoauszug ein. Dann sehen Sie jederzeit, was übrig ist.", "Add something you spent, or read a bank statement. Then you always see what's left."))] : []));
@@ -193,34 +266,36 @@
 
   // Where the money goes: the same scale for every bar, and a tap shows the entries behind it.
   function drawCats(m) {
-    const l = Object.entries(m.cats).sort((a, b) => b[1] - a[1]), top = l.length ? l[0][1] : 1; catBox.hidden = !l.length; if (!l.length) return;
-    catBox.replaceChildren(el("div", "log-head", set(el("h3", "", t("Wohin das Geld geht", "Where the money goes")), { id: "catsTitle" })), el("ol", "cat-list", ...l.slice(0, 7).map(([c, v]) => { const bar = el("i"), b = el("button", "", el("span", "", nameCat(c)), money(v), bar); bar.style.setProperty("width", `${Math.max(1.5, (v / top) * 100).toFixed(1)}%`); b.type = "button"; b.addEventListener("click", () => allItems(c, m.month)); return el("li", "", b); })));
+    const l = Object.entries(m.cats).sort((a, b) => b[1] - a[1]), top = l.length ? l[0][1] : 1; catBox.hidden = !l.length; if (!l.length) { catBox.replaceChildren(); return; }
+    catBox.replaceChildren(el("div", "log-head", set(el("h3", "", t("Wohin das Geld geht", "Where the money goes")), { id: "catsTitle" })), el("ol", "cat-list", ...l.slice(0, 7).map(([c, v]) => { const bar = el("i"), max = book.limits[c], b = el("button", max && v > max ? "over" : "", el("span", "", nameCat(c), max ? el("small", "", v > max ? t(`${eur(v - max)} über ${eur(max)}`, `${eur(v - max)} over ${eur(max)}`) : t(`noch ${eur(max - v)} von ${eur(max)}`, `${eur(max - v)} left of ${eur(max)}`)) : ""), money(v), bar); bar.style.setProperty("width", `${Math.max(1.5, (v / top) * 100).toFixed(1)}%`); b.type = "button"; b.addEventListener("click", () => allItems(c, m.month)); return el("li", "", b); })));
   }
 
   /* ---------- entries ---------- */
   function guess(it) {
     const own = book.rules[keyOf(it.name)]; if (own && (it.cents > 0 ? INS : CATS)[own]) return own;
-    const k = B.kindOf(it); if (k !== "income" || !app().work) return k;
+    const k = B.kindOf(it); if (it.cents > 0 && k !== "wage" && k !== "own") { const o = C.refundOf(book.items, it); if (o) { it.of = o.id; return "refund"; } }
+    if (k !== "income" || !app().work) return k;
     const s = `${it.name} ${it.text || ""}`.toLowerCase(); return app().work().jobs.some((j) => keyOf(j.name).split(" ").some((w) => w.length > 3 && s.includes(w))) ? "wage" : k;
   }
   function entry(i) {
-    const inn = i.cents > 0, fresh = !book.items.some((x) => x.id === i.id), kind = field(t("Art", "Kind"), "kind", inn ? "in" : "out", { options: [["out", t("Ausgabe", "Spending")], ["in", t("Einnahme", "Income")]] }), cat = field(t("Kategorie", "Category"), "cat", i.cat, { options: catOptions(inn) });
+    const inn = i.cents > 0, fresh = !book.items.some((x) => x.id === i.id), kind = field(t("Art", "Kind"), "kind", inn ? "in" : "out", { options: [["out", t("Ausgabe", "Spending")], ["in", t("Einnahme", "Income")]] }), cat = field(t("Kategorie", "Category"), "cat", i.cat, { options: catOptions(inn) }), was = i.of && book.items.find((o) => o.id === i.of), cash = el("label", "check wide", set(el("input"), { type: "checkbox", name: "cash", checked: !!i.cash }), el("span", "", t("Bar bezahlt oder erhalten, nicht über das Konto", "In cash, not through the account")));
     $("select", kind).addEventListener("change", (e) => { const s = $("select", cat), k = e.target.value === "in"; s.textContent = ""; catOptions(k).forEach(([v, x]) => s.add(new Option(x, v))); s.value = k ? "income" : "other"; });
-    show(fresh ? t("Neue Buchung", "New entry") : t("Buchung", "Entry"), i.text && note(i.text), form([amountField(`${t("Betrag", "Amount")} (${sym()})`, "amount", Math.abs(i.cents) || null, { required: true }), field(t("Name", "Name"), "name", i.name, { maxLength: 80 }), kind, cat, field(t("Datum", "Date"), "date", i.date, { type: "date", max: today() })], t("Speichern", "Save"), async (x) => {
+    show(fresh ? t("Neue Buchung", "New entry") : t("Buchung", "Entry"), i.text && note(i.text), was && note(t(`Gehört zum Einkauf bei ${was.name} vom ${long(was.date)}, ${eur(-was.cents)}.`, `Belongs to your purchase at ${was.name} on ${long(was.date)}, ${eur(-was.cents)}.`)), form([amountField(`${t("Betrag", "Amount")} (${sym()})`, "amount", Math.abs(i.cents) || null, { required: true }), field(t("Name", "Name"), "name", i.name, { maxLength: 80 }), kind, cat, field(t("Datum", "Date"), "date", i.date, { type: "date", max: today() }), !i.mark && cash].filter(Boolean), t("Speichern", "Save"), async (x) => {
       const c = amountOf(x.amount.value); if (!c || c > 1e8) stop4(t("Geben Sie einen Betrag ein, zum Beispiel 12,50.", "Enter an amount, for example 12.50.")); if (!B.day(x.date.value)) stop4(t("Wählen Sie ein Datum.", "Choose a date."));
-      const n = { ...i, cents: x.kind.value === "in" ? c : -c, name: x.name.value.trim(), date: x.date.value, cat: x.cat.value }, k = keyOf(n.name);
+      const n = { ...i, cents: x.kind.value === "in" ? c : -c, name: x.name.value.trim(), date: x.date.value, cat: x.cat.value }, k = keyOf(n.name); if (!i.mark) { n.cash = x.cash.checked; n.made = n.made || Date.now(); } if (n.cat !== "refund") delete n.of; else if (!n.of) { const o = C.refundOf(book.items, n); if (o) n.of = o.id; }
       // A corrected category counts for the same shop from now on, and for its earlier bookings.
-      if (k && n.cat !== i.cat) { book.rules[k] = n.cat; book.items.forEach((o) => { if (o.id !== i.id && keyOf(o.name) === k && o.cat === i.cat && (o.cents > 0) === (n.cents > 0)) o.cat = n.cat; }); }
+      if (k && n.cat !== i.cat && n.cat !== "refund") { book.rules[k] = n.cat; book.items.forEach((o) => { if (o.id !== i.id && keyOf(o.name) === k && o.cat === i.cat && (o.cents > 0) === (n.cents > 0)) o.cat = n.cat; }); }
       const w = book.items.findIndex((o) => o.id === i.id); if (w < 0) book.items.push(n); else book.items[w] = n; await saveBook(); dialog.close(); redraw();
-    }, !fresh && btn(t("Löschen", "Delete"), "danger", async () => { book.items = book.items.filter((o) => o.id !== i.id); if (i.mark) book.gone.push(i.mark); await saveBook(); dialog.close(); redraw(); app().toast(t("Buchung gelöscht.", "Entry deleted."), { label: t("Rückgängig", "Undo"), run: () => { book.items.push(i); book.gone = book.gone.filter((m) => m !== i.mark); saveBook(); redraw(); } }); })));
+    }, !fresh && btn(t("Löschen", "Delete"), "danger", async () => { book.items = book.items.filter((o) => o.id !== i.id); if (i.mark || i.ref) book.gone.push(i.mark || i.ref); await saveBook(); dialog.close(); redraw(); app().toast(t("Buchung gelöscht.", "Entry deleted."), { label: t("Rückgängig", "Undo"), run: () => { book.items.push(i); book.gone = book.gone.filter((m) => m !== i.mark && m !== i.ref); saveBook(); redraw(); } }); })));
   }
   function allItems(cat, month = "") {
     const hold = el("div"), months = [...new Set(book.items.map((i) => i.date.slice(0, 7)))].sort().reverse();
     const pick = field(t("Monat", "Month"), "m", month, { options: [["", t("Alle Monate", "All months")], ...months.map((m) => [m, monthName(m)])] }), kind = field(t("Kategorie", "Category"), "c", cat, { options: [["", t("Alle", "All")], ...[...new Set(book.items.map((i) => i.cat))].map((c) => [c, nameCat(c)])] });
-    const list = () => book.items.filter((i) => (!$("select", pick).value || i.date.startsWith($("select", pick).value)) && (!$("select", kind).value || i.cat === $("select", kind).value)).sort((a, b) => b.date.localeCompare(a.date));
-    let shown = 60; const draw = () => { const l = list(); hold.replaceChildren(el("ol", "spend-list", ...l.slice(0, shown).map(itemRow)), l.length > shown ? btn(t("Mehr zeigen", "Show more"), "ghost", () => { shown += 200; draw(); }) : l.length ? "" : note(t("Hier ist nichts.", "Nothing here."))); };
-    [pick, kind].forEach((f) => $("select", f).addEventListener("change", () => { shown = 60; draw(); })); draw();
-    show(t("Alle Buchungen", "All entries"), el("div", "inv-grid", pick, kind), hold, el("div", "btn-row", btn(t("Neue Buchung", "New entry"), "ghost", () => entry({ id: uid(), date: today(), cents: 0, name: "", text: "", cat: "other" })), btn(t("Als Tabelle sichern (CSV)", "Save as a table (CSV)"), "ghost", () => saveCsv(list()))));
+    const find = field(t("Suchen", "Search"), "q", "", { type: "search", autocomplete: "off", maxLength: 40, placeholder: t("Name, Zweck oder Betrag", "name, purpose or amount") }), hit = (i) => { const q = $("input", find).value.trim().toLowerCase(); return !q || `${i.name} ${i.text || ""}`.toLowerCase().includes(q) || (Math.abs(i.cents) / 100).toFixed(2).replace(".", de ? "," : ".").startsWith(q); };
+    const list = () => book.items.filter((i) => hit(i) && (!$("select", pick).value || i.date.startsWith($("select", pick).value)) && (!$("select", kind).value || i.cat === $("select", kind).value)).sort((a, b) => b.date.localeCompare(a.date));
+    let shown = 60; const draw = () => { const l = list(); hold.replaceChildren(l.length > 1 && note(t(`${l.length} Buchungen, zusammen ${signed(add(l, (i) => i.cents))}`, `${l.length} entries, ${signed(add(l, (i) => i.cents))} together`)) || "", el("ol", "spend-list", ...l.slice(0, shown).map(itemRow)), l.length > shown ? btn(t("Mehr zeigen", "Show more"), "ghost", () => { shown += 200; draw(); }) : l.length ? "" : note(t("Hier ist nichts.", "Nothing here."))); };
+    [pick, kind].forEach((f) => $("select", f).addEventListener("change", () => { shown = 60; draw(); })); $("input", find).addEventListener("input", () => { shown = 60; draw(); }); draw();
+    show(t("Alle Buchungen", "All entries"), el("div", "inv-grid", pick, kind, set(find, { className: "wide" })), hold, el("div", "btn-row", btn(t("Neue Buchung", "New entry"), "ghost", () => entry({ id: uid(), date: today(), cents: 0, name: "", text: "", cat: "other" })), btn(t("Als Tabelle sichern (CSV)", "Save as a table (CSV)"), "ghost", () => saveCsv(list()))));
   }
   function saveCsv(list) {
     const c = app().csvCell, rows = [[t("Datum", "Date"), t("Name", "Name"), t("Zweck", "Purpose"), t("Kategorie", "Category"), `${t("Betrag", "Amount")} (${cur()})`], ...list.map((i) => [i.date, i.name, i.text || "", nameCat(i.cat), null, i.cents])];
@@ -247,15 +322,17 @@
     const dates = all.map((i) => i.date).sort(), from = dates[0], to = dates[dates.length - 1], more = [];
     if (all.length - fresh.length) more.push(t(`${all.length - fresh.length} kennt Verdiento schon.`, `Verdiento already knows ${all.length - fresh.length}.`)); if (foreign) more.push(t(`${foreign} in anderer Währung bleiben weg.`, `${foreign} in another currency are left out.`)); if (got.skipped) more.push(t(`${got.skipped} noch nicht gebucht oder unvollständig.`, `${got.skipped} not booked yet or incomplete.`));
     const inn = fresh.filter((i) => i.cents > 0 && i.cat !== "own"), out = fresh.filter((i) => i.cents < 0 && i.cat !== "own");
-    show(t("Das steht im Auszug", "What the statement says"), el("p", "", t(`${fresh.length} neue Buchungen vom ${long(from)} bis ${long(to)}. `, `${fresh.length} new bookings from ${long(from)} to ${long(to)}. `), more.join(" ")), el("dl", "left-rows", el("dt", "", t("Einnahmen", "Income")), money(add(inn, (i) => i.cents), "dd"), el("dt", "", t("Ausgaben", "Spending")), money(-add(out, (i) => i.cents), "dd")),
+    show(t("Das steht im Auszug", "What the statement says"), el("p", "", t(`${fresh.length} neue Buchungen vom ${long(from)} bis ${long(to)}. `, `${fresh.length} new bookings from ${long(from)} to ${long(to)}. `), more.join(" ")), el("dl", "left-rows", ...(got.balance ? [el("dt", "", t(`Kontostand am ${long(got.balance.date)}`, `Balance on ${long(got.balance.date)}`)), money(got.balance.cents, "dd")] : []), el("dt", "", t("Einnahmen", "Income")), money(add(inn, (i) => i.cents), "dd"), el("dt", "", t("Ausgaben", "Spending")), money(-add(out, (i) => i.cents), "dd")),
       el("ol", "spend-list plain", ...fresh.slice(-200).reverse().slice(0, 8).map((i) => el("li", "", el("div", "inv-row", el("span", "inv-no", el("b", "", i.name || nameCat(i.cat)), el("small", "", `${day(i.date)}, ${nameCat(i.cat)}`)), el("span", ""), el("b", "amount" + (i.cents > 0 ? " plus" : ""), signed(i.cents)))))), fresh.length > 8 && note(t(`und ${fresh.length - 8} weitere`, `and ${fresh.length - 8} more`)),
-      el("div", "sheet-actions", btn(t("Andere Datei", "Another file"), "ghost", importStart), el("span", "spacer"), btn(fresh.length ? t("Übernehmen", "Take them over") : t("Fertig", "Done"), "primary", async (e) => { e.target.disabled = true; await importTake(fresh, from, to, got.kind); })));
+      el("div", "sheet-actions", btn(t("Andere Datei", "Another file"), "ghost", importStart), el("span", "spacer"), btn(fresh.length ? t("Übernehmen", "Take them over") : t("Fertig", "Done"), "primary", async (e) => { e.target.disabled = true; await importTake(fresh, from, to, got.kind, got.balance); })));
   }
-  async function importTake(fresh, from, to, kind) {
+  async function importTake(fresh, from, to, kind, balance) {
     // Typed in by hand first, now on the statement as well: one entry, with the bank's date.
     let merged = 0; const hand = new Set();
-    fresh.forEach((i) => { const h = book.items.find((o) => !o.mark && !hand.has(o.id) && o.cents === i.cents && gap(o.date, i.date) >= -1 && gap(o.date, i.date) <= 5); if (h) { hand.add(h.id); merged++; if (h.name) { i.text = [i.name, i.text].filter(Boolean).join(", ").slice(0, 140); i.name = h.name; } i.cat = h.cat; } });
-    book.items = book.items.filter((o) => !hand.has(o.id)).concat(fresh).sort((a, b) => a.date.localeCompare(b.date)); book.imports = [...book.imports, { at: today(), from, to, kind, n: fresh.length }].slice(-40); await saveBook();
+    fresh.forEach((i) => { const h = book.items.find((o) => !o.mark && !o.cash && !hand.has(o.id) && o.cents === i.cents && gap(o.date, i.date) >= -1 && gap(o.date, i.date) <= 5); if (h) { hand.add(h.id); merged++; if (h.name) { i.text = [i.name, i.text].filter(Boolean).join(", ").slice(0, 140); i.name = h.name; } i.cat = h.cat; if (h.of) i.of = h.of; book.items.forEach((o) => { if (o.of === h.id) o.of = i.id; }); } });
+    book.items = book.items.filter((o) => !hand.has(o.id)).concat(fresh).sort((a, b) => a.date.localeCompare(b.date)); book.imports = [...book.imports, { at: today(), from, to, kind, n: fresh.length }].slice(-40); if (balance && (!book.balance || balance.date >= book.balance.date)) book.balance = { cents: balance.cents, date: balance.date, at: Date.now(), src: "bank" }; await saveBook();
+    // Noted when the card was used, but never booked: usually a payment that was declined.
+    const ghosts = book.items.filter((o) => o.src === "live" && !o.mark && !o.cash && o.date >= from && o.date <= plus(to, -4)), drop = el("ul", "inv-pick"); ghosts.forEach((o) => drop.append(el("li", "", el("label", "", set(el("input"), { type: "checkbox", value: o.id }), el("span", "", o.name || nameCat(o.cat), el("small", "", ` ${day(o.date)}`)), money(Math.abs(o.cents))))));
     const pays = await app().pays(plus(from, -10), plus(to, 6)), { out } = arrivals(pays), rows = [], since = plus(today(), -14);
     pays.forEach((p) => {
       const g = out.get(p.jobId + p.start); if (!g || !fresh.some((i) => i.id === g.id)) return; const off = g.cents - cent(p.net), ok = Math.abs(off) <= Math.max(200, cent(p.net) * .02);
@@ -265,27 +342,34 @@
     });
     const waged = new Set([...out.values()].map((g) => g.id)); fresh.filter((i) => i.cents > 0 && i.cat !== "own" && !waged.has(i.id) && i.date >= since).slice(-5).forEach((i) => tell("income", "in" + i.mark, t("Geld eingegangen", "Money has arrived"), t(`${eur(i.cents)} von ${i.name || "unbekannt"} am ${long(i.date)}.`, `${eur(i.cents)} from ${i.name || "unknown"} on ${long(i.date)}.`)));
     const bills = B.regular(book.items, today()).filter((r) => !book.fixed.some((f) => same(f.name, r.name) || (f.cat === r.cat && Math.abs(f.cents - r.cents) <= f.cents * .12))), picks = el("ul", "inv-pick");
-    bills.forEach((r, n) => { const c = set(el("input"), { type: "checkbox", checked: true, value: n }); picks.append(el("li", "", el("label", "", c, el("span", "", r.name, el("small", "", t(` um den ${r.day}.`, ` around day ${r.day}`))), money(r.cents)))); });
+    bills.forEach((r, n) => { const c = set(el("input"), { type: "checkbox", checked: true, value: n }); picks.append(el("li", "", el("label", "", c, el("span", "", r.name, el("small", "", r.every ? ` ${often(r.every)}` : t(` um den ${r.day}.`, ` around day ${r.day}`))), money(r.cents)))); });
     redraw();
     show(t("Übernommen", "Taken over"), el("p", "", t(`${fresh.length} Buchungen sind da.`, `${fresh.length} bookings are in.`) + (merged ? t(` ${merged} hatten Sie schon von Hand eingetragen; sie zählen einmal.`, ` You had typed in ${merged} already; they count once.`) : "")),
       rows.length && el("section", "rep-part", el("h4", "", t("Ihr Lohn", "Your pay")), table([t("Job", "Job"), t("Eingang", "Arrived"), N(t("Betrag", "Amount")), t("Vergleich", "Comparison")], rows)),
-      bills.length && el("section", "rep-part", el("h4", "", t("Kommt jeden Monat wieder", "Comes back every month")), note(t("Als feste Zahlung vorgemerkt, wird der Betrag schon vor der Abbuchung vom verfügbaren Geld abgezogen.", "As a regular payment, the amount is taken off your available money before it's collected.")), picks),
-      el("div", "sheet-actions", el("span", "spacer"), btn(t("Fertig", "Done"), "primary", async () => { const on = [...picks.querySelectorAll("input:checked")].map((c) => bills[+c.value]); if (on.length) { book.fixed.push(...on.map((r) => ({ id: uid(), name: r.name, cents: r.cents, cat: r.cat, day: r.day }))); await saveBook(); redraw(); app().remind(); } dialog.close(); })));
+      ghosts.length && el("section", "rep-part", el("h4", "", t("Nicht im Auszug", "Not on the statement")), note(t("Diese Zahlungen hat Verdiento beim Bezahlen notiert, Ihre Bank hat sie aber nicht gebucht. Wurden sie abgelehnt? Dann haken Sie sie zum Löschen an.", "Verdiento noted these payments when you paid, but your bank didn't book them. Were they declined? Then tick them to delete them.")), drop),
+      bills.length && el("section", "rep-part", el("h4", "", bills.every((r) => !r.every) ? t("Kommt jeden Monat wieder", "Comes back every month") : t("Kommt regelmäßig wieder", "Comes back regularly")), note(t("Als feste Zahlung vorgemerkt, wird der Betrag schon vor der Abbuchung vom verfügbaren Geld abgezogen.", "As a regular payment, the amount is taken off your available money before it's collected.")), picks),
+      el("div", "sheet-actions", el("span", "spacer"), btn(t("Fertig", "Done"), "primary", async () => { const bad = new Set([...drop.querySelectorAll("input:checked")].map((c) => c.value)); if (bad.size) { book.items = book.items.filter((o) => !bad.has(o.id)); await saveBook(); redraw(); } const on = [...picks.querySelectorAll("input:checked")].map((c) => bills[+c.value]); if (on.length) { book.fixed.push(...on.map((r) => ({ id: uid(), ...r }))); await saveBook(); redraw(); app().remind(); } dialog.close(); })));
   }
 
   /* ---------- regular payments and the budget ---------- */
+  const often = (n) => (n === 12 ? t("einmal im Jahr", "once a year") : n === 6 ? t("alle sechs Monate", "every six months") : n === 3 ? t("alle drei Monate", "every three months") : t("jeden Monat", "every month"));
   function fixedView() {
-    const list = el("ol", "spend-list", ...[...book.fixed].sort((a, b) => a.day - b.day).map((f) => { const b = el("button", "inv-row", el("span", "inv-no", el("b", "", f.name), el("small", "", t(`am ${f.day}. des Monats, ${nameCat(f.cat)}`, `on day ${f.day} of the month, ${nameCat(f.cat)}`))), el("span", ""), money(f.cents)); b.type = "button"; b.addEventListener("click", () => fixedEdit(f)); return el("li", "", b); }));
-    show(t("Feste Zahlungen", "Regular payments"), note(t("Miete, Handy, Fahrkarte: Was jeden Monat abgeht, wird schon vorher vom verfügbaren Geld abgezogen.", "Rent, phone, travel pass: what goes out every month is taken off your available money in advance.")), book.fixed.length ? list : "", book.fixed.length > 1 && el("dl", "left-rows", el("dt", "", t("Zusammen im Monat", "Together a month")), money(add(book.fixed, (f) => f.cents), "dd")), el("div", "btn-row", btn(t("Zahlung hinzufügen", "Add a payment"), "primary", () => fixedEdit(null))));
+    const list = el("ol", "spend-list", ...[...book.fixed].sort((a, b) => a.day - b.day).map((f) => { const b = el("button", "inv-row", el("span", "inv-no", el("b", "", f.name), el("small", "", (f.every || 1) > 1 ? `${often(f.every)}, ${nameCat(f.cat)}` : t(`am ${f.day}. des Monats, ${nameCat(f.cat)}`, `on day ${f.day} of the month, ${nameCat(f.cat)}`))), el("span", ""), money(f.cents)); b.type = "button"; b.addEventListener("click", () => fixedEdit(f)); return el("li", "", b); }));
+    show(t("Feste Zahlungen", "Regular payments"), note(t("Miete, Handy, Fahrkarte: Was jeden Monat abgeht, wird schon vorher vom verfügbaren Geld abgezogen.", "Rent, phone, travel pass: what goes out every month is taken off your available money in advance.")), book.fixed.length ? list : "", book.fixed.length > 1 && el("dl", "left-rows", el("dt", "", t("Zusammen im Monat", "Together a month")), money(add(book.fixed.filter((f) => !f.ends || f.ends >= today()), C.perMonth), "dd")), el("div", "btn-row", btn(t("Zahlung hinzufügen", "Add a payment"), "primary", () => fixedEdit(null))));
   }
-  function fixedEdit(f) {
-    show(f ? t("Feste Zahlung ändern", "Edit regular payment") : t("Neue feste Zahlung", "New regular payment"), form([field(t("Name", "Name"), "name", f && f.name, { maxLength: 60, required: true, placeholder: t("zum Beispiel Miete", "for example rent") }), amountField(`${t("Betrag im Monat", "Amount a month")} (${sym()})`, "amount", f && f.cents), field(t("Tag im Monat", "Day of the month"), "day", f ? f.day : 1, { type: "number", min: 1, max: 31, inputMode: "numeric" }), field(t("Kategorie", "Category"), "cat", f ? f.cat : "home", { options: catOptions(false).filter(([k]) => k !== "own") })], t("Speichern", "Save"), async (x) => {
+  function fixedEdit(f, back = fixedView) {
+    const every = field(t("Wie oft?", "How often?"), "every", f ? f.every || 1 : 1, { options: [1, 3, 6, 12].map((n) => [n, often(n)]) }), from = field(t("Nächste Zahlung im", "Next payment in"), "from", "", { options: Array.from({ length: 12 }, (_, i) => otherMonth(thisMonth(), i)).map((m) => [m, monthName(m)]) }), months = $("select", from);
+    if (f && (f.every || 1) > 1) months.value = [...months.options].map((o) => o.value).find((m) => C.dueIn({ ...f, ends: "" }, m)) || thisMonth(); from.hidden = $("select", every).value === "1"; $("select", every).addEventListener("change", (e) => { from.hidden = e.target.value === "1"; });
+    show(f ? t("Feste Zahlung ändern", "Edit regular payment") : t("Neue feste Zahlung", "New regular payment"), form([field(t("Name", "Name"), "name", f && f.name, { maxLength: 60, required: true, placeholder: t("zum Beispiel Miete", "for example rent") }), amountField(`${t("Betrag", "Amount")} (${sym()})`, "amount", f && f.cents, { hint: t("je Zahlung", "each time") }), every, from, field(t("Tag im Monat", "Day of the month"), "day", f ? f.day : 1, { type: "number", min: 1, max: 31, inputMode: "numeric" }), field(t("Kategorie", "Category"), "cat", f ? f.cat : "home", { options: catOptions(false).filter(([k]) => k !== "own") })], t("Speichern", "Save"), async (x) => {
       const c = amountOf(x.amount.value), d = Number(x.day.value), name = x.name.value.trim(); if (!name) stop4(t("Geben Sie einen Namen ein.", "Enter a name.")); if (!c || c > 1e8) stop4(t("Geben Sie einen Betrag ein.", "Enter an amount.")); if (!(Number.isInteger(d) && d >= 1 && d <= 31)) stop4(t("Der Tag liegt zwischen 1 und 31.", "The day is between 1 and 31."));
-      const n = { id: f ? f.id : uid(), name, cents: c, day: d, cat: x.cat.value }; book.fixed = book.fixed.filter((o) => o.id !== n.id).concat(n); await saveBook(); redraw(); app().remind(); fixedView();
-    }, f && btn(t("Löschen", "Delete"), "danger", async () => { book.fixed = book.fixed.filter((o) => o.id !== f.id); await saveBook(); redraw(); app().remind(); fixedView(); })));
+      const n = { ...(f || { id: uid() }), name, cents: c, day: d, cat: x.cat.value, every: Number(x.every.value), from: x.from.value }; if (n.every === 1) { delete n.every; delete n.from; } book.fixed = book.fixed.filter((o) => o.id !== n.id).concat(n); await saveBook(); redraw(); app().remind(); back(n);
+    }, f && btn(t("Löschen", "Delete"), "danger", async () => { book.fixed = book.fixed.filter((o) => o.id !== f.id); await saveBook(); redraw(); app().remind(); back(null); })));
   }
   function budgetView() {
-    show(t("Budget für den Monat", "Budget for the month"), form([amountField(`${t("So viel möchten Sie höchstens ausgeben", "The most you want to spend")} (${sym()})`, "amount", book.budget || null, { wide: true, hint: t("Verdiento meldet sich bei 80 % und wenn es aufgebraucht ist.", "Verdiento tells you at 80% and when it's used up.") })], t("Speichern", "Save"), async (x) => { const c = amountOf(x.amount.value); if (!c || c > 1e8) stop4(t("Geben Sie einen Betrag ein.", "Enter an amount.")); book.budget = c; await saveBook(); dialog.close(); redraw(); }, book.budget && btn(t("Ohne Budget", "No budget"), "ghost", async () => { book.budget = 0; await saveBook(); dialog.close(); redraw(); })));
+    const each = el("details", "budget-each wide", el("summary", "", t("Grenzen für einzelne Kategorien", "Limits for single categories")), el("div", "inv-grid", ...catOptions(false).filter(([k]) => k !== "own").map(([k, name]) => amountField(`${name} (${sym()})`, "c_" + k, book.limits[k] || null)))); each.open = Object.keys(book.limits).length > 0;
+    show(t("Budget für den Monat", "Budget for the month"), form([amountField(`${t("So viel möchten Sie höchstens ausgeben", "The most you want to spend")} (${sym()})`, "amount", book.budget || null, { wide: true, hint: t("Verdiento meldet sich bei 80 % und wenn es aufgebraucht ist.", "Verdiento tells you at 80% and when it's used up.") }), each], t("Speichern", "Save"), async (x) => {
+      const limits = {}; Object.keys(CATS).forEach((k) => { const v = x["c_" + k]; if (!v || !v.value.trim()) return; const c = amountOf(v.value); if (!c || c > 1e8) { v.focus(); stop4(t(`Geben Sie für „${nameCat(k)}“ einen Betrag ein.`, `Enter an amount for “${nameCat(k)}”.`)); } limits[k] = c; });
+      const c = amountOf(x.amount.value); if ((!c && !Object.keys(limits).length) || c > 1e8) stop4(t("Geben Sie einen Betrag ein.", "Enter an amount.")); book.budget = c || 0; book.limits = limits; await saveBook(); dialog.close(); redraw(); }, (book.budget || each.open) && btn(t("Ohne Budget", "No budget"), "ghost", async () => { book.budget = 0; book.limits = {}; await saveBook(); dialog.close(); redraw(); })));
   }
 
   /* ---------- the payslip ---------- */
@@ -422,10 +506,14 @@
   // Each one comes once (its key). While Verdiento is open it can also use the device's own notifications.
   function tell(kind, key, title, text, quiet = false) {
     if (!book.tell[kind] || notices.some((n) => n.key === key)) return;
-    notices = [{ key, at: Date.now(), kind, title, text }, ...notices].slice(0, 60); saveNotices(); drawBell(true); if (book.tell.system && !quiet && !DEMO) system(title, text, key);
+    notices = [{ key, at: Date.now(), kind, title, text }, ...notices].slice(0, 60); saveNotices(); drawBell(true); if (book.tell.system && !quiet && !DEMO) system(kind, title, text, key);
   }
-  async function system(title, text, key) {
-    const hide = document.body.classList.contains("hide-amounts"), o = { body: hide ? t("Öffnen Sie Verdiento für die Einzelheiten.", "Open Verdiento for the details.") : text, tag: key, icon: "icons/icon-192.png", lang: de ? "de" : "en" };
+  // On a locked screen anyone can read along. Names and amounts appear there only if that is switched on (BSI TR-03174, O.Plat_4 and O.Plat_5).
+  const PLAIN = { pay: ["Eine Zahlung wurde eingetragen.", "A payment was added."], income: ["Es gibt Neues zu Ihren Einnahmen.", "There's news about your income."], bills: ["Bald ist eine feste Zahlung oder eine Frist fällig.", "A regular payment or a deadline is coming up."], budget: ["Es gibt Neues zu Ihrem Budget.", "There's news about your budget."] };
+  const detail = () => book.tell.detail && !document.body.classList.contains("hide-amounts");
+  async function system(kind, title, text, key) {
+    const open = detail(), o = { body: open ? text : t(PLAIN[kind][0], PLAIN[kind][1]), tag: key, icon: "icons/icon-192.png", lang: de ? "de" : "en" };
+    if (!open) title = "Verdiento";
     try {
       const notes = app().notes; if (notes) { await notes.schedule({ notifications: [{ id: 3000 + (Date.now() % 100000), title, body: o.body, schedule: { at: new Date(Date.now() + 800) } }] }); return; }
       if (!("Notification" in window) || Notification.permission !== "granted") return;
@@ -442,40 +530,81 @@
     m.pays.filter((p) => p.missing).forEach((p) => tell("income", "miss" + p.jobId + p.start, t("Lohn noch nicht da", "Pay hasn't arrived"), t(`${p.name} hätte am ${long(p.payday)} zahlen sollen. Auf Ihrem Kontoauszug ist nichts davon zu sehen.`, `${p.name} should have paid on ${long(p.payday)}. It isn't on your bank statement.`)));
     m.bills.filter((b) => !b.hit && (b.on === soon || b.on === now)).forEach((b) => tell("bills", `bill${b.id}${b.on}`, b.on === now ? t(`Heute fällig: ${b.name}`, `Due today: ${b.name}`) : t(`Morgen fällig: ${b.name}`, `Due tomorrow: ${b.name}`), t(`${eur(b.cents)} gehen von Ihrem Konto ab.`, `${eur(b.cents)} will leave your account.`)));
     if (book.budget) { const u = (m.spent + m.ahead) / book.budget; if (u >= 1) tell("budget", "full" + m.month, t("Budget aufgebraucht", "Budget used up"), t(`Sie haben ${eur(m.spent + m.ahead)} von ${eur(book.budget)} verplant.`, `${eur(m.spent + m.ahead)} of ${eur(book.budget)} is spoken for.`)); else if (u >= .8) tell("budget", "80" + m.month, t("80 % des Budgets erreicht", "80% of your budget reached"), t(`Es bleiben ${eur(book.budget - m.spent - m.ahead)} bis ${long(m.to)}.`, `${eur(book.budget - m.spent - m.ahead)} left until ${long(m.to)}.`)); }
+    Object.entries(book.limits).forEach(([c, max]) => { const v = m.cats[c] || 0; if (v > max) tell("budget", `limit${c}${m.month}`, t(`Grenze überschritten: ${nameCat(c)}`, `Over the limit: ${nameCat(c)}`), t(`${eur(v)} ausgegeben, ${eur(max)} waren geplant.`, `${eur(v)} spent, ${eur(max)} was planned.`)); });
+    // A contract that costs more than before: said once, then counted with the new amount.
+    m.bills.forEach((b) => { const f = b.hit && book.fixed.find((x) => x.id === b.id), more = f ? -b.hit.cents - f.cents : 0; if (more >= Math.max(20, f ? f.cents * .01 : 0) && ["deals", "home", "health", "travel"].includes(f.cat)) { tell("bills", "price" + f.id + b.hit.id, t(`${f.name} kostet mehr`, `${f.name} costs more`), t(`${eur(-b.hit.cents)} statt ${eur(f.cents)}. Verdiento rechnet jetzt mit dem neuen Betrag.`, `${eur(-b.hit.cents)} instead of ${eur(f.cents)}. Verdiento now counts with the new amount.`)); f.cents = -b.hit.cents; saveBook(); } });
+    book.fixed.filter((f) => f.kind && f.kind !== "rent" && f.end && !f.ends).forEach((f) => { const e = C.ending(f, now); if (e.by && gap(now, e.by) <= 14) tell("bills", `end${f.id}${e.by}`, t(`Kündigungsfrist: ${f.name}`, `Notice deadline: ${f.name}`), t(`Bis ${long(e.by)} können Sie zum ${long(e.ends)} kündigen.`, `You can cancel until ${long(e.by)}, to end on ${long(e.ends)}.`)); });
     if (m.left < 0 && m.days) tell("budget", "short" + m.month, t("Das Geld wird knapp", "Money is getting tight"), t(`Bis ${long(m.to)} fehlen ${eur(-m.left)}.`, `You'll be short by ${eur(-m.left)} by ${long(m.to)}.`));
   }
   async function check() { if (ready()) watch(await model(thisMonth())); }
   function drawBell(fresh) { const n = notices.filter((x) => !x.read).length, name = n ? t(`Meldungen, ${n} neu`, `Notices, ${n} new`) : t("Meldungen", "Notices"); bell.hidden = !ready(); bell.classList.toggle("has", n > 0); $("b", bell).textContent = n > 9 ? "9+" : n || ""; bell.setAttribute("aria-label", name); bell.title = name; if (fresh && n) { bell.classList.remove("ring"); void bell.offsetWidth; bell.classList.add("ring"); } }
   function noticeView() {
     const l = el("ol", "note-list", ...notices.map((n) => el("li", n.read ? "" : "new", el("b", "", n.title), el("span", "amount", n.text), el("small", "", new Date(n.at).toLocaleString(locale, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }))))), tick = (k, g, e, after) => { const c = set(el("input"), { type: "checkbox", checked: !!book.tell[k] }); c.addEventListener("change", async () => { book.tell[k] = c.checked; if (after && c.checked && !(await after())) { book.tell[k] = c.checked = false; app().toast(t("Mitteilungen sind für Verdiento gesperrt. Erlauben Sie sie in den Einstellungen des Browsers oder Telefons.", "Notifications are blocked for Verdiento. Allow them in the browser's or phone's settings.")); } saveBook(); app().remind(); }); return el("label", "check", c, el("span", "", t(g, e))); };
-    show(t("Meldungen", "Notices"), notices.length ? l : note(t("Noch keine Meldungen. Hier steht, wenn Lohn eingeht, eine Zahlung ansteht oder das Budget knapp wird.", "No notices yet. This is where you see when pay arrives, a payment is coming up or the budget runs low.")), el("section", "rep-part", el("h4", "", t("Was gemeldet wird", "What you're told about")), tick("income", "Eingänge, Zahltage und Abweichungen", "Money arriving, paydays and differences"), tick("bills", "Feste Zahlungen, einen Tag vorher", "Regular payments, a day before"), tick("budget", "Budget bei 80 % und wenn es aufgebraucht ist", "Budget at 80% and when it's used up"), !DEMO && tick("system", "Auch als Mitteilung des Geräts", "Also as a notification on this device", allowSystem),
-      note(native ? t("Zahltage und feste Zahlungen melden sich auch, wenn Verdiento geschlossen ist. Eingänge erkennt Verdiento, sobald Sie einen Kontoauszug einlesen.", "Paydays and regular payments are announced even when Verdiento is closed. Money arriving is recognised as soon as you read a bank statement.") : t("Im Browser erscheinen Mitteilungen, solange Verdiento geöffnet ist. Eingänge erkennt Verdiento, sobald Sie einen Kontoauszug einlesen.", "In the browser, notifications appear while Verdiento is open. Money arriving is recognised as soon as you read a bank statement."))));
+    show(t("Meldungen", "Notices"), notices.length ? l : note(t("Noch keine Meldungen. Hier steht, wenn Lohn eingeht, eine Zahlung ansteht oder das Budget knapp wird.", "No notices yet. This is where you see when pay arrives, a payment is coming up or the budget runs low.")), el("section", "rep-part", el("h4", "", t("Was gemeldet wird", "What you're told about")), tick("pay", "Jede Zahlung und Erstattung, mit dem, was übrig ist", "Every payment and refund, with what's left"), tick("income", "Eingänge, Zahltage und Abweichungen", "Money arriving, paydays and differences"), tick("bills", "Feste Zahlungen, einen Tag vorher", "Regular payments a day before, notice deadlines and price rises"), tick("budget", "Budget bei 80 % und wenn es aufgebraucht ist", "Budget at 80% and when it's used up"), !DEMO && tick("system", "Auch als Mitteilung des Geräts", "Also as a notification on this device", allowSystem), !DEMO && tick("detail", "Dabei Namen und Beträge zeigen (auch auf dem Sperrbildschirm lesbar)", "Show names and amounts there (can be read on the locked screen too)"),
+      note(native ? t("Zahltage und feste Zahlungen melden sich auch, wenn Verdiento geschlossen ist.", "Paydays and regular payments are announced even when Verdiento is closed.") : t("Im Browser erscheinen Mitteilungen, solange Verdiento geöffnet ist.", "In the browser, notifications appear while Verdiento is open.")), el("div", "btn-row", btn(t("Zahlungen automatisch eintragen", "Add payments automatically"), "ghost", autoView))));
     if (notices.some((n) => !n.read)) { notices.forEach((n) => { n.read = true; }); saveNotices(); redraw(); }
   }
   bell.addEventListener("click", noticeView);
+  /* How payments get in by themselves. Apple shows neither apps nor websites the account of a German bank, but the phone can pass on each payment. */
+  function autoView() {
+    const steps = (...l) => el("ol", "steps", ...l.filter(Boolean).map(([g, e]) => el("li", "", t(g, e)))), part = (g, e, ...k) => el("section", "rep-part", el("h4", "", t(g, e)), ...k), link = `${location.origin}${location.pathname}#pay=`;
+    const phone = [part("Mit Apple Pay an der Kasse", "Apple Pay in shops", steps(["Öffnen Sie auf dem iPhone die App „Kurzbefehle“, dann „Automation“ und „Neu“.", "On your iPhone, open the Shortcuts app, then Automation and New."], ["Wählen Sie „Wallet“ (früher „Transaktion“), Ihre Karten und „Sofort ausführen“.", "Choose Wallet (earlier: Transaction), your cards and Run Immediately."], ["Nehmen Sie die Aktion „Zahlung eintragen“ von Verdiento und setzen Sie Betrag und Händler aus der Kurzbefehl-Eingabe ein.", "Pick Verdiento's action “Add a payment” and fill in amount and merchant from the shortcut input."])),
+      part("Online, mit Karte, Erstattungen und Eingänge", "Online, by card, refunds and money arriving", steps(["Schalten Sie in Ihrer Bank-App Mitteilungen für Umsätze ein.", "Turn on notifications for transactions in your bank's app."], ["Ab iOS 27: In „Kurzbefehle“ eine Automation „Mitteilung“ anlegen und Ihre Bank-App wählen.", "From iOS 27: create a Notification automation in Shortcuts and choose your bank's app."], ["Nehmen Sie die Aktion „Bank-Mitteilung eintragen“ von Verdiento und setzen Sie Titel und Text ein.", "Pick Verdiento's action “Add a bank notification” and fill in title and text."]))];
+    const web = [note(t("Von selbst geht das mit der iPhone-App von Verdiento, weil nur Apps auf dem Telefon Zahlungen entgegennehmen können. Im Browser haben Sie diese Wege:", "Fully automatic needs Verdiento's iPhone app, because only apps on the phone can receive payments. In the browser you have these ways:")),
+      part("iPhone: nach dem Bezahlen antippen", "iPhone: one tap after paying", steps(["Kurzbefehle, Automation, „Wallet“ (früher „Transaktion“), Karten wählen, „Sofort ausführen“.", "Shortcuts, Automation, Wallet (earlier: Transaction), choose your cards, Run Immediately."], ["Aktion „URLs öffnen“ mit diesem Link, dahinter Betrag, ein senkrechter Strich und Händler aus der Kurzbefehl-Eingabe:", "Action Open URLs with this link, followed by amount, a vertical bar and merchant from the shortcut input:"]), el("div", "secret", el("code", "", link + t("Betrag|Händler", "amount|merchant"))), el("div", "btn-row", btn(t("Link kopieren", "Copy the link"), "ghost", async () => { try { await navigator.clipboard.writeText(link); app().toast(t("Link kopiert.", "Link copied.")); } catch { app().toast(t("Kopieren hat nicht geklappt.", "Couldn't copy.")); } })), note(t("Verdiento öffnet sich dann mit der Zahlung, und Sie bestätigen sie mit einem Tippen.", "Verdiento then opens with the payment, and you confirm it with one tap."))),
+      part("Jede Bank: Kontoauszug einlesen", "Any bank: read a statement", note(t("Einmal in der Woche genügt. Verdiento gleicht alles ab und zählt nichts doppelt.", "Once a week is enough. Verdiento compares everything and counts nothing twice.")), el("div", "btn-row", btn(t("Kontoauszug einlesen", "Read a bank statement"), "ghost", importStart)))];
+    show(t("Zahlungen automatisch eintragen", "Add payments automatically"), ...(native ? phone : web), note(t("Alles bleibt auf Ihrem Gerät. Verdiento sieht weder Ihre Kartennummer noch Ihren Bankzugang. „Übrig“ ist gerechnet: Was Ihr Telefon nicht meldet, kommt mit dem nächsten Kontoauszug dazu.", "Everything stays on your device. Verdiento sees neither your card number nor your bank sign-in. What's left is worked out: anything your phone doesn't report is added with the next bank statement.")));
+  }
   // For the phone app: it can announce regular payments while it's closed.
   function reminders() {
-    if (!ready() || !book.tell.bills) return []; const out = [], now = Date.now();
-    book.fixed.forEach((f) => [0, 1].forEach((k) => { const m = otherMonth(thisMonth(), k), on = `${m}-${String(Math.min(f.day, +lastDay(m).slice(8))).padStart(2, "0")}`, when = at(plus(on, -1)); when.setHours(18, 0, 0, 0); if (when.getTime() > now) out.push({ at: when.toISOString(), title: t(`Morgen fällig: ${f.name}`, `Due tomorrow: ${f.name}`), body: t(`${eur(f.cents)} gehen von Ihrem Konto ab.`, `${eur(f.cents)} will leave your account.`) }); }));
+    if (!ready() || !book.tell.bills) return []; const out = [], now = Date.now(), open = detail(), say = (when, title, body) => { when.setHours(18, 0, 0, 0); if (when.getTime() > now) out.push({ at: when.toISOString(), title: open ? title : "Verdiento", body: open ? body : t(PLAIN.bills[0], PLAIN.bills[1]) }); };
+    book.fixed.forEach((f) => {
+      [0, 1].forEach((k) => { const on = C.dueIn(f, otherMonth(thisMonth(), k)); if (on) say(at(plus(on, -1)), t(`Morgen fällig: ${f.name}`, `Due tomorrow: ${f.name}`), t(`${eur(f.cents)} gehen von Ihrem Konto ab.`, `${eur(f.cents)} will leave your account.`)); });
+      if (f.kind && f.kind !== "rent" && f.end && !f.ends) { const e = C.ending(f, today()); if (e.by) say(at(plus(e.by, -7)), t(`Kündigungsfrist: ${f.name}`, `Notice deadline: ${f.name}`), t(`Bis ${long(e.by)} können Sie zum ${long(e.ends)} kündigen.`, `You can cancel until ${long(e.by)}, to end on ${long(e.ends)}.`)); }
+    });
     return out.sort((a, b) => a.at.localeCompare(b.at));
   }
 
   /* ---------- protection ---------- */
   async function wipe(question) { if (!confirm(question)) return; const id = who; stop(); await forget(id).catch(() => {}); await start(); app().toast(t("Gelddaten gelöscht.", "Money data deleted.")); }
-  function protect() {
-    const has = box.hasPassword(), li = (g, e) => el("li", "", t(g, e));
-    show(t("Schutz Ihrer Gelddaten", "Protecting your money data"), el("ul", "rep-why", li("Verschlüsselt mit AES-256. Der Schlüssel liegt in Ihrem Browser und lässt sich dort nicht auslesen.", "Encrypted with AES-256. The key is in your browser and can't be read out of it."), li("Nur auf diesem Gerät: nicht auf dem Server, nicht auf Ihren anderen Geräten. Sichern Sie Buchungen als CSV, wenn Sie das Gerät wechseln.", "On this device only: not on the server, not on your other devices. Save your entries as CSV when you change devices."), li("Von Kontonummern werden nur Anfang und Ende gespeichert, von Abrechnungen nur die Zahlen.", "Only the beginning and end of account numbers are kept, and only the numbers from payslips.")),
+  // Everything only this device has, in one encrypted file: money data, payslips, tax details and invoices.
+  const KEEP = ["tax", "invoices"];
+  function backupForm() {
+    show(t("Sicherung speichern", "Save a backup"), note(t("Eine verschlüsselte Datei mit Ihren Gelddaten, Abrechnungen, Steuerangaben und Rechnungen. Heben Sie sie auf, wo Sie möchten: Ohne das Passwort kann sie niemand lesen, auch Verdiento nicht.", "One encrypted file with your money data, payslips, tax details and invoices. Keep it wherever you like: without the password nobody can read it, Verdiento included.")), form([keepApart(), field(t("Passwort für die Datei", "Password for the file"), "a", "", { type: "password", autocomplete: "new-password", hint: t("mindestens 10 Zeichen", "at least 10 characters") }), field(t("Wiederholen", "Repeat it"), "b", "", { type: "password", autocomplete: "new-password" })], t("Sicherung speichern", "Save the backup"), async (x) => {
+      if (x.a.value.length < 10) stop4(t("Nehmen Sie mindestens 10 Zeichen.", "Use at least 10 characters.")); if (x.a.value !== x.b.value) stop4(t("Die beiden Passwörter sind verschieden.", "The two passwords are different."));
+      const extra = {}; KEEP.forEach((k) => { const v = app().store.get(`punchcard.${k}.${who}`); if (v) extra[k] = v; }); book.saved = today(); const file = await V.pack(x.a.value, { at: today(), book, slips, extra }); await saveBook();
+      dialog.close(); redraw(); app().deliver(`verdiento-${t("sicherung", "backup")}-${today()}.json`, file, "application/json");
+    }));
+  }
+  function restoreForm(text) {
+    show(t("Sicherung einspielen", "Restore a backup"), note(t("Der Inhalt der Datei ersetzt die Gelddaten, Abrechnungen, Steuerangaben und Rechnungen auf diesem Gerät.", "The file's contents replace the money data, payslips, tax details and invoices on this device.")), form([keepApart(), field(t("Passwort der Datei", "The file's password"), "pass", "", { type: "password", autocomplete: "off", wide: true })], t("Einspielen", "Restore"), async (x) => {
+      let d; try { d = await V.unpack(x.pass.value, text); } catch (e) { stop4(e.message === "file" ? t("Das ist keine Sicherung von Verdiento.", "That isn't a Verdiento backup.") : t("Das Passwort stimmt nicht, oder die Datei ist beschädigt.", "The password isn't right, or the file is damaged.")); }
+      if (!d || !d.book || !Array.isArray(d.book.items) || !Array.isArray(d.slips)) stop4(t("Das ist keine Sicherung von Verdiento.", "That isn't a Verdiento backup."));
+      const e = EMPTY(); book = { ...e, ...d.book, tell: { ...e.tell, ...(d.book.tell || {}), system: book.tell.system } }; slips = d.slips; await Promise.all([saveBook(), saveSlips()]); KEEP.forEach((k) => { if (d.extra && d.extra[k]) app().store.set(`punchcard.${k}.${who}`, d.extra[k]); });
+      dialog.close(); redraw(); app().remind(); app().toast(t(`Sicherung vom ${long(d.at)} eingespielt.`, `Backup from ${long(d.at)} restored.`)); if (app().renew) app().renew();
+    }));
+  }
+  async function protect() {
+    const has = box.hasPassword(), touch = has && !DEMO && (await V.canPasskey()), li = (g, e) => el("li", "", t(g, e));
+    show(t("Schutz Ihrer Gelddaten", "Protecting your money data"), el("ul", "rep-why", li("Verschlüsselt mit AES-256. Der Schlüssel liegt in Ihrem Browser und lässt sich dort nicht auslesen.", "Encrypted with AES-256. The key is in your browser and can't be read out of it."), li("Nur auf diesem Gerät: nicht auf dem Server, nicht auf Ihren anderen Geräten. Mit einer Sicherung nehmen Sie alles auf ein neues Gerät mit.", "On this device only: not on the server, not on your other devices. A backup takes everything to a new device."), li("Von Kontonummern werden nur Anfang und Ende gespeichert, von Abrechnungen nur die Zahlen.", "Only the beginning and end of account numbers are kept, and only the numbers from payslips.")),
       !DEMO && el("section", "rep-part", el("h4", "", has ? t("Eigenes Passwort ist an", "Your own password is on") : t("Eigenes Passwort für die Gelddaten", "Your own password for the money data")), note(has ? t("Nach fünf Minuten ohne Eingabe, oder wenn Sie Verdiento eine Minute verlassen, wird es wieder gebraucht.", "It's needed again after five minutes without input, or when you leave Verdiento for a minute.") : t("Dann kann niemand diese Daten öffnen, auch nicht mit Ihrem entsperrten Gerät. Vergessen Sie es nicht: Ohne das Passwort sind die Daten verloren.", "Then nobody can open this data, even on your unlocked device. Don't forget it: without the password the data is lost.")),
-        has ? el("div", "btn-row", btn(t("Jetzt sperren", "Lock now"), "ghost", () => { lock(); }), btn(t("Passwort entfernen", "Remove the password"), "ghost", async () => { await box.dropPassword(); redraw(); protect(); })) : form([keepApart(), field(t("Neues Passwort", "New password"), "a", "", { type: "password", autocomplete: "new-password", hint: t("mindestens 10 Zeichen", "at least 10 characters") }), field(t("Wiederholen", "Repeat it"), "b", "", { type: "password", autocomplete: "new-password" })], t("Passwort einschalten", "Turn the password on"), async (x) => {
+        has ? el("div", "btn-row", btn(t("Jetzt sperren", "Lock now"), "ghost", () => { lock(); }), btn(t("Passwort entfernen", "Remove the password"), "ghost", async () => { await box.dropPassword(); redraw(); protect(); }), touch && box.hasPasskey() && btn(t("Ohne Fingerabdruck öffnen", "Stop opening by fingerprint"), "ghost", async () => { await box.dropPasskey(); protect(); })) : form([keepApart(), field(t("Neues Passwort", "New password"), "a", "", { type: "password", autocomplete: "new-password", hint: t("mindestens 10 Zeichen", "at least 10 characters") }), field(t("Wiederholen", "Repeat it"), "b", "", { type: "password", autocomplete: "new-password" })], t("Passwort einschalten", "Turn the password on"), async (x) => {
           if (x.a.value.length < 10) stop4(t("Nehmen Sie mindestens 10 Zeichen.", "Use at least 10 characters.")); if (x.a.value !== x.b.value) stop4(t("Die beiden Passwörter sind verschieden.", "The two passwords are different.")); await box.setPassword(x.a.value); touched = Date.now(); redraw(); protect(); app().toast(t("Ihre Gelddaten sind jetzt mit Ihrem Passwort verschlüsselt.", "Your money data is now encrypted with your password."));
-        })), el("div", "sheet-actions", btn(t("Alle Gelddaten löschen", "Delete all money data"), "danger", () => wipe(t("Alle Buchungen, festen Zahlungen und geprüften Abrechnungen auf diesem Gerät löschen? Das lässt sich nicht rückgängig machen.", "Delete all entries, regular payments and checked payslips on this device? This can't be undone."))), el("span", "spacer"), btn(t("Buchungen sichern (CSV)", "Save entries (CSV)"), "ghost", () => saveCsv([...book.items]))));
+        }), touch && !box.hasPasskey() && form([keepApart(), field(t("Ihr Passwort noch einmal", "Your password once more"), "pass", "", { type: "password", autocomplete: "current-password", wide: true, hint: t("Danach genügt Fingerabdruck, Gesicht oder PIN dieses Geräts. Der Schlüssel dafür liegt im Sicherheitschip.", "After that, this device's fingerprint, face or PIN is enough. The key for it is in the security chip.") })], t("Mit Fingerabdruck oder Gesicht öffnen", "Open by fingerprint or face"), async (x) => {
+          try { await box.addPasskey(x.pass.value); } catch (e) { stop4(e.message === "password" ? t("Das Passwort stimmt nicht.", "That password isn't right.") : e.message === "noprf" ? t("Dieser Browser kann den Schlüssel nicht im Sicherheitschip ablegen. Ihr Passwort gilt weiter.", "This browser can't keep the key in the security chip. Your password still works.") : t("Nicht eingeschaltet. Ihr Passwort gilt weiter.", "Not turned on. Your password still works.")); }
+          touched = Date.now(); protect(); app().toast(t("Eingeschaltet. Ihr Passwort gilt weiter.", "Turned on. Your password still works."));
+        })), el("section", "rep-part", el("h4", "", t("Sicherung", "Backup")), note(book.saved ? t(`Zuletzt gesichert am ${long(book.saved)}.`, `Last saved on ${long(book.saved)}.`) : t("Noch keine Sicherung. Geht das Gerät verloren, sind die Gelddaten weg.", "No backup yet. If you lose this device, the money data is gone.")), el("div", "btn-row", btn(t("Sicherung speichern", "Save a backup"), "ghost", backupForm), !DEMO && picker(t("Sicherung einspielen", "Restore a backup"), ".json,application/json", "ghost", async (f) => { if (f.size > 40 * 1024 * 1024) return; restoreForm(await f.text()); }))),
+      note(t("Die CSV-Datei ist nicht verschlüsselt. Wer sie öffnen kann, sieht Ihre Buchungen: Bewahren Sie sie sicher auf.", "The CSV file isn't encrypted. Anyone who can open it sees your entries, so keep it somewhere safe.")), el("div", "sheet-actions", btn(t("Alle Gelddaten löschen", "Delete all money data"), "danger", () => wipe(t("Alle Buchungen, festen Zahlungen und geprüften Abrechnungen auf diesem Gerät löschen? Das lässt sich nicht rückgängig machen.", "Delete all entries, regular payments and checked payslips on this device? This can't be undone."))), el("span", "spacer"), btn(t("Buchungen sichern (CSV)", "Save entries (CSV)"), "ghost", () => saveCsv([...book.items]))));
   }
   let touched = Date.now(), away = 0;
   function lock() { if (!ready() || !box.hasPassword() || !box.lock()) return; state = "locked"; book = EMPTY(); slips = []; notices = []; sig = ""; if (dialog.open) dialog.close(); render(); }
   ["pointerdown", "keydown", "wheel", "touchstart"].forEach((e) => addEventListener(e, () => { touched = Date.now(); }, { passive: true, capture: true }));
   setInterval(() => { if (Date.now() - touched > 5 * 60000) lock(); }, 15000);
-  document.addEventListener("visibilitychange", () => { if (document.hidden) away = Date.now(); else { if (away && Date.now() - away > 60000) lock(); if (ready()) redraw(); } });
+  document.addEventListener("visibilitychange", () => { if (document.hidden) away = Date.now(); else { if (away && Date.now() - away > 60000) lock(); if (ready()) { redraw(); inbox(); } } });
+  { const q = app().plugin && app().plugin("PaymentInbox"); if (q && q.addListener) q.addListener("payment", () => inbox()); }
   dialog.addEventListener("close", () => { if (!dialog.open) body.replaceChildren(); }); // it may have been opened again already
   const x = $("#moneyClose"); x.setAttribute("aria-label", t("Schließen", "Close")); x.addEventListener("click", () => dialog.close());
-  window.PaydialMoney = { start, stop, render, forget, reminders, lock, readSlip, importLook };
+  // What plan.js builds with.
+  const kit = { C, DEMO, native, app, t, de, locale, el, set, note, money, btn, show, field, amountField, amountOf, form, stop4, table, N, two, eur, euro, cent, signed, pct, num, iso, at, today, day, long, full, monthName, lastDay, otherMonth, thisMonth, plus, gap, uid, add, keyOf, same, nameCat, sym, cur, often, less, print, dialog, picker, ready, model, account, tell, redraw, saveBook, fixedEdit, protect, backupForm, balanceEdit, noticeView, book: () => book, slips: () => slips, box: () => box };
+  window.PaydialMoney = { start, stop, render, forget, reminders, lock, readSlip, importLook, take, detail: () => ready() && detail(), kit };
 })();

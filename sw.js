@@ -6,12 +6,12 @@
 // Verdiento, its preview and Punchcard each get their own cache names, so they never clear each other's.
 const SCOPE = self.registration.scope;
 const FAMILY = new URL(SCOPE).pathname === "/app/" ? "verdiento-v" : SCOPE.includes("/paydial-preview/") ? "paydial-preview-v" : SCOPE.includes("/punchcard-preview/") ? "punchcard-preview-v" : SCOPE.includes("/paydial/") ? "paydial-v" : "punchcard-v";
-const CACHE = FAMILY + "38";
+const CACHE = FAMILY + "39";
 const SHELL = [
   "./", "index.html", "style.css", "theme.js", "app.js", "config.js", "manifest.webmanifest",
   "icons/icon-192.png", "icons/icon-512.png", "icons/apple-touch-icon.png", "icons/icon.svg",
   "api/v1/de-payroll.js", "api/v1/answers.js", "api/v1/privacy.js", "api/v1/index.json", "api/v1/de/2026.json", "api/v1/de/2027.json", "api/v1/rules/de.json",
-  "i18n.js", "demo.js", "assistant.js", "invoice.js", "vault.js", "bank.js", "payslip.js", "money.js", "landing.js", "vendor/supabase.js", "vendor/fonts/atkinson-next-latin.woff2", "vendor/fonts/atkinson-mono-latin.woff2",
+  "i18n.js", "demo.js", "assistant.js", "invoice.js", "vault.js", "bank.js", "payslip.js", "calc.js", "qr.js", "money.js", "plan.js", "landing.js", "vendor/supabase.js", "vendor/fonts/atkinson-next-latin.woff2", "vendor/fonts/atkinson-mono-latin.woff2",
 ];
 const EXTRA = [ // nice to have offline; a failure here must not stop install
   "vendor/fonts/atkinson-next-latin-ext.woff2", "vendor/fonts/atkinson-mono-latin-ext.woff2", "legal.html",

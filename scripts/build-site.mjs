@@ -9,7 +9,7 @@ import { domainToASCII, fileURLToPath } from "node:url";
 import { svg } from "./qr.mjs";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
-const APP = ["index.html", "legal.html", "style.css", "theme.js", "app.js", "i18n.js", "demo.js", "assistant.js", "invoice.js", "vault.js", "bank.js", "payslip.js", "money.js", "landing.js", "config.js", "manifest.webmanifest", "sw.js", "icons", "vendor", "api"];
+const APP = ["index.html", "legal.html", "style.css", "theme.js", "app.js", "i18n.js", "demo.js", "assistant.js", "invoice.js", "vault.js", "bank.js", "payslip.js", "calc.js", "qr.js", "money.js", "plan.js", "landing.js", "config.js", "manifest.webmanifest", "sw.js", "icons", "vendor", "api"];
 const SITE = ["index.html", "about.css", "about.js", "chat.js", "chat-answers.js", "img"];
 
 // The company that runs the server, for the privacy policy. Change it here if the website goes somewhere else.

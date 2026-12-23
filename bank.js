@@ -71,7 +71,9 @@
       if ((c.date !== undefined || c.value !== undefined) && (c.amount !== undefined || (c.debit !== undefined && c.credit !== undefined))) { col = c; at = i; unit = /eur|€/i.test(all[i].join(" ")) ? "EUR" : ""; }
     }
     if (!col) throw problem("columns");
-    const out = [], get = (r, k) => (col[k] === undefined ? "" : r[col[k]] || ""); let skipped = 0;
+    const out = [], get = (r, k) => (col[k] === undefined ? "" : r[col[k]] || ""); let skipped = 0, balance = null;
+    // Many banks write the balance above the table: "Kontostand vom 20.12.2026:";"1.234,56 €"
+    all.slice(0, at).forEach((r) => { const i = r.findIndex((x) => /^(aktueller |letzter |neuer )?(kontostand|saldo|account balance|balance)\b/i.test(clean(x))); if (i < 0) return; const c = cents(r[i + 1]), d = (/\d{1,2}\.\d{1,2}\.\d{2,4}|\d{4}-\d\d-\d\d/.exec(r.join(" ")) || [""])[0]; if (c !== null) balance = { cents: c, date: day(d) }; });
     for (const r of all.slice(at + 1)) {
       if (r.filter((x) => x.trim()).length < 2) continue;
       const date = day(get(r, "date")) || day(get(r, "value"));
@@ -86,7 +88,8 @@
       what = [what, col.purpose !== undefined && !get(r, "purpose") ? "" : get(r, "kind") || (col.purpose !== undefined ? get(r, "text") : "")].map((x) => clean(x)).filter(Boolean).join(", ");
       if (c) out.push(item(date, c, who || get(r, "text") || get(r, "kind"), what, clean(get(r, "currency"), 3).toUpperCase() || unit || "EUR"));
     }
-    return { kind: "CSV", items: out, skipped };
+    if (balance && !balance.date) balance = out.length ? { ...balance, date: out.reduce((a, i) => (i.date > a ? i.date : a), "") } : null;
+    return { kind: "CSV", items: out, skipped, balance };
   }
 
   /* ---------- CAMT (XML) ---------- */
@@ -111,15 +114,19 @@
       add(tx[0] || e, sum);
     }
     if (!out.length && !skipped && !/<(BkToCstmr|Stmt|Rpt)/.test(xml)) throw problem("unknown");
-    return { kind: "CAMT", items: out, skipped };
+    let balance = null; for (const b of parts(xml, "Bal")) { // the last closing balance in the file
+      const x = /<Amt\s+Ccy="[A-Z]{3}"\s*>\s*([\d.]+)\s*</.exec(b), d = day(plain(one(b, "Dt") || "").trim()); if (/<Cd>\s*(CLBD|ITBD)\s*</.test(b) && x && d && (!balance || d >= balance.date)) balance = { cents: (/DBIT/.test(one(b, "CdtDbtInd") || "") ? -1 : 1) * Math.round(Number(x[1]) * 100), date: d };
+    }
+    return { kind: "CAMT", items: out, skipped, balance };
   }
 
   /* ---------- MT940 ---------- */
   function mt940(text) {
-    const out = [], fields = text.replace(/\r/g, "").split(/\n(?=:\d{2}[A-Z]?:|-\s*$|-\})/); let last = null, currency = "EUR", skipped = 0;
+    const out = [], fields = text.replace(/\r/g, "").split(/\n(?=:\d{2}[A-Z]?:|-\s*$|-\})/); let last = null, currency = "EUR", skipped = 0, balance = null;
     for (const f of fields) {
       const m = /^:?(\d{2}[A-Z]?):([\s\S]*)$/.exec(f.trim()); if (!m) continue;
       if (/^60/.test(m[1])) { const c = /^[CD]\d{6}([A-Z]{3})/.exec(m[2]); if (c) currency = c[1]; }
+      if (m[1] === "62F") { const x = /^([CD])(\d{2})(\d{2})(\d{2})[A-Z]{3}(\d+,\d{0,2})/.exec(m[2]), d = x && real(2000 + +x[2], +x[3], +x[4]); if (d && (!balance || d >= balance.date)) balance = { cents: (x[1] === "D" ? -1 : 1) * Math.round(Number(x[5].replace(",", ".")) * 100), date: d }; }
       if (m[1] === "61") {
         const x = /^(\d{2})(\d{2})(\d{2})(\d{4})?(R?[CD])[A-Z]?(\d+,\d{0,2})/.exec(m[2]); last = null;
         if (!x) { skipped++; continue; }
@@ -135,7 +142,7 @@
       }
     }
     if (!out.length && !skipped) throw problem("unknown");
-    return { kind: "MT940", items: out, skipped };
+    return { kind: "MT940", items: out, skipped, balance };
   }
 
   /* ---------- zip: some banks pack the XML files ---------- */
@@ -165,7 +172,7 @@
     if (b[0] === 0x50 && b[1] === 0x4b && b[2] === 3) {
       const all = []; for (const f of await unzip(b)) all.push(await read(f));
       if (!all.length) throw problem("unknown");
-      return { kind: all[0].kind, items: all.flatMap((a) => a.items).slice(0, MOST), skipped: all.reduce((s, a) => s + a.skipped, 0) };
+      return { kind: all[0].kind, items: all.flatMap((a) => a.items).slice(0, MOST), skipped: all.reduce((s, a) => s + a.skipped, 0), balance: all.map((a) => a.balance).filter(Boolean).sort((a, b) => a.date.localeCompare(b.date)).pop() || null };
     }
     const t = decode(b).replace(/^\ufeff/, "");
     if (/^%PDF/.test(t)) throw problem("pdf");
@@ -205,16 +212,17 @@
     return items.flatMap((it) => { const m = mark(it), n = (used.get(m) || 0) + 1; used.set(m, n); return n > (have.get(m) || 0) ? [{ ...it, mark: `${m}:${n}` }] : []; });
   }
 
-  // Payments that come back every month at about the same amount: rent, phone, subscriptions.
+  // Payments that come back at about the same amount: rent, phone, subscriptions. Every month, or every 3, 6 or 12 months.
   function regular(items, today) {
     const by = new Map();
     items.filter((i) => i.cents < 0 && !["own", "cash", "food"].includes(i.cat)).forEach((i) => { const k = i.name.toLowerCase().replace(/[\d\W_]+/g, " ").trim(); if (k) by.set(k, [...(by.get(k) || []), i]); });
     const month = (d) => Number(d.slice(0, 4)) * 12 + Number(d.slice(5, 7)), out = [];
     by.forEach((l) => {
       l.sort((a, b) => a.date.localeCompare(b.date)); const z = l[l.length - 1], months = l.map((i) => month(i.date));
-      if (l.length < 2 || new Set(months).size !== l.length || months.some((m, i) => i && m - months[i - 1] !== 1) || month(today) - months[months.length - 1] > 1) return;
+      const every = l.length > 1 ? months[1] - months[0] : 0; if (![1, 3, 6, 12].includes(every) || months.some((m, i) => i && m - months[i - 1] !== every) || month(today) - months[months.length - 1] > every) return;
+      if (every > 1 && l.length < 3 && !["home", "deals", "health", "study"].includes(z.cat)) return; // twice in the same shop is no contract
       if (l.some((i) => Math.abs(i.cents - z.cents) > Math.abs(z.cents) * .1) || l.some((i) => { const a = +i.date.slice(8), b = +z.date.slice(8), d = Math.abs(a - b); return Math.min(d, 30 - d) > 5; })) return;
-      out.push({ name: z.name, cents: -z.cents, cat: z.cat, day: Number(z.date.slice(8)) });
+      out.push({ name: z.name, cents: -z.cents, cat: z.cat, day: Number(z.date.slice(8)), ...(every > 1 ? { every, from: z.date.slice(0, 7) } : {}) });
     });
     return out.sort((a, b) => b.cents - a.cents);
   }

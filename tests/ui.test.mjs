@@ -634,6 +634,83 @@ await test("money: hidden amounts are blurred, signing out removes tax details o
   assert.equal(await inside(), 0, "something of a deleted account is left on the device");
 });
 
+/* ---------- payments as they happen, planning, backup ---------- */
+const cash = async (p, amount) => { await tap(p, "Kontostand eintragen", "#spend"); await wait(400); await set(p, "#moneyDialog [name=amount]", amount); await tap(p, "Speichern"); await p.until(() => /Auf dem Konto/.test(document.querySelector("#spend .acc-line")?.textContent)); };
+const pay = (p, x) => p.eval((y) => PaydialMoney.take(y).then((i) => i && { cat: i.cat, of: !!i.of, name: i.name }), x), onAccount = (p) => p.eval(() => document.querySelector("#spend .acc-line .link").textContent);
+
+await test("payments: each one is noted once, says what is left, and a refund goes back to its purchase", { seed: person(), lang: "de" }, async (p) => {
+  await open(p); await moneyReady(p); await cash(p, "500"); assert.match(await onAccount(p), /Auf dem Konto 500,00/);
+  assert.deepEqual(await pay(p, { cents: -3990, name: "Zalando", via: "wallet", ref: "a1" }), { cat: "shop", of: false, name: "Zalando" }); await p.until(() => /460,10/.test(document.querySelector("#spend .acc-line")?.textContent));
+  assert.match(await p.text(".push"), /39,90.*bei Zalando.*Noch etwa 460,10.*auf dem Konto/s);
+  assert.equal(await pay(p, { cents: -3990, name: "ZALANDO SE", via: "notice", ref: "b1" }), null, "the bank tells the same payment again"); assert.equal(await pay(p, { cents: -3990, name: "Zalando", via: "wallet", ref: "a1" }), null, "the same message twice");
+  assert.deepEqual(await pay(p, { cents: 3990, name: "Zalando", via: "notice", refund: true, ref: "b2" }), { cat: "refund", of: true, name: "Zalando" }); await p.until(() => /500,00/.test(document.querySelector("#spend .acc-line")?.textContent)); assert.equal(await p.eval(() => document.querySelector("#cats").textContent.includes("Einkäufe")), false, "nothing was spent in the end: " + (await p.text("#cats")));
+  assert.match(await p.text(".push"), /zurück von Zalando.*Zum Einkauf vom/s); await wait(700); await p.click(".push-x"); await wait(400); await p.click("#noticeBtn"); await wait(400); assert.match(await p.text("#moneyBody"), /zurück von Zalando.*bei Zalando/s); await p.click("#moneyClose");
+  await p.reload(); await open(p); await p.until(() => /500,00/.test(document.querySelector("#spend .acc-line")?.textContent), 10000); assert.ok(!/zalando/i.test(await kept(p)), "payments are readable in the browser's storage");
+});
+
+await test("payments: on a locked screen there are no names or amounts unless switched on", { seed: person(), lang: "en" }, async (p) => {
+  await open(p); await moneyReady(p); await p.eval(() => { window.shown = []; window.Notification = class { constructor(t, o) { shown.push([t, o.body]); } static permission = "granted"; static requestPermission = async () => "granted"; }; Object.defineProperty(navigator, "serviceWorker", { value: { getRegistration: async () => null }, configurable: true }); });
+  const tick = (re) => p.eval((r) => [...document.querySelectorAll("#moneyDialog .check")].find((x) => new RegExp(r).test(x.textContent)).querySelector("input").click(), re);
+  await p.click("#noticeBtn"); await wait(400); await tick("Also as a notification"); await wait(300); await p.click("#moneyClose"); await pay(p, { cents: -1250, name: "Pharmacy", via: "wallet" }); await wait(300);
+  assert.deepEqual(await p.eval(() => shown), [["Verdiento", "A payment was added."]]); await wait(700); await p.click(".push-x"); await wait(400); await p.click("#noticeBtn"); await wait(400); await tick("Show names"); await wait(200); await p.click("#moneyClose");
+  await pay(p, { cents: -450, name: "Bakery", via: "wallet" }); await wait(300); const last = await p.eval(() => shown.at(-1)); assert.match(last[0], /4\.50 at Bakery/); assert.match(last[1], /left this month/);
+});
+
+await test("payments: a link only fills in, nothing is added without a tap", { seed: person(), lang: "en", query: "#pay=12%2C50%20%E2%82%AC%7CREWE" }, async (p) => {
+  await p.until(() => document.querySelector("#moneyDialog")?.open, 12000); assert.match(await p.text("#moneyBody"), /12\.50.*at REWE/s); assert.equal(await p.eval(() => location.hash), ""); assert.equal(await p.eval(() => document.querySelectorAll("#spend .spend-list li").length), 0);
+  await tap(p, "Add"); await p.until(() => /REWE/.test(document.querySelector("#spend .spend-list")?.textContent));
+});
+
+await test("planning: the forecast finds the tightest day and warns before the money runs out", { seed: person(), lang: "de" }, async (p) => {
+  await open(p); await moneyReady(p); assert.match(await p.text("#forecast"), /Mit Ihrem Kontostand/); await cash(p, "120"); await p.until(() => document.querySelector(".fore-plot"));
+  await tap(p, "Feste Zahlungen", "#spend"); await wait(300); await tap(p, "Zahlung hinzufügen"); await wait(300); await set(p, "#moneyDialog [name=name]", "Miete"); await set(p, "#moneyDialog [name=amount]", "90000"); await set(p, "#moneyDialog [name=day]", "28"); await tap(p, "Speichern"); await wait(500); await p.click("#moneyClose");
+  await p.until(() => /reicht das Geld nicht mehr/.test(document.querySelector("#forecast")?.textContent)); assert.ok(await p.eval(() => document.querySelector(".low").classList.contains("under") && document.querySelectorAll("#forecast .spend-list li").length > 1));
+  await p.eval(() => { const x = document.querySelector(".fore-plot"); x.focus(); x.dispatchEvent(new KeyboardEvent("keydown", { key: "End", bubbles: true })); }); assert.equal(await p.eval(() => document.querySelector(".fore-tip").hidden), false); assert.match(await p.eval(() => document.querySelector(".fore-plot").getAttribute("aria-valuetext")), /€/);
+  assert.ok(await p.eval(() => document.documentElement.scrollWidth <= innerWidth), "wider than the phone");
+});
+
+await test("planning: a contract shows until when it can be cancelled and writes the letter", { seed: person(), lang: "de" }, async (p) => {
+  await open(p); await moneyReady(p); const end = await p.eval(() => PaydialCalc.addMonths(PaydialMoney.kit.today(), 3)); await p.click("[data-tool=contracts]"); await wait(300); await tap(p, "Vertrag hinzufügen"); await wait(300);
+  await set(p, "#moneyDialog [name=name]", "Fitnessstudio"); await set(p, "#moneyDialog [name=amount]", "29,90"); await p.eval(() => { document.querySelector("#moneyDialog [name=cat]").value = "deals"; }); await tap(p, "Speichern"); await p.until(() => document.querySelector("#moneyDialog [name=kind]"));
+  await set(p, "#moneyDialog [name=end]", end); await set(p, "#moneyDialog [name=no]", "K-77"); await tap(p, "Speichern"); await p.until(() => /Wann Sie kündigen können/.test(document.querySelector("#moneyBody")?.textContent)); assert.match(await p.text("#moneyBody"), /Im Jahr.*358,80.*Bis zum/s);
+  await tap(p, "Kündigung schreiben"); await wait(300); await tap(p, "Brief anzeigen"); await wait(200); assert.match(await p.text("#moneyDialog .error"), /Namen/); await set(p, "#moneyDialog [name=name]", "Uma Beispiel"); await tap(p, "Brief anzeigen"); await p.until(() => document.querySelector(".letter"));
+  assert.match(await p.text(".letter"), /Uma Beispiel.*Kündigung: Fitnessstudio, Vertrags- oder Kundennummer K-77.*fristgerecht zum/s); await tap(p, "Ich habe gekündigt"); await p.until(() => /Gekündigt\./.test(document.querySelector("#moneyBody")?.textContent)); await tap(p, "Zurück"); await wait(300); assert.match(await p.text("#moneyBody"), /gekündigt zum/);
+});
+
+await test("planning: savings goals and shared bills, with a bank transfer code", { seed: person(), lang: "en" }, async (p) => {
+  await open(p); await moneyReady(p); const left = () => p.eval(() => Number(document.querySelector("#spend .left").textContent.replace(/[^\d.−-]/g, "").replace("−", "-"))), before = await left();
+  await p.click("[data-tool=goals]"); await wait(300); await tap(p, "New goal"); await wait(300); await set(p, "#moneyDialog [name=name]", "Holiday"); await set(p, "#moneyDialog [name=target]", "300"); await tap(p, "Save"); await p.until(() => document.querySelector("#moneyDialog [name=amount]")); await set(p, "#moneyDialog [name=amount]", "40"); await tap(p, "Put aside"); await p.until(() => /40\.00/.test(document.querySelector("#moneyBody table")?.textContent)); await p.click("#moneyClose"); await wait(400);
+  assert.ok(Math.abs(before - (await left()) - 40) < .02, "put aside no longer counts as available"); assert.match(await p.text("[data-tool=goals]"), /Holiday/);
+  await p.click("[data-tool=groups]"); await wait(300); await tap(p, "New group"); await wait(300); await set(p, "#moneyDialog [name=name]", "Prague"); await set(p, "#moneyDialog [name=people]", "Lena, Tom"); await tap(p, "Save"); await wait(400); await tap(p, "Add an expense"); await wait(300); await set(p, "#moneyDialog [name=what]", "Dinner"); await set(p, "#moneyDialog [name=amount]", "60"); await tap(p, "Save"); await p.until(() => document.querySelectorAll(".settle li").length === 2); assert.match(await p.text(".settle"), /Lena owes you.*20\.00/s);
+  await tap(p, "QR code"); await wait(300); await set(p, "#moneyDialog [name=name]", "Uma Beispiel"); await set(p, "#moneyDialog [name=iban]", "DE89370400440532013001"); await tap(p, "Show the QR code"); await wait(200); assert.match(await p.text("#moneyDialog .error"), /isn't right/); await set(p, "#moneyDialog [name=iban]", "DE89 3704 0044 0532 0130 00"); await tap(p, "Show the QR code"); await p.until(() => document.querySelector("svg.qr path"));
+  await tap(p, "Back"); await wait(300); await tap(p, "Paid"); await wait(400); assert.equal(await p.eval(() => document.querySelectorAll(".settle li").length), 1); await p.click("#moneyClose"); await wait(200); assert.match(await p.text("[data-tool=groups]"), /You're owed.*20\.00/s); assert.ok(!/DE8937|Uma/.test(await kept(p)), "the account number is readable in the browser's storage");
+});
+
+await test("planning: the tax return counts pay, costs and what was held back; the calculators answer", { seed: better, lang: "de", width: 1280, height: 900 }, async (p) => {
+  await open(p); await moneyReady(p); await wait(500); await p.click("[data-tool=tax]"); await p.until(() => document.querySelector(".rep"), 8000); const one = await p.text(".rep"); for (const need of ["Einkommensteuer", "Schon gezahlt", "Werbungskosten", "Zu versteuern", "ELSTER", "keine Steuerberatung"]) assert.ok(one.includes(need), "missing: " + need);
+  const paid = () => p.eval(() => Number(document.querySelector(".rep-three dd").textContent.replace(/[^\d,]/g, "").replace(",", "."))), was = await paid(); await p.eval(() => { document.querySelector(".budget-each").open = true; }); await set(p, "#moneyDialog [name=moreGross]", "9000"); await set(p, "#moneyDialog [name=moreTax]", "500"); await set(p, "#moneyDialog [name=km]", "30"); await tap(p, "Neu berechnen"); await p.until((w) => Number(document.querySelector(".rep-three dd").textContent.replace(/[^\d,]/g, "").replace(",", ".")) - w === 500, 5000, was); assert.match(await p.text(".rep"), /von Ihnen ergänzt/);
+  await p.click("#moneyClose"); await wait(300); const say = async (title, more) => { await p.click("[data-tool=calc]"); await wait(300); await p.eval((x) => [...document.querySelectorAll("#moneyBody .inv-row")].find((r) => r.textContent.includes(x)).click(), title); await wait(300); for (const [k, v] of Object.entries(more)) await set(p, `#moneyDialog [name=${k}]`, v); await wait(500); const x = await p.text(".calc-out"); await p.click("#moneyClose"); await wait(200); return x; };
+  assert.match(await say("Kredit", { sum: "1000", rate: "0", months: "10" }), /100,00.*0,00.*1\.000,00/s); assert.match(await say("Mehrwertsteuer", { sum: "119" }), /100,00.*19,00.*119,00/s); assert.match(await say("leisten", { price: "50" }), /Stunden.*bliebe/s); assert.match(await say("arbeiten", { net: "450" }), /Brutto im Monat/);
+});
+
+await test("backup: one encrypted file holds everything and brings it back, a wrong password doesn't open it", { seed: person(), lang: "en" }, async (p) => {
+  await open(p); await moneyReady(p); await p.eval(() => { window.files = []; const C = URL.createObjectURL; URL.createObjectURL = (f) => { f.text().then((t) => files.push([f.name, t])); return C(f); }; }); await set(p, "#spend [name=amount]", "5"); await set(p, "#spend [name=name]", "Bakery"); await p.click("#spend .spend-quick .btn"); await wait(400);
+  await tap(p, "Protection", "#spend"); await wait(400); assert.match(await p.text("#moneyBody"), /No backup yet/); await tap(p, "Save a backup"); await wait(300); await set(p, "#moneyDialog [name=a]", "Only-for-tests-2"); await set(p, "#moneyDialog [name=b]", "Only-for-tests-2"); await tap(p, "Save the backup"); await p.until(() => window.files.length === 1, 15000); const [name, text] = await p.eval(() => files[0]); assert.match(name, /^verdiento-backup-.*\.json$/); assert.ok(!/Bakery/.test(text)); assert.equal(JSON.parse(text).rounds, 600000);
+  await p.click("#spend .spend-list button"); await wait(400); await tap(p, "Delete"); await wait(400); assert.equal(await p.eval(() => document.querySelectorAll("#spend .spend-list li").length), 0);
+  const put = async (t, pass) => { await tap(p, "Protection", "#spend"); await wait(400); await give(p, "#moneyDialog input[type=file]", "b.json", t); await p.until(() => document.querySelector("#moneyDialog [name=pass]")); await set(p, "#moneyDialog [name=pass]", pass); await tap(p, "Restore"); };
+  await put(text, "wrong-password"); await p.until(() => /isn't right/.test(document.querySelector("#moneyDialog .error")?.textContent), 15000); await p.click("#moneyClose"); await wait(200); await put("{}", "x"); await p.until(() => /isn't a Verdiento backup/.test(document.querySelector("#moneyDialog .error")?.textContent), 15000); await p.click("#moneyClose"); await wait(200);
+  await put(text, "Only-for-tests-2"); await p.until(() => /Bakery/.test(document.querySelector("#spend .spend-list")?.textContent), 15000); assert.match(await p.text("[data-tool=safe]"), /\d of \d done/);
+});
+
+await test("the money data opens with a fingerprint through the security chip, and the password keeps working", { seed: person(), lang: "en" }, async (p) => {
+  await p.call("WebAuthn.enable"); await p.call("WebAuthn.addVirtualAuthenticator", { options: { protocol: "ctap2", ctap2Version: "ctap2_1", transport: "internal", hasResidentKey: true, hasUserVerification: true, isUserVerified: true, hasPrf: true, automaticPresenceSimulation: true } });
+  await open(p); await moneyReady(p); await set(p, "#spend [name=amount]", "5"); await set(p, "#spend [name=name]", "Bakery"); await p.click("#spend .spend-quick .btn"); await wait(300); await tap(p, "Protection", "#spend"); await wait(400);
+  await set(p, "#moneyDialog [name=a]", "Only-for-tests-1"); await set(p, "#moneyDialog [name=b]", "Only-for-tests-1"); await tap(p, "Turn the password on"); await p.until(() => document.querySelector("#moneyDialog [name=pass]"), 15000);
+  await set(p, "#moneyDialog [name=pass]", "wrong-password"); await tap(p, "Open by fingerprint or face"); await p.until(() => /isn't right/.test([...document.querySelectorAll("#moneyDialog .error")].map((x) => x.textContent).join()), 15000); await set(p, "#moneyDialog [name=pass]", "Only-for-tests-1"); await tap(p, "Open by fingerprint or face"); await p.until(() => [...document.querySelectorAll("#moneyDialog button")].some((x) => /Stop opening/.test(x.textContent)), 15000);
+  await p.click("#moneyClose"); await wait(200); await p.reload(); await open(p); await p.until(() => document.querySelector("#spend [name=pass]"), 8000); assert.equal(await p.eval(() => document.querySelector("#plan").hidden), true); await tap(p, "Open with fingerprint, face or PIN", "#spend"); await p.until(() => /Bakery/.test(document.querySelector("#spend")?.textContent), 15000);
+  await p.reload(); await open(p); await p.until(() => document.querySelector("#spend [name=pass]"), 8000); await set(p, "#spend [name=pass]", "Only-for-tests-1"); await tap(p, "Open", "#spend"); await p.until(() => /Bakery/.test(document.querySelector("#spend")?.textContent), 15000);
+});
+
 await b.stop();
 console.log(`${passed} passed, ${failed} failed.`);
 process.exit(failed ? 1 : 0);

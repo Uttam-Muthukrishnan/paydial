@@ -1,0 +1,31 @@
+# Builds the iPhone app and lets Apple's own tools read the QR codes. Only when something it depends on changed.
+name: iPhone app
+on:
+  push:
+    paths: ["ios/**", "calc.js", "qr.js", "tests/apple.swift", "package.json", "package-lock.json", ".github/workflows/ios.yml"]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: ios-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: macos-latest
+    timeout-minutes: 25
+    continue-on-error: true # until it has passed once
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 22 }
+      - name: Apple reads the QR codes and the payment messages
+        run: swift tests/apple.swift
+      - name: Prepare the app
+        run: npm ci --no-audit --no-fund && node scripts/build-www.mjs && npx cap sync ios
+      - name: Build for the simulator
+        run: |
+          xcodebuild -version
+          set -o pipefail
+          xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Debug -destination 'generic/platform=iOS Simulator' -derivedDataPath build CODE_SIGNING_ALLOWED=NO build | grep -E "error:|warning: .*Payments|BUILD" 
+          app=build/Build/Products/Debug-iphonesimulator/App.app
+          test -f "$app/public/calc.js" && test -f "$app/de.lproj/Localizable.strings" && test -d "$app/Metadata.appintents"

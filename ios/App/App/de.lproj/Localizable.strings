@@ -1,0 +1,11 @@
+/* The two actions in the Shortcuts app (Payments.swift). The app's guide uses the same names. */
+"Add a payment" = "Zahlung eintragen";
+"Adds a card payment to Verdiento. Made for the Wallet automation in Shortcuts." = "Trägt eine Kartenzahlung in Verdiento ein. Gedacht für die Wallet-Automation in „Kurzbefehle“.";
+"Amount" = "Betrag";
+"Merchant" = "Händler";
+"Add ${amount} at ${merchant}" = "${amount} bei ${merchant} eintragen";
+"Add a bank notification" = "Bank-Mitteilung eintragen";
+"Adds the payment, refund or money received that your banking app has just told you about. Anything else is ignored." = "Trägt die Zahlung, Erstattung oder Gutschrift ein, die Ihre Banking-App gerade gemeldet hat. Alles andere wird nicht beachtet.";
+"Title" = "Titel";
+"Text" = "Text";
+"Add ${heading} ${text}" = "${heading} ${text} eintragen";

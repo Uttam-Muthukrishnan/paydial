@@ -33,6 +33,7 @@ jobs:
           node --check api/v1/de-payroll.js
           node --check api/v1/answers.js
           node --check api/v1/privacy.js
+          for f in vault bank payslip calc qr money plan; do node --check $f.js; done
 
       - name: Manifest is valid JSON
         run: node -e "JSON.parse(require('fs').readFileSync('manifest.webmanifest','utf8').replace(/^﻿/,''))"
@@ -40,7 +41,7 @@ jobs:
       - name: Every file the app and service worker load exists
         run: |
           set -e
-          for f in index.html legal.html style.css theme.js app.js i18n.js demo.js assistant.js invoice.js vault.js bank.js payslip.js money.js landing.js config.js api/v1/answers.js api/v1/privacy.js icons/icon.svg sw.js manifest.webmanifest vendor/supabase.js vendor/fonts/atkinson-next-latin.woff2 vendor/fonts/atkinson-mono-latin.woff2 icons/icon-192.png icons/icon-512.png icons/apple-touch-icon.png api/v1/de-payroll.js api/v1/index.json about/index.html about/about.css about/about.js about/img/{clock,paydays,ask}-{en,de}.webp about/img/qr-live.svg about/img/qr-preview.svg about/img/share.png wannetto/about/index.html verdiento/about/{index.html,about.css,about.js,chat.js,chat-answers.js} verdiento/about/img/{clock,paydays,ask}-{en,de}.webp verdiento/about/img/{qr-live.svg,qr-preview.svg,share.png}; do
+          for f in index.html legal.html style.css theme.js app.js i18n.js demo.js assistant.js invoice.js vault.js bank.js payslip.js calc.js qr.js money.js plan.js landing.js config.js api/v1/answers.js api/v1/privacy.js icons/icon.svg sw.js manifest.webmanifest vendor/supabase.js vendor/fonts/atkinson-next-latin.woff2 vendor/fonts/atkinson-mono-latin.woff2 icons/icon-192.png icons/icon-512.png icons/apple-touch-icon.png api/v1/de-payroll.js api/v1/index.json about/index.html about/about.css about/about.js about/img/{clock,paydays,ask}-{en,de}.webp about/img/qr-live.svg about/img/qr-preview.svg about/img/share.png wannetto/about/index.html verdiento/about/{index.html,about.css,about.js,chat.js,chat-answers.js} verdiento/about/img/{clock,paydays,ask}-{en,de}.webp verdiento/about/img/{qr-live.svg,qr-preview.svg,share.png}; do
             test -f "$f" || { echo "::error::missing $f"; exit 1; }
           done
           grep -qE 'punchcard-v[0-9]|FAMILY \+ "[0-9]+"' sw.js || { echo "::error::sw.js has no cache version"; exit 1; }
@@ -49,7 +50,7 @@ jobs:
         run: |
           grep -q 'Content-Security-Policy' index.html || { echo "::error::index.html lost its Content-Security-Policy"; exit 1; }
           grep -q 'integrity="sha256-' index.html || { echo "::error::the Supabase script lost its integrity check"; exit 1; }
-          if grep -nE 'service_role|sb_secret_|sk-ant-' config.js app.js assistant.js invoice.js vault.js bank.js payslip.js money.js index.html verdiento/about/*.js verdiento/about/index.html supabase/functions/*/*; then
+          if grep -nE 'service_role|sb_secret_|sk-ant-' config.js app.js assistant.js invoice.js vault.js bank.js payslip.js calc.js qr.js money.js plan.js index.html verdiento/about/*.js verdiento/about/index.html supabase/functions/*/*; then
             echo "::error::a secret Supabase key must never be in the site files"; exit 1
           fi
           # GDPR: no fonts or scripts from other companies (visitor IPs would go to them).
@@ -84,6 +85,7 @@ jobs:
       - name: Statement files and payslips are read correctly
         run: |
           node tests/bank.test.mjs
+          node tests/calc.test.mjs
           node tests/payslip.test.mjs
 
       - name: The invoice server checks every detail and keeps permissions encrypted

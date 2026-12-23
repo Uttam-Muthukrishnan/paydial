@@ -56,6 +56,16 @@ await check("regular payments are found, others not", () => {
   const i = (date, c, name, cat = "deals") => ({ date, cents: c, name, cat }), l = [i("2026-10-05", -1099, "Spotify"), i("2026-11-05", -1099, "Spotify"), i("2026-12-04", -1099, "Spotify"), i("2026-11-02", -2000, "Zalando", "shop"), i("2026-11-20", -4000, "Zalando", "shop"), i("2026-08-01", -500, "Alt"), i("2026-09-01", -500, "Alt"), i("2026-11-01", -42000, "Miete 11/26", "home"), i("2026-12-01", -42000, "Miete 12/26", "home")];
   assert.deepEqual(regular(l, "2026-12-23").map((r) => [r.name, r.cents, r.day]), [["Miete 12/26", 42000, 1], ["Spotify", 1099, 4]]);
 });
+await check("the balance is read where the bank gives one", async () => {
+  const cam = xml.replace("<ns:Stmt>", '<ns:Stmt><ns:Bal><ns:Tp><ns:CdOrPrtry><ns:Cd>PRCD</ns:Cd></ns:CdOrPrtry></ns:Tp><ns:Amt Ccy="EUR">1.00</ns:Amt><ns:CdtDbtInd>CRDT</ns:CdtDbtInd><ns:Dt><ns:Dt>2026-12-01</ns:Dt></ns:Dt></ns:Bal><ns:Bal><ns:Tp><ns:CdOrPrtry><ns:Cd>CLBD</ns:Cd></ns:CdOrPrtry></ns:Tp><ns:Amt Ccy="EUR">512.30</ns:Amt><ns:CdtDbtInd>DBIT</ns:CdtDbtInd><ns:Dt><ns:Dt>2026-12-19</ns:Dt></ns:Dt></ns:Bal>');
+  assert.deepEqual((await read(enc.encode(cam))).balance, { cents: -51230, date: "2026-12-19" }); assert.equal((await read(enc.encode(xml))).balance, null);
+  assert.deepEqual((await read(enc.encode(":20:X\r\n:60F:C261130EUR10,00\r\n:61:2612191219CR789,75N062NONREF\r\n:86:166?00GUTSCHRIFT?32BVG\r\n:62F:C261220EUR799,75\r\n-"))).balance, { cents: 79975, date: "2026-12-20" });
+  assert.deepEqual((await read(enc.encode('"Girokonto";"DE00"\n"Kontostand vom 20.12.2026:";"1.234,56 €"\n\n"Buchungsdatum";"Zahlungsempfänger*in";"Betrag (€)"\n"19.12.26";"BVG";"-49,00"\n'))).balance, { cents: 123456, date: "2026-12-20" });
+});
+await check("payments every three months or once a year", () => {
+  const i = (date, c, name, cat = "deals") => ({ date, cents: c, name, cat }), l = [i("2026-05-16", -5508, "Rundfunk ARD", "home"), i("2026-08-15", -5508, "Rundfunk ARD", "home"), i("2026-11-15", -5508, "Rundfunk ARD", "home"), i("2025-11-20", -8990, "Haftpflicht Versicherung"), i("2026-11-20", -8990, "Haftpflicht Versicherung"), i("2026-08-02", -5000, "Schuhhaus", "shop"), i("2026-11-02", -5000, "Schuhhaus", "shop")];
+  assert.deepEqual(regular(l, "2026-12-23").map((r) => [r.name, r.every, r.from]), [["Haftpflicht Versicherung", 12, "2026-11"], ["Rundfunk ARD", 3, "2026-11"]]);
+});
 await check("other files are refused with a reason", async () => {
   for (const [t, code] of [["%PDF-1.7", "pdf"], ["", "empty"], ["hello;world\n1;2", "columns"], ["Datum;Betrag\n", "empty"], ["<?xml version='1.0'?><svg/>", "unknown"]]) await assert.rejects(() => read(enc.encode(t)), (e) => e.code === code, t);
   await assert.rejects(() => read(new Uint8Array(11 * 1024 * 1024)), (e) => e.code === "big");
