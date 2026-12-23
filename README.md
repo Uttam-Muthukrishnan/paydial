@@ -141,7 +141,7 @@ Everything runs on free plans. In short:
 3. Fork this repo and turn on GitHub Pages (branch `main`, folder `/`).
 4. Set up email (custom SMTP and the code templates) in Supabase.
 
-Step-by-step instructions: **[docs/SETUP.md](docs/SETUP.md)**.
+Step-by-step instructions: **[docs/SETUP.md](docs/SETUP.md)**. On its own address, for real customers: **[docs/HOSTING.md](docs/HOSTING.md)**.
 
 ## Project structure
 
@@ -164,7 +164,8 @@ paydial/
 ├── android/, ios/         The Play Store and App Store apps (Capacitor), built from the website files
 ├── capacitor.config.json  App ID, splash screen and notification settings for the store apps
 ├── resources/             Master artwork for the store icons and splash screens
-├── scripts/               build-www.mjs (copies the site into the apps), draw-resources.ps1 (artwork)
+├── scripts/               build-www.mjs (copies the site into the apps), build-site.mjs (the website for its own address), draw-resources.ps1 (artwork)
+├── hosting/               Server rules and the page for wrong addresses, for its own address (docs/HOSTING.md)
 ├── supabase.sql           Database schema, row-level security, triggers, keep-alive
 ├── .dev/test.html         The whole app against a fake in-browser backend, for testing
 ├── .github/workflows/     Checks on every push; uptime + keep-alive every 6 hours

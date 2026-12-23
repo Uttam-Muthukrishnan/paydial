@@ -41,6 +41,7 @@ jobs:
       - name: Read settings
         env:
           REPO: ${{ github.repository }}
+          MOVED: ${{ vars.SITE_URL }} # the app's own address, once it has one (docs/HOSTING.md)
         run: |
           url=$(grep -oE 'supabaseUrl:[[:space:]]*"[^"]+"' config.js | sed -E 's/.*"(.*)"/\1/')
           key=$(grep -oE 'supabaseAnonKey:[[:space:]]*"[^"]+"' config.js | sed -E 's/.*"(.*)"/\1/')
@@ -51,7 +52,7 @@ jobs:
           owner=$(echo "${REPO%%/*}" | tr '[:upper:]' '[:lower:]'); name="${REPO#*/}"
           {
             echo "SB_URL=$url"; echo "SB_KEY=$key"; echo "SB_REF=$ref"
-            echo "SITE_URL=https://$owner.github.io/$name/"
+            echo "SITE_URL=${MOVED:-https://$owner.github.io/$name/}"
           } >> "$GITHUB_ENV"
 
       - name: Wake the database
@@ -121,7 +122,7 @@ jobs:
             if [ "$code" = "200" ] && grep -q 'id="signInForm"' page.html; then echo "Site: OK at $SITE_URL"; exit 0; fi
             echo "Attempt $i: HTTP $code"; sleep 30
           done
-          echo "::error::The site isn't loading. Usually a GitHub incident: see githubstatus.com"; exit 1
+          echo "::error::The site isn't loading at $SITE_URL. Check the host's status page (GitHub: githubstatus.com)"; exit 1
 
       - name: Keep this schedule switched on
         if: always()

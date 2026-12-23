@@ -1,0 +1,53 @@
+# {{domain}}: rules for the web server (Apache, as at Hetzner). Made by scripts/build-site.mjs from hosting/htaccess.
+AddDefaultCharset utf-8
+DirectoryIndex index.html
+ErrorDocument 404 /404.html
+# Browsers ask by date whether a file is new. The other way (ETag) fails for compressed files.
+FileETag None
+
+<IfModule mod_mime.c>
+  AddType application/manifest+json .webmanifest
+  AddType text/javascript .js
+  AddType image/svg+xml .svg
+  AddType image/webp .webp
+  AddType font/woff2 .woff2
+</IfModule>
+
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+  # Hidden files stay hidden, apart from the address for reporting security problems (and the certificate's own check).
+  RewriteRule "(^|/)\.(?!well-known/)" - [F]
+  # One address for everything: encrypted, and without www.
+  RewriteCond %{REQUEST_URI} !^/\.well-known/acme-challenge/
+  RewriteCond %{HTTPS} off [OR]
+  RewriteCond %{HTTP_HOST} !^{{pattern}}$ [NC]
+  RewriteRule ^ https://{{domain}}%{REQUEST_URI} [R=301,L]
+</IfModule>
+
+<IfModule mod_headers.c>
+  # Encrypted connections only, for a year from each visit.
+  Header always set Strict-Transport-Security "max-age=31536000"
+  # No other website may show this one inside itself. The project page shows its own demo, so "same origin".
+  Header always set X-Frame-Options "SAMEORIGIN"
+  Header always set Content-Security-Policy "frame-ancestors 'self'"
+  Header always set Cross-Origin-Opener-Policy "same-origin"
+  Header always set X-Content-Type-Options "nosniff"
+  Header always set Referrer-Policy "no-referrer"
+  Header always set Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=(), usb=()"
+  # Pages and code: ask each time whether there is a newer one. Pictures and fonts: keep them for a while.
+  <FilesMatch "\.(html|js|css|json|webmanifest|xml|txt)$">
+    Header set Cache-Control "no-cache"
+  </FilesMatch>
+  <FilesMatch "\.(png|webp|svg)$">
+    Header set Cache-Control "public, max-age=86400"
+  </FilesMatch>
+  <FilesMatch "\.woff2$">
+    Header set Cache-Control "public, max-age=2592000"
+  </FilesMatch>
+</IfModule>
+
+<IfModule mod_filter.c>
+  <IfModule mod_deflate.c>
+    AddOutputFilterByType DEFLATE text/html text/css text/javascript text/plain application/json application/manifest+json image/svg+xml application/xml
+  </IfModule>
+</IfModule>

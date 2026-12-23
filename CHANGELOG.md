@@ -17,6 +17,11 @@ Notable changes to Verdiento (and, before the split, Punchcard). Dates are UTC.
 - App: on a phone, sheets follow the finger and close when pulled down, and the month ring turns with a swipe. Light and dark open like a circle from their button. Hiding amounts, the tax sheet and the settings answer faster
 - Pages fade into each other in browsers that support it. "Reduce motion" still switches all of this off
 
+### Ready for its own address
+- `npm run site -- example.de` makes a folder ready to upload: the website at `/`, the app at `/app/`, only the files visitors need. With the server's security rules, a page for wrong addresses, the files for search engines, the right QR code and link previews. Steps and costs: docs/HOSTING.md
+- As long as the legal notice has empty fields, that website tells search engines to stay away
+- The app, the server functions and the regular check accept a new address through a setting, without new code
+
 ### Website on small screens
 - A menu with all sections; before, the links were missing below 1120 px. Presentation mode shows how far the talk is
 - Says what a midijob is, and names it next to the minijob, so the word isn't taken for a typing mistake

@@ -25,8 +25,8 @@
   const esc = (v) => String(v).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
   // Refuse to run inside another site's frame (stops "clickjacking" tricks).
-  // One exception: the demo, which holds only made-up data, on Verdiento's own project page (about/).
-  const SHOWCASE = (() => { try { return !!window.PaydialDemo && window.top !== window.self && window.parent === window.top && window.parent.location.origin === location.origin && /\/about\/(index\.html)?$/.test(window.parent.location.pathname); } catch { return false; } })();
+  // One exception: the demo, which holds only made-up data, on Verdiento's own project page (about/, or the front page of its own website).
+  const SHOWCASE = (() => { try { return !!window.PaydialDemo && window.top !== window.self && window.parent === window.top && window.parent.location.origin === location.origin && /(^|\/about)\/(index\.html)?$/.test(window.parent.location.pathname); } catch { return false; } })();
   if (window.top !== window.self && !SHOWCASE) {
     document.body.textContent = "Open Verdiento directly at its own address.";
     try { window.top.location = window.self.location.href; } catch {}
@@ -40,7 +40,7 @@
   const IS_APP = !!(CAP && CAP.isNativePlatform && CAP.isNativePlatform());
   const plugin = (name) => (IS_APP && CAP.Plugins && CAP.Plugins[name]) || null;
   // Links in emails (confirm the address, reset the password) open the website, which works on any device.
-  const SITE_URL = IS_APP ? "https://uttam-muthukrishnan.github.io/paydial/" : location.origin + location.pathname;
+  const SITE_URL = IS_APP ? cfg.siteUrl : location.origin + location.pathname;
 
   let sb = null;          // Supabase client
   let user = null;        // { id, email }
@@ -62,7 +62,8 @@
   /* ---------------- local storage ---------------- */
   // Verdiento (…/paydial/), its preview (…/paydial-preview/) and Punchcard (…/punchcard/) share one
   // website address, so each keeps its own saved data under its own names and never touches the others'.
-  const NS = IS_APP ? "paydial" : /\/paydial-preview\//.test(location.pathname) ? "paydial-preview" : /\/punchcard-preview\//.test(location.pathname) ? "punchcard-preview" : /\/paydial\//.test(location.pathname) ? "paydial" : "punchcard";
+  // On Verdiento's own website the app is at /app/ (docs/HOSTING.md).
+  const NS = IS_APP ? "paydial" : /^\/app\//.test(location.pathname) ? "verdiento" : /\/paydial-preview\//.test(location.pathname) ? "paydial-preview" : /\/punchcard-preview\//.test(location.pathname) ? "punchcard-preview" : /\/paydial\//.test(location.pathname) ? "paydial" : "punchcard";
   const PREVIEW = /-preview$/.test(NS);
   const sk = (k) => (NS === "punchcard" ? k : k.replace(/^punchcard\./, NS + "."));
   const DEMO = window.PaydialDemo || null; // ?demo: made-up data in this tab's memory, see demo.js

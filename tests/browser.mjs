@@ -13,15 +13,15 @@ const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", "
 export const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
 let down = false; // the server "can't be reached"
-function serve() {
+function serve(root, headers) {
   return new Promise((ok) => {
     const s = createServer((req, res) => {
       if (down) { req.socket.destroy(); return; }
       let p = decodeURIComponent(new URL(req.url, "http://x").pathname);
       if (p.endsWith("/")) p += "index.html";
       const file = normalize(join(root, p));
-      if (!file.startsWith(root.replace(/[\\/]$/, "") + sep) || !existsSync(file)) { res.writeHead(404); res.end(); return; }
-      res.writeHead(200, { "content-type": TYPES[extname(file)] || "application/octet-stream", "cache-control": "no-store" });
+      if (!file.startsWith(root.replace(/[\\/]$/, "") + sep) || !existsSync(file)) { const page = join(root, "404.html"), own = existsSync(page); res.writeHead(404, own ? { "content-type": TYPES[".html"] } : {}); res.end(own ? readFileSync(page) : ""); return; }
+      res.writeHead(200, { "content-type": TYPES[extname(file)] || "application/octet-stream", "cache-control": "no-store", ...headers });
       res.end(readFileSync(file));
     });
     s.listen(0, "127.0.0.1", () => ok(s));
@@ -35,10 +35,11 @@ const BROWSERS = [process.env.CHROME_PATH, "/usr/bin/google-chrome", "/usr/bin/c
 const DAY = process.env.TEST_DAY, CLOCK = DAY ? `{const R=Date,off=${new Date(DAY + "T12:00:00") - Date.now()};globalThis.Date=class extends R{constructor(...a){if(a.length)super(...a);else super(R.now()+off);}static now(){return R.now()+off;}};}` : "";
 if (CLOCK) new Function(CLOCK)();
 
-export async function start() {
+/** Serves the project, or another folder with the headers its host would send. */
+export async function start({ folder = root, headers = {} } = {}) {
   const exe = BROWSERS.find((p) => p && existsSync(p));
   if (!exe) throw new Error("No Chrome or Edge found. Set CHROME_PATH.");
-  const server = await serve();
+  const server = await serve(folder, headers);
   const base = `http://localhost:${server.address().port}`;
   const dir = mkdtempSync(join(tmpdir(), "paydial-ui-"));
   const proc = spawn(exe, ["--headless=new", "--remote-debugging-port=0", `--user-data-dir=${dir}`, "--no-first-run", "--no-default-browser-check", "--disable-extensions", ...(process.env.CI ? ["--no-sandbox"] : []), "about:blank"], { stdio: "ignore" });

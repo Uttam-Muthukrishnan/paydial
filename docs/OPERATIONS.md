@@ -6,7 +6,7 @@ How Verdiento stays online, what to watch, and what to do when something breaks.
 
 | Component | Provider | Availability | Notes |
 |---|---|---|---|
-| Website | GitHub Pages | Global CDN, HTTPS | Static files only; nothing to restart. Deploys about 1 minute after a push to `main`. |
+| Website | GitHub Pages (own address: [HOSTING.md](HOSTING.md)) | Global CDN, HTTPS | Static files only; nothing to restart. Deploys about 1 minute after a push to `main`. |
 | Database, Auth, Realtime | Supabase (free plan) | One region, chosen at project creation | **Pauses after 7 days without activity.** The uptime workflow prevents this. |
 | Email codes | Custom SMTP (e.g. Gmail) | Provider's limits | Gmail: about 500/day. Supabase: about 30 emails/hour with custom SMTP (adjustable). |
 | Monitoring | GitHub Actions | Every 6 hours + on demand | Fails, and GitHub emails the owner, when the site, Auth or database doesn't answer. |

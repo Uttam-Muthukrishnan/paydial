@@ -5,3 +5,6 @@
 # App builds: www/ is generated from the website files (npm run build)
 node_modules/
 www/
+
+# The website for its own address, ready to upload (npm run site)
+dist/

@@ -2,13 +2,19 @@
 // What the app's assistant ("ask") and the website's chat ("site-chat") have in common on the server.
 import { answer, digest } from "./core.mjs";
 
-const RULES = "https://uttam-muthukrishnan.github.io/paydial/api/v1/";
+const FIRST = "https://uttam-muthukrishnan.github.io";
+
+/** The websites that may ask. After a move, the new address goes into the secret SITE_ORIGINS ("https://example.de"); no code changes. */
+const moved = (setting) => String(setting || "").toLowerCase().split(/[\s,]+/).filter((o) => /^https:\/\/[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(o));
+export const sites = (setting) => [...moved(setting), FIRST];
+/** Where the rules are: on the website's own address the app is at /app/ (docs/HOSTING.md). */
+export const rulesAt = (setting) => (moved(setting)[0] ? `${moved(setting)[0]}/app` : `${FIRST}/paydial`) + "/api/v1/";
 
 // The same files the app uses, so a new year or a corrected rule reaches the AI without a new deployment.
 let known = { at: 0, rates: [], topics: [] };
-export async function knowledge(year) {
+export async function knowledge(year, setting) {
   if (Date.now() - known.at < 3600_000) return known;
-  const get = async (p) => { const r = await fetch(RULES + p, { signal: AbortSignal.timeout(4000) }); if (!r.ok) throw new Error(p); return r.json(); };
+  const get = async (p) => { const r = await fetch(rulesAt(setting) + p, { signal: AbortSignal.timeout(4000) }); if (!r.ok) throw new Error(p); return r.json(); };
   try {
     const [book, index] = await Promise.all([get("rules/de.json"), get("index.json")]);
     const years = index.countries.DE.years;

@@ -5,9 +5,10 @@
 import Anthropic from "npm:@anthropic-ai/sdk@1.24.0";
 import { createClient } from "npm:@supabase/supabase-js@2.121.0";
 import { BadRequest, readInput, systemPrompt } from "./core.mjs";
-import { answerStream, berlinDay, knowledge } from "./shared.mjs";
+import { answerStream, berlinDay, knowledge, sites } from "./shared.mjs";
 
-const ORIGINS = ["https://uttam-muthukrishnan.github.io", "https://localhost", "capacitor://localhost"];
+const MOVED = Deno.env.get("SITE_ORIGINS"); // the website's own address, once it has one
+const ORIGINS = [...sites(MOVED), "https://localhost", "capacitor://localhost"];
 const client = new Anthropic({ apiKey: Deno.env.get("ANTHROPIC_API_KEY") ?? "", maxRetries: 1 });
 
 Deno.serve(async (req) => {
@@ -34,7 +35,7 @@ Deno.serve(async (req) => {
   if (limitError) return refuse(503, "unavailable"); // no counting, no answers: the bill must stay capped
   if (allowed !== "ok") return refuse(429, String(allowed));
 
-  const today = berlinDay(), { rates, topics } = await knowledge(Number(today.slice(0, 4)));
+  const today = berlinDay(), { rates, topics } = await knowledge(Number(today.slice(0, 4)), MOVED);
   const body = answerStream({ name: "ask", client, input, system: systemPrompt({ lang: input.lang, today, rates, topics }) });
   return new Response(body, { headers: { ...cors, "content-type": "application/x-ndjson", "cache-control": "no-store" } });
 });

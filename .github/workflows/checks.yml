@@ -84,6 +84,19 @@ jobs:
       - name: The invoice server checks every detail and keeps permissions encrypted
         run: node tests/mollie.test.mjs
 
+  # The website for its own address (docs/HOSTING.md): built, opened in Chrome, then put on a real web server.
+  own-site:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - run: node tests/own-site.test.mjs
+      - run: bash tests/own-site-server.sh
+        continue-on-error: true
+
   # Uses the app like a person would, in Chrome, against the fake server. Three parts side by side.
   ui:
     runs-on: ubuntu-latest
