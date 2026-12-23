@@ -67,7 +67,7 @@ test("account numbers and the bank transfer code", () => {
 test("the year's tax: too much wage tax comes back", () => {
   // A second job in class VI: far too much is held back. 12 months at 900 and 700 euros.
   const m = [[900, 1], [700, 6]].map(([gross, taxClass]) => G.calculate({ gross, taxClass, category: "parttime", state: "BE", age: 25 }, rates).monthly), y = Object.fromEntries(["gross", "wageTax", "solidarity", "church", "pension", "health", "care", "unemployment"].map((k) => [k, m.reduce((a, x) => a + x[k] * 12, 0)]));
-  const r = C.yearTax(y, rates, G.incomeTax); assert.equal(r.used, 1230); assert.deepEqual([r.paid, r.due, r.back], [1125, 730, 395]); assert.equal(r.base, Math.floor(19200 - 1230 - y.pension - r.cover - 36)); assert.equal(r.tax, G.incomeTax(r.base, rates));
+  const r = C.yearTax(y, rates, G.incomeTax); assert.equal(r.used, 1230); assert.deepEqual([r.paid, r.due, r.back], [1120.92, 720, 400.92]); assert.equal(r.base, Math.floor(19200 - 1230 - y.pension - r.cover - 36)); assert.equal(r.tax, G.incomeTax(r.base, rates));
   const more = C.yearTax({ ...y, km: 20, days: 200, home: 30, tools: 400 }, rates, G.incomeTax); assert.equal(more.commute, 1520); assert.equal(more.home, 180); assert.equal(more.used, 2100); assert.equal(more.more, 870); assert.ok(more.back > r.back);
   assert.equal(C.yearTax({ gross: 9000, wageTax: 0, pension: 837 }, rates, G.incomeTax).due, 0); assert.equal(C.yearTax({ km: 90, days: 220 }, rates, G.incomeTax).commute, 4500); assert.equal(C.yearTax({ km: 90, days: 220, car: true }, rates, G.incomeTax).commute, 7524); assert.equal(C.yearTax({ km: 30, days: 100 }, { ...rates, year: 2025 }, G.incomeTax).commute, 980);
 });

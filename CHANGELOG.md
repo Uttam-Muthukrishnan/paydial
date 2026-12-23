@@ -4,6 +4,15 @@ Notable changes to Verdiento (and, before the split, Punchcard). Dates are UTC.
 
 ## Unreleased: Verdiento
 
+### Corrected with a real payslip layout (temp work)
+- Payslips with a column for the year, rates in per cent, cut-short names ("Arbeitslosenvers.", "Gesetzl. Netto") and a minus sign after the number are read correctly
+- The report shows what the gross is made of: hours, overtime, holiday, bonuses and the time account, with the hours that are worked but not paid yet
+- Shifts are compared with the pay for hours worked. Holiday, bonuses and the time account no longer look like a mistake
+- Tax-free night, Sunday and holiday bonuses are left out when tax and insurance are worked out again
+- Full contributions in the midijob range are recognised and explained, with the difference in euros and a question for the payroll office. Whoever regularly earns more can say so per job
+- Midijob: the care insurance surcharge for people without children is taken from the total base (about 2 € a month more than before), and every part of a contribution is rounded on its own
+- The midijob rule is cited correctly: § 20 (2a) SGB IV
+
 ### All in one: payments, planning, taxes
 - Account balance that counts along with every payment, pay and regular payment. Statement files make it exact again
 - Payments as they happen: the iPhone app takes them from Apple Pay and from the bank's own notifications through Shortcuts and says at once what's left. Refunds find their purchase. Nothing is counted twice (docs/PAYMENTS.md)

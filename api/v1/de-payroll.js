@@ -24,6 +24,8 @@
   const VERSION = "1.0.0";
   const CATEGORIES = ["employee", "parttime", "minijob", "student", "apprentice"];
   const r2 = (n) => Math.round(n * 100) / 100;
+  // Contributions are rounded part by part (general rate, extra rate, surcharge …), half a cent upwards.
+  const cents = (n) => Math.round(n * 100 + 1e-6) / 100;
   const floorCent = (n) => Math.floor(n * 100 + 1e-7) / 100;
 
   /* ---------------- income tax tariff, § 32a EStG ---------------- */
@@ -58,24 +60,25 @@
   }
 
   /* ---------------- social insurance ---------------- */
-  function careEmployeeRate(p, rates) {
+  function careParts(p, rates) {
     const c = rates.socialInsurance.care;
-    let rate = c.rate / 2;
-    if (p.state === "SN") rate += c.saxonyEmployeeExtra;
-    if (p.children === 0 && p.age >= c.childlessSurchargeFromAge) rate += c.childlessSurcharge;
-    // The discount counts only children under 25; the surcharge is dropped for any child, of any age.
-    if (p.childrenUnder25 >= c.discountFromChild) {
-      rate -= c.discountPerChild * (Math.min(p.childrenUnder25, c.discountMaxChildren) - 1);
-    }
-    return Math.max(0, rate);
+    return {
+      half: c.rate / 2 + (p.state === "SN" ? c.saxonyEmployeeExtra : 0),
+      surcharge: p.children === 0 && p.age >= c.childlessSurchargeFromAge ? c.childlessSurcharge : 0,
+      // The discount counts only children under 25; the surcharge is dropped for any child, of any age.
+      discount: p.childrenUnder25 >= c.discountFromChild ? c.discountPerChild * (Math.min(p.childrenUnder25, c.discountMaxChildren) - 1) : 0,
+    };
+  }
+  function careEmployeeRate(p, rates) {
+    const k = careParts(p, rates);
+    return Math.max(0, k.half + k.surcharge - k.discount);
   }
 
   function socialInsurance(p, rates, kind) {
     const si = rates.socialInsurance, g = p.gross;
     const healthHalf = (si.health.rate + p.healthAdditionalRate) / 2;
-    const careAN = careEmployeeRate(p, rates);
-    const careAG = si.care.rate / 2 - (p.state === "SN" ? si.care.saxonyEmployeeExtra : 0);
-    const out = { pension: 0, unemployment: 0, health: 0, care: 0, employer: 0, base: g, rates: {} };
+    const careAN = careEmployeeRate(p, rates), care = careParts(p, rates);
+    const out = { pension: 0, unemployment: 0, health: 0, care: 0, employer: 0, base: g, totalBase: g, rates: {} };
     if (g <= 0) return out;
 
     if (kind === "minijob") {
@@ -88,14 +91,14 @@
       return out;
     }
 
-    // Bases. In the midijob range the employee pays on a reduced base (§ 20a SGB IV).
+    // Bases. In the midijob range the employee pays on a reduced base (§ 20 Abs. 2a SGB IV).
     const mj = rates.midijob;
     // Working students in the midijob range also get the reduced pension base.
-    const inMidi = kind === "midi" || (kind === "student" && g <= mj.upperMonthly);
+    const inMidi = kind === "midi" || (kind === "student" && g <= mj.upperMonthly && !p.fullContributions);
     const anBase = inMidi ? (mj.upperMonthly / (mj.upperMonthly - (mj.lowerMonthly - 0.01))) * (g - (mj.lowerMonthly - 0.01)) : g;
     const G = mj.lowerMonthly - 0.01, F = mj.factorF;
     const totalBase = inMidi ? F * G + ((mj.upperMonthly / (mj.upperMonthly - G)) - (G / (mj.upperMonthly - G)) * F) * (g - G) : g;
-    out.base = r2(anBase);
+    out.base = r2(anBase); out.totalBase = r2(totalBase);
 
     const capH = (b) => Math.min(b, si.health.ceilingMonthly);
     const capP = (b) => Math.min(b, si.pension.ceilingMonthly);
@@ -104,20 +107,21 @@
     const pensionAN = si.pension.rate / 2, unempAN = si.unemployment.rate / 2;
     if (kind === "student") {
       // Working student (Werkstudent): only pension insurance through the job.
-      out.pension = lowEarner ? 0 : r2(capP(anBase) * pensionAN);
+      out.pension = lowEarner ? 0 : cents(capP(anBase) * pensionAN);
       out.employer = r2(capP(totalBase) * si.pension.rate - out.pension);
       out.rates = { pension: pensionAN };
       return out;
     }
 
     if (!lowEarner) {
-      out.pension = r2(capP(anBase) * pensionAN);
-      out.unemployment = r2(capP(anBase) * unempAN);
-      out.health = r2(capH(anBase) * healthHalf);
-      out.care = r2(capH(anBase) * careAN);
+      out.pension = cents(capP(anBase) * pensionAN);
+      out.unemployment = cents(capP(anBase) * unempAN);
+      out.health = r2(cents(capH(anBase) * si.health.rate / 2) + cents(capH(anBase) * p.healthAdditionalRate / 2));
+      // In the midijob range the surcharge without children is taken from the total base, the discount for children from the employee's.
+      out.care = r2(Math.max(0, cents(capH(anBase) * care.half) + cents(capH(totalBase) * care.surcharge) - cents(capH(anBase) * care.discount)));
     }
     const total = capP(totalBase) * (si.pension.rate + si.unemployment.rate) +
-      capH(totalBase) * (healthHalf * 2 + careAN + careAG);
+      capH(totalBase) * (healthHalf * 2 + si.care.rate + care.surcharge) - capH(anBase) * care.discount;
     out.employer = r2(Math.max(0, total - (out.pension + out.unemployment + out.health + out.care)));
     out.rates = { pension: pensionAN, unemployment: unempAN, health: healthHalf, care: careAN };
     return out;
@@ -184,9 +188,14 @@
       category: "employee", gross: 0, taxClass: 1, state: "BE", church: false,
       age: 25, children: 0, childrenUnder25: null, childAllowanceCounter: null,
       healthAdditionalRate: rates.socialInsurance.health.averageAdditionalRate,
-      minijobPensionOptOut: false,
+      minijobPensionOptOut: false, fullContributions: false, taxFree: 0, insuranceFree: null,
     }, input || {});
     p.gross = Math.max(0, Number(p.gross) || 0);
+    // Bonuses for nights, Sundays and holidays (§ 3b EStG, § 1 SvEV) are paid out without deductions.
+    const part = (v) => Math.min(p.gross, Math.max(0, Number(v) || 0));
+    p.taxFree = part(p.taxFree);
+    p.insuranceFree = p.insuranceFree == null || p.insuranceFree === "" ? p.taxFree : part(p.insuranceFree);
+    p.fullContributions = !!p.fullContributions;
     p.taxClass = Math.min(6, Math.max(1, parseInt(p.taxClass, 10) || 1));
     p.children = Math.max(0, parseInt(p.children, 10) || 0);
     p.age = Math.max(14, Math.min(99, parseInt(p.age, 10) || 25));
@@ -203,11 +212,13 @@
   function applicableKind(p, rates) {
     const notes = [];
     const limit = rates.minijob.limitMonthly, upper = rates.midijob.upperMonthly;
+    // The regular monthly pay decides, not a single month. Whoever regularly earns more pays in full in a short month too.
+    const full = p.fullContributions && p.gross <= upper;
     if (p.category === "minijob" && p.gross > limit) {
       notes.push(`Above ${limit} € a month this is no longer a minijob, so it's calculated as a part-time job.`);
-      return { kind: p.gross <= upper ? "midi" : "regular", notes };
+      return { kind: p.gross <= upper && !full ? "midi" : "regular", notes };
     }
-    if (p.gross <= limit && p.category !== "apprentice") {
+    if (p.gross <= limit && p.category !== "apprentice" && !(full && p.category !== "minijob")) {
       if (p.category !== "minijob") notes.push(`Up to ${limit} € a month the job counts as a minijob.`);
       return { kind: "minijob", notes };
     }
@@ -218,6 +229,10 @@
     if (p.category === "apprentice") {
       if (p.gross <= rates.socialInsurance.lowEarnerLimitMonthly) notes.push(`Apprentices earning up to ${rates.socialInsurance.lowEarnerLimitMonthly} € a month pay no social insurance: the employer pays it all.`);
       return { kind: "apprentice", notes };
+    }
+    if (full) {
+      notes.push(`Full insurance contributions, because your regular pay is above ${upper} € a month.`);
+      return { kind: "regular", notes };
     }
     if (p.gross <= upper) {
       notes.push(`Between ${rates.midijob.lowerMonthly} € and ${upper} € a month (midijob range) you pay reduced social insurance, but keep full cover.`);
@@ -232,12 +247,14 @@
   function calculate(input, rates) {
     if (!rates || !rates.incomeTax) throw new Error("Rates are missing. Load them with GermanPayroll.loadRates() first.");
     const p = normalise(input, rates);
-    const { kind, notes } = applicableKind(p, rates);
-    const sv = socialInsurance(p, rates, kind);
+    const without = (free) => (free ? Object.assign({}, p, { gross: r2(p.gross - free) }) : p);
+    const insured = without(p.insuranceFree), taxed = without(p.taxFree);
+    const { kind, notes } = applicableKind(insured, rates);
+    const sv = socialInsurance(insured, rates, kind);
 
     let tax = { wageTax: 0, solidarity: 0, church: 0, churchRate: 0, taxableYearly: 0, provisionYearly: 0, allowancesYearly: 0 };
     if (kind === "minijob") notes.push(`Minijob pay is normally tax-free for you: the employer pays a ${rates.minijob.employerFlatTax * 100}% flat tax.`);
-    else tax = wageTax(p, rates, sv, kind);
+    else tax = wageTax(taxed, rates, sv, kind);
     if (p.taxClass === 6 && kind !== "minijob") notes.push("Tax class VI applies to a second job, so no tax-free allowance is used here.");
     if (p.taxClass === 2 && p.children === 0 && kind !== "minijob") notes.push("Tax class II needs a child who lives with you. Add your children, or use class I.");
 
@@ -262,6 +279,7 @@
       netRatio: p.gross ? r2(net / p.gross * 100) / 100 : 0,
       details: {
         insuranceBase: sv.base,
+        totalInsuranceBase: sv.totalBase, // in the midijob range: what employee and employer pay on together
         employeeRates: sv.rates,
         churchRate: tax.churchRate,
         taxableIncomeYearly: tax.taxableYearly,

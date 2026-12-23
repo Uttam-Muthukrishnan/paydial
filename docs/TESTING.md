@@ -41,7 +41,7 @@ Reset everything: `localStorage.clear(); location.reload()`.
 - every file the app and service worker load exists, and `sw.js` has a cache version
 - the Content-Security-Policy and the Subresource Integrity hash are still in `index.html`
 - the assistant's answers all have sources, and its server logic passes `tests/ask.test.mjs`
-- statement files and payslips are read correctly, damaged files included: `tests/bank.test.mjs`, `tests/payslip.test.mjs`
+- statement files and payslips are read correctly, damaged files included: `tests/bank.test.mjs`, `tests/payslip.test.mjs` (made-up payslips only; `tests/slip-pdf.mjs` draws one the way temp-work agencies print it)
 - the sums for payments, contracts, forecast, shared bills, tax return and QR codes: `tests/calc.test.mjs`
 - the iPhone app builds, Apple's scanner reads the QR codes and Apple's JavaScript engine runs `calc.js`: [`ios.yml`](../.github/workflows/ios.yml), only when something it needs has changed
 - no `service_role` / `sb_secret_` key appears in the site files

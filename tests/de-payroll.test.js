@@ -59,11 +59,11 @@ check("2027: new insurance figures, wage tax still by the 2026 tables", () => {
   assert.strictEqual(c27({ gross: 3500 }).monthly.care, 94.5);               // 1.8% + 0.9%
   assert.strictEqual(c27({ gross: 3500, children: 1 }).monthly.care, 63);
   assert.strictEqual(c27({ gross: 12000 }).monthly.pension, 823.05);         // 8,850 € x 9.3%
-  assert.strictEqual(c27({ gross: 12000 }).monthly.health, 557.81);          // 6,375 € x 8.75%
+  assert.strictEqual(c27({ gross: 12000 }).monthly.health, 557.82);          // 6,375 € x 7.3% = 465.38, x 1.45% = 92.44: rounded one by one
   assert.strictEqual(c27({ gross: 12000 }).monthly.wageTax, calc({ gross: 12000 }).monthly.wageTax);
   assert.strictEqual(c27({ gross: 633, category: "minijob" }).appliedRules, "minijob");
   assert.strictEqual(c27({ gross: 620, category: "parttime" }).appliedRules, "minijob");
-  assert.strictEqual(c27({ gross: 633.01, category: "parttime" }).monthly.insurance, 0);
+  assert.strictEqual(c27({ gross: 633.01, category: "parttime", children: 1 }).monthly.insurance, 0);
   near(c27({ gross: 2000 }).monthly.insurance, c27({ gross: 2000.01 }).monthly.insurance, 0.02, "insurance at 2,000 €");
   assert.strictEqual(N.midijob.factorF, Math.round(0.325 / 0.423 * 1e4) / 1e4);
   assert.strictEqual(Math.ceil(N.minimumWage * 130 / 3), N.minijob.limitMonthly); // § 8 Abs. 1a SGB IV
@@ -76,10 +76,39 @@ check("minijob", () => {
   assert.strictEqual(calc({ category: "minijob", gross: 603.01 }).appliedRules, "midi");
 });
 check("midijob range is continuous at both ends", () => {
-  assert.strictEqual(calc({ category: "parttime", gross: 603.01 }).monthly.insurance, 0);
+  assert.strictEqual(calc({ category: "parttime", gross: 603.01, children: 1 }).monthly.insurance, 0);
+  assert.strictEqual(calc({ category: "parttime", gross: 603.01 }).monthly.insurance, 2.39); // the surcharge without children: 0.6% of 0.6619 x 603 €
   const top = calc({ category: "parttime", gross: 2000 }), above = calc({ category: "parttime", gross: 2000.01 });
   near(top.monthly.insurance, above.monthly.insurance, 0.02, "insurance at 2,000 €");
   assert.strictEqual(calc({ category: "parttime", gross: 1200 }).monthly.pension, 79.49);
+});
+// Published worked example for 2026: 1,200 €, one child, 2.9% extra rate.
+check("midijob: a published example, part by part", () => {
+  const r = calc({ category: "parttime", gross: 1200, children: 1, healthAdditionalRate: 0.029 });
+  assert.deepStrictEqual([r.details.insuranceBase, r.details.totalInsuranceBase], [854.69, 1083.25]);
+  assert.deepStrictEqual([r.monthly.health, r.monthly.care, r.monthly.pension, r.monthly.unemployment, r.monthly.insurance], [74.78, 15.38, 79.49, 11.11, 180.76]);
+  near(r.monthly.employerContributions, 277.44, 0.02, "employer");
+});
+check("midijob: the surcharge without children comes from the total base, the discount from the employee's", () => {
+  const one = calc({ category: "parttime", gross: 1200, children: 1 }).monthly.care;
+  near(calc({ category: "parttime", gross: 1200 }).monthly.care, one + 1083.25 * 0.006, 0.01, "no children");
+  near(calc({ category: "parttime", gross: 1200, children: 3 }).monthly.care, one - 854.69 * 0.005, 0.01, "three children");
+});
+check("a short month with regular pay above the midijob range: full contributions", () => {
+  const r = calc({ category: "parttime", gross: 900, healthAdditionalRate: 0.0329, fullContributions: true });
+  assert.strictEqual(r.appliedRules, "regular");
+  assert.deepStrictEqual([r.monthly.health, r.monthly.care, r.monthly.pension, r.monthly.unemployment], [80.51, 21.6, 83.7, 11.7]);
+  assert.strictEqual(calc({ category: "parttime", gross: 500, fullContributions: true }).appliedRules, "regular");
+  assert.strictEqual(calc({ category: "student", gross: 900, fullContributions: true }).monthly.pension, 83.7);
+  assert.strictEqual(calc({ category: "minijob", gross: 500, fullContributions: true }).appliedRules, "minijob");
+  assert.deepStrictEqual(calc({ gross: 2500, fullContributions: true }).monthly, calc({ gross: 2500 }).monthly);
+});
+check("tax-free night bonuses are paid out in full", () => {
+  const a = calc({ gross: 2600, taxFree: 100 }).monthly, b = calc({ gross: 2500 }).monthly;
+  for (const k of ["wageTax", "pension", "health", "care", "unemployment", "insurance"]) assert.strictEqual(a[k], b[k], k);
+  near(a.net, b.net + 100, 0.001, "net"); assert.strictEqual(a.gross, 2600);
+  // Above 25 € an hour the bonus is free of tax but not of contributions.
+  const c = calc({ gross: 2600, taxFree: 100, insuranceFree: 0 }).monthly; assert.strictEqual(c.wageTax < calc({ gross: 2600 }).monthly.wageTax, true); assert.strictEqual(c.pension, 241.8);
 });
 check("working student pays only pension insurance", () => {
   const r = calc({ category: "student", gross: 2500 });

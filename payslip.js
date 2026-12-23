@@ -3,6 +3,7 @@
    1. text():    the words of a PDF with their places on the page. Only text is read; nothing inside the file is run.
    2. find():    which number is the gross pay, the wage tax, the health insurance … Payslips have no common format, so every
                  label offers several numbers, and the combination that adds up (gross minus deductions = net) wins.
+                 Then what the gross is made of (hours, overtime, holiday, bonuses, time account), if that adds up too.
    3. compare(): the same month worked out by Verdiento, line by line, and which setting would explain a difference.
    Free of anything tied to a page, so tests can run it. */
 (function (root) {
@@ -209,30 +210,43 @@
     wageTax: [/lohn-?steuer(?!\s?-?(klasse|brutto|frei|abzug|id|pflicht|bescheinigung|tabelle|tage|merkmal))/i, /^\s*lst\.?\b/i],
     solidarity: [/solidarit(ä|ae)ts?-?\s?zuschlag|solid?\.?-?\s?zuschl|^\s*solz?\.?(?!d)\b/i],
     church: [/kirchen-?steuer(?!\s?-?(merkmal|satz|abzug|pflicht))|^\s*kist\.?\b/i],
-    health: [/kranken-?\s?versicherung(?!.*(zusatz|zuschuss))|kv-?\s?beitrag|^\s*kv(-an)?\b(?!-?\s?(brutto|zusatz))/i],
+    health: [/kranken-?\s?vers(?:icherung\b|\.)(?!.*(zusatz|zuschuss))|kv-?\s?beitrag|^\s*kv(-an)?\b(?!-?\s?(brutto|zusatz))/i],
     healthExtra: [/zusatz-?\s?beitrag|kv-?\s?zusatz/i],
-    care: [/pflege-?\s?versicherung(?!.*(zuschlag|zuschuss))|pv-?\s?beitrag(?!.*zuschlag)|^\s*pv(-an)?\b(?!-?\s?(brutto|zuschlag))/i],
+    care: [/pflege-?\s?vers(?:icherung\b|\.)(?!.*(zuschlag|zuschuss))|pv-?\s?beitrag(?!.*zuschlag)|^\s*pv(-an)?\b(?!-?\s?(brutto|zuschlag))/i],
     careExtra: [/pv-?\s?zuschlag|(beitrags)?-?zuschlag.*(kinderlos|pflege)|pflege.*zuschlag|kinderlosen?-?zuschlag/i],
-    pension: [/renten-?\s?versicherung(?!s-?\s?(nummer|nr))|rv-?\s?beitrag|^\s*rv(-an)?\b(?!-?\s?brutto)/i],
-    unemployment: [/arbeitslosen-?\s?versicherung|av-?\s?beitrag|^\s*(av|alv)(-an)?\b(?!-?\s?brutto)/i],
-    net: [/netto-?\s?(verdienst|lohn|gehalt|bez(ü|ue)ge|entgelt)(?!.*jahr)|gesetzliches\s+netto/i, /^\s*(summe\s+)?netto\b/i],
+    pension: [/renten-?\s?vers(?:icherung(?!s)|\.(?!\s?-?(nummer|nr)))|rv-?\s?beitrag|^\s*rv(-an)?\b(?!-?\s?brutto)/i],
+    unemployment: [/arbeitslosen-?\s?vers(?:icherung|\.)|av-?\s?beitrag|^\s*(av|alv)(-an)?\b(?!-?\s?brutto)/i],
+    net: [/netto-?\s?(verdienst|lohn|gehalt|bez(ü|ue)ge|entgelt)(?!.*jahr)|ges(?:etzl?)?(?:\.|liches)\s*netto/i, /^\s*(summe\s+)?netto\b/i],
     payout: [/aus(zu)?zahl(ungs|ender|bar)?-?\s?(betrag|ung)?\b|(ü|ue)berweisung(sbetrag)?|zahlbetrag/i],
+    taxed: [/steuer-?\s?brutto(?!.*jahr)/i], insured: [/(rv|sv)-?\s?brutto(?!.*jahr)/i, /(kv|av|pv)-?\s?brutto(?!.*jahr)/i],
   };
+  // The lines that make up the gross pay. The order matters: "Feiertagszuschlag" is a bonus, not a holiday.
+  const PAY = [["account", /\b(azk|gzk)\b|zeitkonto|gleitzeit|stundenkonto|zeitguthaben|depot/i], ["bonus", /zuschl|zulage|pr(ä|ae)mie|bonus/i], ["other", /urlaubsgeld|weihnacht|sonderzahl|einmalzahl|fahrgeld|fahrtkosten|vwl|sachbezug/i], ["vacation", /urlaub/i], ["sick", /krank|entgeltfortz|lohnfortz/i], ["holiday", /feiertag/i], ["over", /mehrarbeit|(ü|ue)berstunden/i], ["work", /lohn|stunde|std|gehalt|arbeit|bez(ü|ue)ge/i]];
+  const kindOf = (label) => (PAY.find(([, re]) => re.test(label)) || ["other"])[0];
   const DEDUCT = ["wageTax", "solidarity", "church", "health", "healthExtra", "care", "careExtra", "pension", "unemployment"];
   const MONTHS = ["januar", "februar", "märz", "april", "mai", "juni", "juli", "august", "september", "oktober", "november", "dezember"];
   const NUM = /(?<![\d.,])-?\d{1,3}(?:\.\d{3})*,\d{2}-?(?![\d,])|(?<![\d.,])-?\d{4,6},\d{2}-?(?![\d,])/g;
   const value = (t) => Math.abs(Number(t.replace(/[-.]/g, "").replace(",", ".")));
   const YEARLY = /jahr|kumul|aufgelaufen|verdienstbescheinigung|seit\s+1\./i;
 
-  /** From the words of a payslip: { month, gross, wageTax, …, net, payout, hours, rate, taxClass, adds, found }. Missing ones are absent. */
+  /** From the words of a payslip: { month, gross, wageTax, …, net, payout, hours, rate, taxClass, adds }. Missing ones are absent.
+      Also, when they add up to the gross: pay: [{ k, n, r, s }] (kind, hours, per hour, amount; signed) and worked (pay for hours worked);
+      taxed and insured, when smaller than the gross; account: { before, plus, minus, after } in hours. */
   function find(ls) {
     const all = ls.map((l, i) => {
       const words = l.cells.map((c) => c.t).join("   "), nums = [];
-      l.cells.forEach((c) => { for (const m of c.t.matchAll(NUM)) nums.push({ v: value(m[0]), x1: c.at[m.index] ?? c.x1, x2: m.index + m[0].length >= c.at.length ? c.x2 : c.at[m.index + m[0].length], line: i }); });
+      l.cells.forEach((c, k) => { for (const m of c.t.matchAll(NUM)) {
+        // "9,30 %" is a rate, never an amount. A minus sign may stand after the number, even at a distance.
+        const end = m.index + m[0].length, after = c.t.slice(end) || (l.cells[k + 1] && l.cells[k + 1].x1 - c.x2 < 3 * l.size ? l.cells[k + 1].t : ""); if (/^\s*%/.test(after)) continue;
+        nums.push({ v: value(m[0]), minus: /^-|-$/.test(m[0]) || /^\s*[-−–]\s*(?!\S)/.test(after), x1: c.at[m.index] ?? c.x1, x2: end >= c.at.length ? c.x2 : c.at[end], line: i });
+      } });
       return { ...l, i, words, nums, yearly: YEARLY.test(words) };
     });
+    // A last column "Jahreswert": its numbers count for the year, those left of it for the month.
+    const heading = (l) => /\b(betrag|monat|anzahl|lohnart|bezeichnung)\b/i.test(l.words) && l.cells.length > 2;
+    all.forEach((h) => { const c = h.cells.find((x) => /jahres-?(wert|summe|betrag)|kumul|aufgelaufen/i.test(x.t)); if (!c || !heading(h)) return; h.columns = true; const at = c.t.search(/jahres|kumul|aufgelaufen/i), x1 = c.at[at] ?? c.x1; for (const l of all) if (l.i > h.i && l.page === h.page) l.nums.forEach((n) => { if (n.x2 > x1 && n.x1 > x1 - 25) n.year = true; }); });
     let yearlyFrom = Infinity; // everything below such a heading counts for the whole year
-    all.forEach((l) => { if (/verdienstbescheinigung|jahres-?(summen|werte)|aufgelaufene/i.test(l.words) && l.i > 6) yearlyFrom = Math.min(yearlyFrom, l.i); });
+    all.forEach((l) => { if (!l.columns && /verdienstbescheinigung|jahres-?(summen|werte)|aufgelaufene/i.test(l.words) && l.i > 6) yearlyFrom = Math.min(yearlyFrom, l.i); });
     // A box on a form reaches to the next label beside it.
     const boxEnd = (l, c) => { const next = l.cells.find((k) => k.x1 > c.x2); return Math.min(next ? next.x1 : c.x2 + 60, c.x2 + 60); };
     const offers = {};
@@ -242,9 +256,9 @@
         const m = re.exec(c.t.replace(/\s+/g, (x) => " ".repeat(x.length))); if (!m) return;
         const x1 = c.at[m.index] ?? c.x1, x2 = m.index + m[0].length >= c.at.length ? c.x2 : c.at[m.index + m[0].length], cost = rank * 3 + (l.yearly ? 6 : 0) + (l.i >= yearlyFrom ? 12 : 0);
         // To the right on the same line: the nearest counts most, except that rates and bases often come first.
-        const right = l.nums.filter((n) => n.x1 >= x2 - 1); right.forEach((n, k) => got.push({ v: n.v, cost: cost + Math.min(k, right.length - 1 - k) * .8 + (k ? .3 : 0) }));
+        const right = l.nums.filter((n) => n.x1 >= x2 - 1 && !n.year); right.forEach((n, k) => got.push({ v: n.v, cost: cost + Math.min(k, right.length - 1 - k) * .8 + (k ? .3 : 0) }));
         // In the lines below, in the same column.
-        for (let d = 1; d <= 4 && all[l.i + d]; d++) { const b = all[l.i + d]; if (b.page !== l.page || l.y - b.y > 5.5 * Math.max(l.size, 7)) break; b.nums.forEach((n) => { if (n.x2 > x1 - 14 && n.x1 < Math.max(x2 + 14, boxEnd(l, c) - 4)) got.push({ v: n.v, cost: cost + .5 + d * .9 + Math.min(Math.abs(n.x2 - x2), Math.abs(n.x1 - x1)) / 40 + (right.length ? 1.5 : 0) }); }); }
+        for (let d = 1; d <= 4 && all[l.i + d]; d++) { const b = all[l.i + d]; if (b.page !== l.page || l.y - b.y > 5.5 * Math.max(l.size, 7)) break; b.nums.forEach((n) => { if (!n.year && n.x2 > x1 - 14 && n.x1 < Math.max(x2 + 14, boxEnd(l, c) - 4)) got.push({ v: n.v, cost: cost + .5 + d * .9 + Math.min(Math.abs(n.x2 - x2), Math.abs(n.x1 - x1)) / 40 + (right.length ? 1.5 : 0) }); }); }
       })));
       const best = new Map(); got.forEach((g) => { if (!best.has(g.v) || best.get(g.v) > g.cost) best.set(g.v, g.cost); });
       offers[key] = [...best].map(([v, cost]) => ({ v, cost })).sort((a, b) => a.cost - b.cost).slice(0, 6);
@@ -269,6 +283,28 @@
     for (const [k, x] of [["health", "healthExtra"], ["care", "careExtra"]]) if (pickOf[k] != null || pickOf[x] != null) out[k] = r2((pickOf[k] || 0) + (pickOf[x] || 0));
     const paid = offers.payout.filter((p) => out.net == null || (p.v <= out.net * 1.5 && p.v > 0)).sort((a, b) => a.cost - b.cost)[0]; if (paid) out.payout = paid.v;
 
+    // Free of tax or contributions: the part of the gross that isn't in "Steuerbrutto" or "SV-Brutto", such as a night bonus.
+    if (out.gross) for (const k of ["taxed", "insured"]) { const v = first(k); if (v !== null && out.gross - v > .02 && v > out.gross * .4) out[k] = v; else if (k === "insured" && v === out.gross && out.taxed) out.insured = v; }
+
+    // What the gross is made of: "46,51 x 15,33 = 713,00". Taken over only if the lines add up to the gross exactly.
+    const last = out.gross ? all.find((l) => l.nums.some((n) => n.v === out.gross) && LABELS.gross.some((re) => re.test(l.words))) : null;
+    if (last) {
+      const rows = [], lone = [];
+      for (const l of all) {
+        if (l.i >= last.i || l.page !== last.page) continue; const v = l.nums.filter((n) => !n.year), label = l.cells[0].t.replace(NUM, ""); if (!v.length || !/[a-zäöü]{3}/i.test(label)) continue;
+        let hit = null; for (const s of v) for (const r of v) for (const h of v) if (!hit && h !== r && r !== s && h !== s && h.x1 < r.x1 && r.x1 < s.x1 && h.v > 0 && h.v <= 400 && s.v > 0 && Math.abs(h.v * r.v - s.v) <= .06) hit = [h, r, s];
+        const k = kindOf(label); if (hit) { const sign = hit[2].minus || hit[0].minus ? -1 : 1; rows.push({ k, n: sign * hit[0].v, r: hit[1].v, s: sign * hit[2].v }); } else { const s = v[v.length - 1]; if (s.v > 0) lone.push({ k, s: s.minus ? -s.v : s.v }); }
+      }
+      // "Nachtarbeit 9,00 x 3,83" is a bonus too: nobody works for a fraction of their hourly pay.
+      const top = Math.max(0, ...rows.filter((x) => x.k === "work").map((x) => x.r)); rows.forEach((x) => { if (["work", "over", "holiday"].includes(x.k) && x.r < top * .7) x.k = "bonus"; });
+      const sum = (x) => r2(x.reduce((a, y) => a + y.s, 0)), rest = () => r2(out.gross - sum(rows)), one = rows.length && Math.abs(rest()) > .05 ? lone.filter((x) => Math.abs(x.s - rest()) <= .05) : [];
+      if (one.length === 1) rows.push(one[0]);
+      if (rows.length && Math.abs(rest()) <= .05) { out.pay = rows; const mine = rows.filter((x) => x.k === "work" || x.k === "over"); if (mine.length) { out.worked = sum(mine); if (mine.every((x) => x.n)) { out.hours = r2(mine.reduce((a, x) => a + x.n, 0)); out.rate = mine[0].r; } } }
+    }
+    // The time account: hours worked and not paid yet. Its numbers are written with a comma or a point.
+    for (const l of all) { const c = l.cells.filter((x) => /zeitkonto|stundenkonto|aufbau|abbau|zugang|abgang/i.test(x.t)); if (out.account || c.length < 2 || !/(zeit|stunden)konto/i.test(l.words) || !/neu\b/i.test(l.words)) continue;
+      for (let d = 1; d <= 2 && all[l.i + d]; d++) { const v = [...all[l.i + d].words.matchAll(/(?<![\d.,])(-?\d{1,4}[.,]\d{2})(-?)(?![\d.,])/g)].map((x) => (x[2] ? -1 : 1) * Number(x[1].replace(",", "."))); if (v.length === 4 && c.length === 4) { const [before, plus, minus, after] = v; if (Math.abs(before + Math.abs(plus) - Math.abs(minus) - after) <= .02) out.account = { before, plus: Math.abs(plus), minus: Math.abs(minus), after }; break; } } }
+
     const whole = all.map((l) => l.words).join("\n"); let m;
     if ((m = new RegExp(`(${MONTHS.join("|").replace("märz", "m(?:ä|ae)rz")})\\s+(20\\d\\d)`, "i").exec(whole))) out.month = `${m[2]}-${String(MONTHS.findIndex((x) => x.slice(0, 1) === m[1].toLowerCase()[0] && x.slice(-2) === m[1].toLowerCase().slice(-2) && x.length - m[1].replace(/ae/i, "ä").length === 0) + 1).padStart(2, "0")}`;
     else if ((m = /(?:monat|zeitraum|abrechnung\w*|f(?:ü|ue)r)\D{0,24}(0[1-9]|1[0-2])\s?[./]\s?(20\d\d)/i.exec(whole)) || (m = /(?<![\d.])(0[1-9]|1[0-2])[/.](20\d\d)(?!\d)/.exec(whole))) out.month = `${m[2]}-${m[1]}`;
@@ -288,14 +324,17 @@
   /* ---------------- 3. the comparison ---------------- */
   const LINES = ["wageTax", "solidarity", "church", "health", "care", "pension", "unemployment"];
   const near = (k, g) => (k === "wageTax" ? Math.max(1, g * .0006) : k === "solidarity" || k === "church" ? .5 : Math.max(.06, g * .00005));
-  /** slip: from find(), checked by the person. own: { gross, hours } from the shifts, or null. input: the settings for GermanPayroll. */
+  /** slip: from find(), checked by the person. own: { gross, hours } from the shifts, or null. input: the settings for GermanPayroll.
+      Shifts are compared with the pay for hours worked, if the payslip says how much that is: holiday, bonuses and the time account aren't shifts. */
   function compare(slip, own, input, rates, calc = root.GermanPayroll.calculate) {
     const out = { lines: [], reasons: [], own, slip };
     const num = (k) => Number(slip[k]) || 0, off = LINES.reduce((a, k) => a + num(k), 0);
     out.sum = r2(num("gross") - off); out.other = r2(out.sum - num("net")); // deductions that aren't tax or insurance
-    if (own) { out.grossDiff = r2(num("gross") - own.gross); if (slip.hours) out.hoursDiff = r2(slip.hours - own.hours); out.grossOk = Math.abs(out.grossDiff) <= Math.max(.5, own.shifts * .02); }
+    const fine = own ? Math.max(.5, own.shifts * .02) : 0; out.workedOnly = !!own && num("worked") > 0 && Math.abs(num("worked") - num("gross")) > .02 && Math.abs(num("gross") - own.gross) > fine;
+    if (own) { out.grossDiff = r2((out.workedOnly ? num("worked") : num("gross")) - own.gross); if (slip.hours) out.hoursDiff = r2(slip.hours - own.hours); out.grossOk = Math.abs(out.grossDiff) <= fine; }
+    const free = (k) => (num(k) > 0 && num(k) < num("gross") ? r2(num("gross") - num(k)) : 0); out.taxFree = free("taxed"); out.insuranceFree = slip.insured == null ? out.taxFree : free("insured");
     if (!rates) { out.ok = null; return out; }
-    const base = { ...input, gross: num("gross") }, a = calc(base, rates); out.calc = a;
+    const base = { ...input, gross: num("gross"), taxFree: out.taxFree, insuranceFree: out.insuranceFree }, a = calc(base, rates); out.calc = a;
     out.lines = LINES.map((k) => ({ key: k, slip: num(k), app: a.monthly[k], diff: r2(num(k) - a.monthly[k]), ok: Math.abs(num(k) - a.monthly[k]) <= near(k, base.gross) }));
     out.net = { key: "net", slip: num("net"), app: a.monthly.net, diff: r2(num("net") - a.monthly.net), ok: Math.abs(num("net") - a.monthly.net) <= Math.max(1.5, base.gross * .001) };
     out.ok = out.lines.every((l) => l.ok);
@@ -310,12 +349,15 @@
     const SV = ["health", "care", "pension", "unemployment"];
     if (bad.has("pension") && a.appliedRules === "minijob" && !input.minijobPensionOptOut !== !!num("pension")) { input.minijobPensionOptOut = !num("pension"); got.push({ key: "optOut", app: !!base.minijobPensionOptOut, slip: input.minijobPensionOptOut }); }
     if (SV.some((k) => bad.has(k))) {
+      // Full contributions although this pay is in the midijob range, or the other way round. The pension shows it: its rate is the same for everybody.
+      const flip = { ...input, fullContributions: !input.fullContributions };
+      if (num("pension") > 0 && !fits(input, ["pension"]) && fits(flip, ["pension"])) { input = flip; got.push({ key: "full", app: !flip.fullContributions, slip: flip.fullContributions }); }
       // The kind of job decides which insurances there are at all.
       const kinds = ["parttime", "student", "minijob", "apprentice"], shape = (k) => SV.map((x) => +(k(x) > 0)).join("");
       const want = shape(num); let ok = fits(input, SV);
       if (!ok && shape((k) => a.monthly[k]) !== want) { const c = kinds.find((k) => { try { return shape((x) => calc({ ...input, category: k }, rates).monthly[x]) === want; } catch { return false; } }); if (c && c !== base.category) { input.category = c; got.push({ key: "category", app: base.category, slip: c }); } }
       if (num("health") > 0 && !fits(input, ["health"])) { // the health insurer's own extra rate follows from the amount
-        const r = calc(input, rates), half = r.details.employeeRates.health, b = r.monthly.health / half; const extra = Math.round((num("health") / b * 2 - rates.socialInsurance.health.rate) * 10000) / 10000;
+        const r = calc(input, rates), b = Math.min(r.details.insuranceBase, rates.socialInsurance.health.ceilingMonthly); const extra = Math.round((num("health") / b * 2 - rates.socialInsurance.health.rate) * 10000) / 10000;
         if (extra >= 0 && extra < .06) { const was = r.input.healthAdditionalRate; input.healthAdditionalRate = extra; if (fits(input, ["health"]) && Math.abs(was - extra) > .00004) got.push({ key: "extraRate", app: was, slip: extra }); else input.healthAdditionalRate = base.healthAdditionalRate; }
       }
       if (num("care") > 0 && !fits(input, ["care"])) for (const t of [{ children: 1, childrenUnder25: 1 }, { children: 0, childrenUnder25: 0, age: Math.max(23, base.age || 25) }, { children: 2, childrenUnder25: 2 }, { children: 3, childrenUnder25: 3 }, { children: 4, childrenUnder25: 4 }, { children: 5, childrenUnder25: 5 }]) if (fits({ ...input, ...t }, ["care"])) { got.push({ key: "children", app: base.children || 0, slip: t.children }); input = { ...input, ...t }; break; }
@@ -330,6 +372,7 @@
       input.church = church;
     }
     const end = fits(input, LINES); got.solved = !!end && got.length > 0;
+    const full = got.find((x) => x.key === "full"); if (full && full.slip) { const reduced = calc({ ...input, fullContributions: false }, rates); if (reduced.appliedRules !== "minijob") full.more = r2(calc(input, rates).monthly.insurance - reduced.monthly.insurance); }
     return got;
   }
   root.PaydialSlip = { text, find, compare, LINES };

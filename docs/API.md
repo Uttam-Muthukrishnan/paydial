@@ -116,6 +116,9 @@ GermanPayroll.findTaxClass({ married: true, partnerWorks: true, yourShare: 0.7 }
 | `childAllowanceCounter` | worked out | Child allowance counter from your tax record, if you know it. |
 | `healthAdditionalRate` | average (2.9%) | Your health fund's extra rate as a fraction, e.g. `0.025`. |
 | `minijobPensionOptOut` | false | Minijob: opted out of pension insurance. |
+| `fullContributions` | false | The regular monthly pay (all jobs together) is above the midijob range. A single month that happens to be in the range then pays full contributions. |
+| `taxFree` | 0 | Part of `gross` that is free of tax, such as bonuses for night, Sunday and holiday work (§ 3b EStG). |
+| `insuranceFree` | same as `taxFree` | Part of `gross` that is free of contributions (§ 1 SvEV: only up to 25 € of basic pay an hour). |
 
 It returns:
 
@@ -127,7 +130,7 @@ It returns:
              health, care, insurance, net, employerContributions, employerCost },
   yearly:  { /* the same, times 12 */ },
   netRatio: 0.667,          // net ÷ gross
-  details: { insuranceBase, employeeRates, churchRate, taxableIncomeYearly,
+  details: { insuranceBase, totalInsuranceBase, employeeRates, churchRate, taxableIncomeYearly,
              provisionAllowanceYearly, allowancesYearly },
   notes: ["Plain-English notes about the rules that applied"],
   estimate: true
@@ -188,8 +191,9 @@ The income tax tariff of § 32a EStG for one person, in whole euros.
    (pension and unemployment €8,450, health and care €5,812.50). Care insurance
    adds 0.6% without children from age 23, and takes off 0.25% for each child
    from the 2nd to the 5th. In Saxony the employee pays 0.5% more. In the
-   midijob range the employee's share uses the reduced base of § 20a SGB IV
-   (factor F 0.6619).
+   midijob range the employee's share uses the reduced base of § 20 Abs. 2a SGB IV
+   (factor F 0.6619). There the 0.6% surcharge is taken from the total base, the discount for
+   children from the employee's. Every part is rounded on its own.
 2. **Wage tax:** yearly pay minus the employee allowance (€1,230), the special
    expenses allowance (€36), the single-parent relief in class II (€4,260, plus
    €240 per further child) and the insurance allowance (Vorsorgepauschale).

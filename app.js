@@ -2188,8 +2188,8 @@
     return items.sort((a, b) => a.per.payday.localeCompare(b.per.payday) || a.job.sort - b.job.sort);
   }
 
-  // How a job is taxed. A minijobber can opt out of the pension contribution.
-  const jobInput = (p, id, category, gross, main) => ({ ...taxInput(p, category, gross, !main), minijobPensionOptOut: !!(p.optOut && p.optOut[id]) });
+  // How a job is taxed. A minijobber can opt out of the pension contribution. Whoever regularly earns more than a midijob pays in full in a short month too.
+  const jobInput = (p, id, category, gross, main) => ({ ...taxInput(p, category, gross, !main), minijobPensionOptOut: !!(p.optOut && p.optOut[id]), fullContributions: !!(p.full && p.full[id]) });
   function netFor(item, p, rates) {
     if (!rates || !p.german || item.inv) return null;
     try {
@@ -2231,7 +2231,7 @@
   }
   // The payslip shows a different tax class, church tax, extra rate …: take it over into the settings, only when asked.
   async function takeFromSlip(jobId, changes) {
-    const p = taxProfile(), kinds = jobSetup(p, jobId); p.jobs[jobId] = kinds; p.optOut = Object.assign({}, p.optOut);
+    const p = taxProfile(), kinds = jobSetup(p, jobId); p.jobs[jobId] = kinds; p.optOut = Object.assign({}, p.optOut); p.full = Object.assign({}, p.full);
     changes.forEach(({ key, slip }) => {
       if (key === "taxClass" && slip <= 5) { p.classManual = String(slip); p.mainJob = jobId; }
       if (key === "church") p.church = !!slip;
@@ -2239,6 +2239,7 @@
       if (key === "children") { p.children = slip; p.under25 = ""; }
       if (key === "category") kinds.category = slip;
       if (key === "optOut") p.optOut[jobId] = !!slip;
+      if (key === "full") p.full[jobId] = !!slip;
     });
     store.set(taxKey(), payColumns() ? Object.assign({}, p, { jobs: {}, paySynced: true }) : p);
     syncPaySetup(p); paydaySig = ""; await renderPaydays();
@@ -2638,6 +2639,7 @@
         '<option value="apprentice">Apprentice (Azubi)</option></select></label>' +
         '<p class="small-print kind-hint"></p>' +
         '<label class="check opt-out"><input type="checkbox" data-k="optOut"> No pension contribution (I opted out)</label>' +
+        '<label class="check full-pay"><input type="checkbox" data-k="full"> My regular pay is above 2,000 € a month, all jobs together</label>' +
         '<div class="row2"><label>Pay period <select data-k="periodEnd"></select></label>' +
         '<label>Paid on <select data-k="payDay"></select></label></div>' +
         '<label class="check main-pick"><input type="radio" name="mainJob"> My main job</label>' +
@@ -2646,6 +2648,7 @@
       $("legend span", fs).setAttribute("translate", "no");
       $('[data-k="category"]', fs).value = s.category === "employee" ? "parttime" : s.category;
       $('[data-k="optOut"]', fs).checked = !!(p.optOut && p.optOut[job.id]);
+      $('[data-k="full"]', fs).checked = !!(p.full && p.full[job.id]);
       periodOptions($('[data-k="periodEnd"]', fs), s.periodEnd);
       paydayOptions($('[data-k="payDay"]', fs), s.payDay);
       const radio = $('input[name="mainJob"]', fs);
@@ -2678,6 +2681,7 @@
     tf.querySelectorAll(".tax-job").forEach((fs) => {
       $(".kind-hint", fs).textContent = (KIND_HINTS[$('[data-k="category"]', fs).value] || (() => ""))(limitNow());
       $(".opt-out", fs).hidden = $('[data-k="category"]', fs).value !== "minijob";
+      $(".full-pay", fs).hidden = !["parttime", "student"].includes($('[data-k="category"]', fs).value);
       const s = { periodEnd: $('[data-k="periodEnd"]', fs).value, payDay: $('[data-k="payDay"]', fs).value };
       const per = GermanPayroll.payPeriod(today, s);
       const due = GermanPayroll.payPeriod(today, Object.assign({}, s, { weekendEarlier: false })).payday;
@@ -2694,7 +2698,7 @@
 
   function readTaxForm() {
     const p = taxProfile();
-    const jobsMap = Object.assign({}, p.jobs), optOut = Object.assign({}, p.optOut);
+    const jobsMap = Object.assign({}, p.jobs), optOut = Object.assign({}, p.optOut), full = Object.assign({}, p.full);
     let main = p.mainJob;
     tf.querySelectorAll(".tax-job").forEach((fs) => {
       jobsMap[fs.dataset.id] = {
@@ -2703,6 +2707,7 @@
         payDay: Number($('[data-k="payDay"]', fs).value),
       };
       optOut[fs.dataset.id] = $('[data-k="optOut"]', fs).checked;
+      full[fs.dataset.id] = $('[data-k="full"]', fs).checked;
       if ($('input[name="mainJob"]', fs).checked) main = fs.dataset.id;
     });
     const yes = (name) => tf.elements[name].value === "yes";
@@ -2711,7 +2716,7 @@
       married: yes("married"), partnerWorks: yes("partnerWorks"), share: tf.elements.share.value || "0.5",
       singleParent: yes("singleParent"), classManual: tf.taxClass.value,
       age: tf.age.value, children: tf.children.value, extraRate: ownExtraRate(), church: yes("church"),
-      mainJob: main, jobs: jobsMap, optOut,
+      mainJob: main, jobs: jobsMap, optOut, full,
       category: tf.category.value, mode: tf.mode.value, amount: tf.amount.value, second: tf.second.checked,
     });
     p.taxClass = p.classManual ? Number(p.classManual) : suggestClass(p).taxClass;

@@ -5,6 +5,7 @@ import { readFileSync } from "node:fs";
 import { deflateSync } from "node:zlib";
 import { createRequire } from "node:module";
 import "../payslip.js";
+import { tempSlip, page } from "./slip-pdf.mjs";
 const { text, find, compare } = globalThis.PaydialSlip, G = createRequire(import.meta.url)("../api/v1/de-payroll.js"), calc = G.calculate; globalThis.GermanPayroll = G;
 const rates = JSON.parse(readFileSync(new URL("../api/v1/de/2026.json", import.meta.url), "utf8"));
 let n = 0; const check = async (name, fn) => { try { await fn(); n++; } catch (e) { e.message = `${name}: ${e.message}`; throw e; } };
@@ -55,6 +56,38 @@ await check("year sums beside the month's don't confuse it", async () => { const
 await check("minijob: no deductions at all", async () => {
   const s = find(await text(pdf([[40, 780, 12, "Lohnabrechnung 10/2026"], [40, 760, 9, "Aushilfslohn Minijob"], [40, 740, 9, "Bruttolohn"], right(420, 740, 9, "520,00"), [40, 720, 9, "Nettolohn"], right(420, 720, 9, "520,00"), [40, 700, 9, "Auszahlung"], right(420, 700, 9, "520,00")])));
   assert.deepEqual([s.gross, s.net, s.payout, s.month, s.adds], [520, 520, 520, "2026-10", true]);
+});
+
+// Layout 3: temp work. 25 % night bonus free of tax, holiday, overtime, hours put on a time account, full contributions in the midijob range.
+const temp = { ...mid, healthAdditionalRate: .0269, gross: 970.55, taxFree: 47.4, fullContributions: true }, tm = calc(temp, rates).monthly;
+const lines = [["Normalstunden", 52.25, 15.8], ["Mehrarbeitsstunden", 3.5, 15.8], ["Urlaubstunden", 7, 16.2], ["AZK-Depotaufbau", -4.5, 15.8], ["Nachtzuschlag 25 %", 12, 3.95]];
+const made = (more = {}) => tempSlip({ firm: "Muster Personal", month: "2026-11", lines, free: 47.4, off: { wageTax: tm.wageTax, health: tm.health, pension: tm.pension, unemployment: tm.unemployment, care: tm.care }, account: [2.25, 4.5, 0, 6.75], ...more });
+await check("temp work: rates in per cent, cut-short names, a column for the year, a minus after the number", async () => {
+  for (const more of [{}, { yearHead: "Jahreswerte" }, { wide: 8 }]) {
+    const d = made(more), s = find(await text(d.pdf)); assert.equal(d.gross, 970.55); assert.equal(s.adds, true); assert.equal(s.month, "2026-11"); assert.equal(s.taxClass, 1);
+    for (const k of ["gross", "health", "care", "pension", "unemployment", "net"]) assert.equal(s[k], tm[k], k); assert.equal(s.payout, tm.net);
+    assert.deepEqual([s.taxed, s.insured], [923.15, 923.15]);
+    assert.deepEqual(s.pay.map((p) => [p.k, p.n, p.r, p.s]), [["work", 52.25, 15.8, 825.55], ["over", 3.5, 15.8, 55.3], ["vacation", 7, 16.2, 113.4], ["account", -4.5, 15.8, -71.1], ["bonus", 12, 3.95, 47.4]]);
+    assert.deepEqual([s.hours, s.rate, s.worked], [55.75, 15.8, 880.85]); assert.deepEqual(s.account, { before: 2.25, plus: 4.5, minus: 0, after: 6.75 });
+  }
+  const night = find(await text(made({ lines: lines.map((l) => (l[2] === 3.95 ? ["Nachtarbeit", 12, 3.95] : l)) }).pdf)); assert.equal(night.pay[4].k, "bonus", "a fraction of the hourly pay is a bonus, whatever it's called"); assert.equal(night.hours, 55.75);
+  const taxOnly = find(await text(made({ insuredAll: true }).pdf)); assert.deepEqual([taxOnly.taxed, taxOnly.insured], [923.15, 970.55]);
+  const wrong = find(await text(made({ account: [2.25, 4.5, 0, 9.75] }).pdf)); assert.equal(wrong.account, undefined, "a time account that doesn't add up isn't shown");
+});
+await check("temp work: the lines count only if they add up to the gross", async () => {
+  const s = find(await text(page([[40, 780, 12, "Entgeltabrechnung für November 2026"], [40, 730, 9, "Stundenlohn"], [250, 730, 9, "40,00"], [330, 730, 9, "15,00"], [420, 730, 9, "600,00"], [40, 715, 9, "Prämie"], [420, 715, 9, "35,00"], [40, 700, 9, "Gesamtbrutto"], [420, 700, 9, "700,00"], [40, 680, 9, "Nettoverdienst"], [420, 680, 9, "700,00"]])));
+  assert.equal(s.gross, 700); assert.equal(s.pay, undefined); assert.equal(s.worked, undefined); assert.equal(s.hours, 40);
+});
+await check("temp work: shifts are compared with the hours worked, contributions with the taxable part", async () => {
+  const s = find(await text(made().pdf)), set = { ...mid, healthAdditionalRate: .0269 }, own = { gross: 880.85, hours: 55.75, shifts: 8 };
+  const r = compare(s, own, set, rates); assert.deepEqual([r.workedOnly, r.grossOk, r.grossDiff, r.hoursDiff, r.taxFree, r.insuranceFree, r.other], [true, true, 0, 0, 47.4, 47.4, 0]);
+  assert.equal(r.ok, false); assert.deepEqual(r.reasons.map((x) => [x.key, x.slip]), [["full", true]]); assert.equal(r.reasons.solved, true);
+  assert.equal(r.reasons[0].more, Math.round((tm.insurance - calc({ ...temp, fullContributions: false }, rates).monthly.insurance) * 100) / 100); assert.ok(r.reasons[0].more > 50);
+  assert.equal(compare(s, own, { ...set, fullContributions: true }, rates).ok, true, "with a regular pay above the range everything is right");
+  const both = compare(s, null, { ...mid, healthAdditionalRate: .029 }, rates); assert.deepEqual(both.reasons.map((x) => x.key), ["full", "extraRate"]); assert.equal(both.reasons[1].slip, .0269); assert.equal(both.reasons.solved, true);
+  const midi = compare({ ...calc({ ...temp, fullContributions: false }, rates).monthly, taxed: 923.15 }, null, { ...set, fullContributions: true }, rates); assert.deepEqual(midi.reasons.map((x) => [x.key, x.slip]), [["full", false]]); assert.equal(midi.reasons.solved, true);
+  const whole = compare(s, { gross: 970.55, hours: 62.75, shifts: 9 }, set, rates); assert.deepEqual([whole.workedOnly, whole.grossOk], [false, true], "holiday entered as shifts: the whole gross fits");
+  assert.equal(compare({ ...s, pay: undefined, worked: undefined }, own, set, rates).grossOk, false);
 });
 
 await check("a match is a match", () => {

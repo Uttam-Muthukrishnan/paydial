@@ -3,6 +3,7 @@
 // Run with: node tests/ui.test.mjs   (needs Chrome or Edge; Node 22 or newer; no packages)
 // Faster: run parts side by side, for example "node tests/ui.test.mjs 1/3", "2/3" and "3/3".
 import assert from "node:assert/strict";
+import { tempSlip } from "./slip-pdf.mjs";
 import { person, start, wait } from "./browser.mjs";
 
 const b = await start();
@@ -139,7 +140,8 @@ await test("dashboard: light and dark, the month's curve, the way to payday, and
   const all = await count(), sums = []; const tabs = await p.eval(() => document.querySelectorAll("#shiftTabs button").length); assert.ok(tabs >= 3, "all jobs, and one for each");
   for (let i = 2; i <= tabs; i++) { await p.click(`#shiftTabs button:nth-child(${i})`); await wait(200); if (await p.eval(() => !document.querySelector("#shiftMore").hidden)) await p.click("#shiftMore"); await wait(100); sums.push(await count()); }
   assert.equal(sums.reduce((a, x) => a + x, 0), all, "every shift belongs to one job");
-  // Panels in one row start and end together.
+  // Panels in one row start and end together, once they have slid into place.
+  await p.until(() => document.getAnimations().every((a) => a.playState !== "running" || a.effect.getTiming().iterations === Infinity), 8000);
   const rows = await p.eval(() => [...document.querySelectorAll(".row")].map((r) => [...r.children].filter((e) => !e.hidden && e.offsetHeight).map((e) => { const b = e.getBoundingClientRect(); return [Math.round(b.top), Math.round(b.bottom)]; })).filter((r) => r.length > 1));
   assert.ok(rows.length); for (const r of rows) for (const [t, b] of r) assert.ok(Math.abs(t - r[0][0]) <= 1 && Math.abs(b - r[0][1]) <= 1, JSON.stringify(r));
 });
@@ -406,7 +408,7 @@ for (const [lang, width, height] of [["en", 1280, 800], ["de", 390, 844], ["de",
   await p.until(() => document.querySelectorAll("#figs tbody tr").length === 5, 15000);
   const at = () => p.eval(() => { const r = document.querySelector("#chat").getBoundingClientRect(); return r.left >= 0 && r.top >= 0 && r.right <= innerWidth && r.bottom <= innerHeight && document.documentElement.scrollWidth <= innerWidth; });
   const lastShown = () => p.eval(() => { const l = document.querySelector(".chat-log").getBoundingClientRect(), m = [...document.querySelectorAll(".chat-log .me .chat-text")].pop().getBoundingClientRect(); return m.top >= l.top - 1 && m.top + 24 <= l.bottom; });
-  await p.click(".chat-fab"); await wait(300); assert.ok(await at(), "the chat doesn't fit");
+  await p.until(() => document.querySelector(".chat-fab"), 15000); await p.click(".chat-fab"); await wait(300); assert.ok(await at(), "the chat doesn't fit"); // its button comes after the figures
   assert.match(await ask(de ? "Sind meine Daten sicher?" : "is my data safe"), de ? /eigenen Konto/ : /own account/); assert.ok(await lastShown(), "answer out of view");
   // The same amount as the app's own calculator.
   const net = await p.eval(async () => { const r = await (await fetch("../../api/v1/de/2026.json")).json(), y = new Date().getFullYear() > 2026 ? await (await fetch("../../api/v1/de/2027.json")).json() : r; return Math.round(GermanPayroll.calculate({ state: "BE", age: 25, children: 0, gross: 1200, category: "student", taxClass: 1 }, y).monthly.net); });
@@ -594,6 +596,25 @@ await test("payslip: a PDF made by a browser is read, compared, explained, and i
   await p.eval(() => { window.print = () => { window.printed = document.querySelector("#print").innerText || document.querySelector("#print").textContent; }; }); await tap(p, "Drucken oder als PDF sichern"); await p.until(() => window.printed); assert.match(await p.eval(() => window.printed), /Prüfung der Gehaltsabrechnung/);
   await p.until(() => /stimmt überein/.test(document.querySelector("#slips")?.textContent));
   await give(p, "#slips input[type=file]", "foto.pdf", "kein PDF"); await p.until(() => /kein PDF/.test(document.querySelector("#moneyDialog .error")?.textContent)); await p.click("#moneyClose");
+});
+
+await test("payslip from a temp agency: what the gross is made of, time account, tax-free bonus, full contributions explained", { seed: person(), lang: "de", width: 390, height: 844 }, async (p) => {
+  await open(p); await moneyReady(p); await wait(400);
+  const x = await p.eval(async (from, to) => {
+    const pay = (await PaydialApp.pays(from, to)).filter((x) => x.name === "Warehouse").pop(), s = pay.shifts.reduce((a, b) => [a[0] + b.hours, a[1] + b.pay], [0, 0]), rate = Math.round(s[1] / s[0] * 100) / 100, hours = Math.round(s[0] * 100) / 100;
+    const taxFree = Math.round(6 * Math.round(rate * 25) ) / 100, gross = Math.round((hours * rate + 80 * rate - 3 * rate + taxFree) * 100) / 100;
+    return { month: pay.end.slice(0, 7), rate, hours, taxFree, gross, want: GermanPayroll.calculate({ ...PaydialApp.payInput(pay.jobId, gross), taxFree, fullContributions: true }, await PaydialApp.rates(pay.year)).monthly };
+  }, ago(75), ago(1));
+  const made = tempSlip({ firm: "Warehouse Personal", month: x.month, lines: [["Normalstunden", x.hours, x.rate], ["Urlaubstunden", 80, x.rate], ["AZK-Depotaufbau", -3, x.rate], ["Nachtzuschlag 25 %", 6, Math.round(x.rate * 25) / 100]], free: x.taxFree, off: { wageTax: x.want.wageTax, health: x.want.health, pension: x.want.pension, unemployment: x.want.unemployment, care: x.want.care }, account: [1.5, 3, 0, 4.5] });
+  assert.ok(made.gross > 640 && made.gross < 1950, "in the midijob range: " + made.gross);
+  await give(p, "#slips input[type=file]", "abrechnung.pdf", Buffer.from(made.pdf)); await p.until(() => document.querySelector("#moneyDialog form"), 10000); assert.match(await p.text("#moneyBody"), /die Summe geht auf[\s\S]*Auch die Zeilen/);
+  const val = (n) => p.eval((k) => document.querySelector(`#moneyDialog [name=${k}]`).value, n), comma = (v) => v.toFixed(2).replace(".", ","); assert.equal(await val("taxed"), comma(made.taxed)); assert.equal(await val("worked"), comma(Math.round(x.hours * x.rate * 100) / 100));
+  await tap(p, "Prüfen"); await p.until(() => document.querySelector(".rep-verdict")); const rep = await p.text("#moneyBody");
+  for (const need of [/vollen Versicherungsbeiträge statt der ermäßigten/, /Lohn für gearbeitete Stunden/, /Woraus das Brutto besteht/, /80 Stunden zu/, /3 Stunden haben Sie gearbeitet, sie werden aber erst später bezahlt/, /steuer- und beitragsfrei/, /Auf dem Konto liegen 4,5 Stunden/, /§\s20 Abs\. 2a SGB IV/, /§\s26 SGB IV/, /jeder Unterschied bei den Abzügen erklärt/]) assert.match(rep, need);
+  assert.ok(!/In meine Einstellungen übernehmen/.test(rep), "full contributions aren't taken over just like that");
+  assert.deepEqual(await p.eval(() => [document.querySelector("#moneyDialog"), ...document.querySelectorAll(".rep-table")].filter((d) => d.scrollWidth > d.clientWidth + 1).map((d) => d.textContent.slice(0, 60))), [], "wider than the phone");
+  await p.eval(() => { navigator.clipboard.writeText = async (x) => { window.copied = x; }; }); await tap(p, "Frage ans Lohnbüro kopieren"); await wait(200); const q = await p.eval(() => window.copied); assert.match(q, /Übergangsbereich/); assert.ok(!/Rentenversicherung: abgezogen/.test(q));
+  await p.eval(() => [...document.querySelectorAll("#moneyBody button")].find((b) => /Mein Lohn liegt regelmäßig über 2\.000/.test(b.textContent)).click()); await p.until(() => document.querySelector(".rep-verdict.good"), 8000); assert.match(await p.text(".rep-verdict"), /stimmt mit Verdiento überein/);
 });
 
 await test("money: the month's report shows income, deductions, spending and bills, and goes back month by month", { path: "/", query: "?demo", lang: "en" }, async (p) => {
