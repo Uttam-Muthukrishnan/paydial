@@ -73,7 +73,8 @@ const b = await start({ folder: out, headers });
 const open = async (name, opts, fn) => check(name, async () => { const p = await b.page(opts); try { await fn(p); assert.deepEqual(p.errors, []); assert.deepEqual(await p.eval(() => [window, ...[...document.querySelectorAll("iframe")].map((f) => f.contentWindow)].flatMap((w) => w.performance.getEntriesByType("resource")).filter((r) => r.responseStatus >= 400).map((r) => r.name)), []); } finally { await p.close(); } });
 try {
   await open("the website opens with the live app in its phone", { path: "/", width: 1440, height: 900 }, async (p) => {
-    await p.until(() => document.querySelector("#qr"), 8000); await p.eval(() => document.querySelector("#product").scrollIntoView({ behavior: "instant" }));
+    // Scrolling before the design has loaded ends far below the phone, and the app in it only starts when it is near.
+    await p.until(() => document.readyState === "complete" && document.querySelector("#qr"), 15000); await p.eval(() => document.querySelector("#product").scrollIntoView({ behavior: "instant" }));
     await p.until(() => document.querySelector("#phone iframe")?.contentDocument?.querySelector(".next-pay b")?.textContent.includes("€"), 15000);
     assert.deepEqual(await p.eval(() => [document.querySelector("#qr").getAttribute("src"), document.querySelector("[data-demo]").getAttribute("href"), document.fonts.check('16px "Atkinson Hyperlegible Next"')]), ["img/qr.svg", "app/?demo", true]);
   });

@@ -30,4 +30,4 @@ On the iPhone all this also works while Verdiento is closed: `ios/App/App/Paymen
 
 ## What still needs a real iPhone
 
-The two actions are built and compiled on a Mac by [ios.yml](../.github/workflows/ios.yml), but the automations themselves can only be tried on a real iPhone with a real card. Reports say the Wallet automation sometimes passes an empty merchant; the payment is then added without a name. Android has no such automation from the system, so there the statement file is the way.
+The two actions are compiled on a Mac by [ios.yml](../.github/workflows/ios.yml), but the automations themselves can only be tried on a real iPhone with a real card. Reports say the Wallet automation sometimes passes an empty merchant; the payment is then added without a name. Android has no such automation from the system, so there the statement file is the way.
