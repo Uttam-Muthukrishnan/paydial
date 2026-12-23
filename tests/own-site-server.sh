@@ -9,7 +9,7 @@ node scripts/build-site.mjs "$D" | head -1
 command -v apache2 >/dev/null || { sudo apt-get update -qq; sudo apt-get install -y -qq apache2 >/dev/null; }
 openssl req -x509 -newkey rsa:2048 -nodes -days 2 -subj "/CN=$D" -addext "subjectAltName=DNS:$D,DNS:www.$D" -keyout "$W/key.pem" -out "$W/cert.pem" 2>/dev/null
 sudo mkdir -p /srv/own /etc/ssl/own; sudo cp -r dist/. /srv/own/; sudo cp "$W/key.pem" "$W/cert.pem" /etc/ssl/own/ # the web server can't see /tmp
-echo "hidden" | sudo tee /srv/own/.env >/dev/null; sudo chmod -R a+rX /srv/own
+echo "hidden" | sudo tee /srv/own/.env >/dev/null; sudo mkdir -p /srv/own/.well-known/acme-challenge; echo "proof" | sudo tee /srv/own/.well-known/acme-challenge/ok >/dev/null; sudo chmod -R a+rX /srv/own
 sudo tee /etc/apache2/sites-available/own.conf >/dev/null <<CONF
 ServerName $D
 <Directory /srv/own>
@@ -37,7 +37,8 @@ want() { # name, what must be found, text
 
 want "http leads to https, the rest of the address stays" "^location: https://$D/app/\?demo$" "$(head_of "http://$D/app/?demo")"
 want "www leads to the address without it"  "^location: https://$D/app/$" "$(head_of "https://www.$D/app/")"
-want "the certificate's own check isn't redirected" "^HTTP/1.1 404" "$(head_of "http://$D/.well-known/acme-challenge/x")"
+want "the certificate's own check finds its file without encryption" "^proof$" "$(get "http://$D/.well-known/acme-challenge/ok")"
+want "and isn't redirected if there is none" "^HTTP/1.1 404" "$(head_of "http://$D/.well-known/acme-challenge/x")"
 h=$(head_of "https://$D/")
 want "the website opens" "^HTTP/[0-9.]+ 200" "$h"
 want "encrypted connections only" "^strict-transport-security: max-age=31536000$" "$h"

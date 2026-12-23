@@ -18,7 +18,8 @@ FileETag None
   # Hidden files stay hidden, apart from the address for reporting security problems (and the certificate's own check).
   RewriteRule "(^|/)\.(?!well-known/)" - [F]
   # One address for everything: encrypted, and without www.
-  RewriteCond %{REQUEST_URI} !^/\.well-known/acme-challenge/
+  # (Not for the certificate's own check, nor for the page about wrong addresses that answers when the check finds nothing.)
+  RewriteCond %{REQUEST_URI} !^/(\.well-known/acme-challenge/|404\.html$)
   RewriteCond %{HTTPS} off [OR]
   RewriteCond %{HTTP_HOST} !^{{pattern}}$ [NC]
   RewriteRule ^ https://{{domain}}%{REQUEST_URI} [R=301,L]
