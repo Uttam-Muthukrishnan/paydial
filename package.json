@@ -12,7 +12,7 @@
     "android": "node scripts/build-www.mjs && cap sync android && cap open android",
     "ios": "node scripts/build-www.mjs && cap sync ios && cap open ios",
     "assets": "powershell -ExecutionPolicy Bypass -File scripts/draw-resources.ps1 && capacitor-assets generate --android --ios --assetPath resources --iconBackgroundColor \"#000000\" --iconBackgroundColorDark \"#000000\" --splashBackgroundColor \"#000000\" --splashBackgroundColorDark \"#000000\"",
-    "test": "node tests/de-payroll.test.js && node tests/own-site.test.mjs && node tests/ui.test.mjs"
+    "test": "node tests/de-payroll.test.js && node tests/bank.test.mjs && node tests/payslip.test.mjs && node tests/own-site.test.mjs && node tests/ui.test.mjs"
   },
   "dependencies": {
     "@capacitor/android": "^9.2.0",

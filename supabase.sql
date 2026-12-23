@@ -110,11 +110,14 @@ create policy "two-step when enabled" on public.jobs as restrictive
   for all to authenticated using ((select public.passed_required_mfa())) with check ((select public.passed_required_mfa()));
 
 -- Signed-out visitors get no access at all.
-revoke all on public.settings, public.shifts, public.jobs from anon;
+revoke all on public.settings, public.shifts, public.jobs from anon, authenticated;
 -- Signed-in users can reach the tables through the API (the rules above still limit them to their own rows).
 -- Needed on newer projects where "Grant API access to new tables automatically" is off.
 grant usage on schema public to authenticated;
 grant select, insert, update, delete on public.settings, public.shifts, public.jobs to authenticated;
+-- A table added later starts closed: whoever adds it has to open it on purpose.
+alter default privileges in schema public revoke all on tables from anon, authenticated;
+alter default privileges in schema public revoke all on sequences from anon, authenticated;
 
 -- A shift or clock-in can only point at one of your own jobs.
 -- (One function per table: a shared one fails because shifts has no active_job_id and settings has no job_id.)

@@ -5,7 +5,7 @@
 import Anthropic from "npm:@anthropic-ai/sdk@1.24.0";
 import { createClient } from "npm:@supabase/supabase-js@2.121.0";
 import { BadRequest, readInput, systemPrompt } from "./core.mjs";
-import { answerStream, berlinDay, knowledge, sites } from "./shared.mjs";
+import { answerStream, berlinDay, knowledge, sites, smallJson } from "./shared.mjs";
 
 const MOVED = Deno.env.get("SITE_ORIGINS"); // the website's own address, once it has one
 const ORIGINS = [...sites(MOVED), "https://localhost", "capacitor://localhost"];
@@ -25,7 +25,7 @@ Deno.serve(async (req) => {
   if (!token || !apikey) return refuse(401, "sign_in");
 
   let input;
-  try { input = readInput(await req.json()); } catch (e) { return refuse(400, e instanceof BadRequest ? "bad_question" : "bad_request"); }
+  try { input = readInput(await smallJson(req)); } catch (e) { return e instanceof RangeError ? refuse(413, "too_long") : refuse(400, e instanceof BadRequest ? "bad_question" : "bad_request"); }
   if (input.help) return refuse(422, "help"); // the page names people to talk to; this never goes to the AI
 
   const db = createClient(Deno.env.get("SUPABASE_URL")!, apikey, { global: { headers: { Authorization: `Bearer ${token}` } }, auth: { persistSession: false, autoRefreshToken: false } });

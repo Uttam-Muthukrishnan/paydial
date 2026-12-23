@@ -152,7 +152,8 @@ await test("tax setup: class, bar and limits", { seed: person(), lang: "de" }, a
   assert.ok(bar.w > 5 && !/, 0\)$|transparent/.test(bar.bg), `insurance part of the bar is visible: ${JSON.stringify(bar)}`);
   await p.click("#taxForm [data-close]"); await wait(500);
   assert.equal(await p.eval(() => document.querySelectorAll("#limitList li").length), 2);
-  assert.equal(await p.eval(() => { const k = Object.keys(localStorage).find((k) => k.includes(".tax.")); return JSON.parse(localStorage.getItem(k)).extraRate; }), "", "the average extra rate is not frozen");
+  assert.equal(await p.eval(() => { return PaydialApp.store.get("punchcard.tax." + PaydialApp.user()).extraRate; }), "", "the average extra rate is not frozen");
+  assert.deepEqual(await p.eval(() => Object.keys(localStorage).filter((k) => /\.tax\.[0-9a-f]/.test(k))), [], "tax details are not readable in the browser's storage");
 });
 
 await test("exports: CSV, calendar and timesheet", { seed: person(), lang: "de" }, async (p) => {
@@ -522,6 +523,115 @@ await test("the app still refuses to run inside a frame, apart from the demo on 
   const text = (at, src) => p.eval(async (at, src) => { history.replaceState(null, "", at); const f = document.createElement("iframe"); f.src = src; let last = ""; f.sandbox = "allow-scripts allow-same-origin"; document.body.append(f); for (let i = 0; i < 60; i++) { await new Promise((r) => setTimeout(r, 100)); last = f.contentDocument?.body?.textContent.trim() || ""; if (/^Open Verdiento directly/.test(last)) break; } f.remove(); return last.slice(0, 40); }, at, src);
   assert.match(await text("/about/", "/index.html"), /^Open Verdiento directly/); // the real app, even on the project page
   assert.match(await text("/elsewhere/", "/index.html?demo"), /^Open Verdiento directly/); // the demo, on any other page
+});
+
+/* ---------- money: spending, statements, payslips, reports ---------- */
+const tap = (p, text, box = "#moneyDialog") => p.eval((t, s) => { const x = [...document.querySelectorAll(s + " button")].find((e) => e.textContent.trim() === t); if (!x) throw new Error("No button " + t + " in: " + document.querySelector(s).innerText.slice(0, 300)); x.click(); }, text, box);
+const give = (p, sel, name, data) => p.eval((s, n, d) => { const i = document.querySelector(s), l = new DataTransfer(); l.items.add(new File([Uint8Array.from(atob(d), (c) => c.charCodeAt(0))], n)); i.files = l.files; i.dispatchEvent(new Event("change", { bubbles: true })); }, sel, name, Buffer.from(data).toString("base64"));
+const ago = (n) => { const d = new Date(); d.setDate(d.getDate() - n); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; }, german = (s) => s.split("-").reverse().join(".");
+const moneyReady = (p) => p.until(() => document.querySelector("#spend .left") && /\d/.test(document.querySelector("#spend .left")?.textContent), 15000);
+// Everything the browser keeps for this site, as text: nothing private may be readable in it.
+const kept = (p) => p.eval(async () => {
+  let all = JSON.stringify(Object.entries(localStorage).filter(([k]) => k !== "mockdb"));
+  for (const { name } of await indexedDB.databases()) {
+    const db = await new Promise((r, x) => { const q = indexedDB.open(name); q.onsuccess = () => r(q.result); q.onerror = x; });
+    for (const s of db.objectStoreNames) await new Promise((r) => { const q = db.transaction(s).objectStore(s).openCursor(); q.onsuccess = () => { const c = q.result; if (!c) return r(); const show = (v) => v instanceof ArrayBuffer || ArrayBuffer.isView(v) ? new TextDecoder("latin1").decode(v) : v instanceof CryptoKey ? `KEY extractable=${v.extractable}` : v && typeof v === "object" ? Object.entries(v).map(([k, x]) => k + ":" + show(x)).join() : String(v); all += "\n" + JSON.stringify(c.key) + show(c.value); c.continue(); }; });
+    db.close();
+  }
+  return all;
+});
+
+await test("money: spending is added, sorted into a category, corrected and undone; the rest follows", { seed: person(), lang: "de" }, async (p) => {
+  await open(p); await moneyReady(p); await wait(500);
+  const left = () => p.eval(() => Number(document.querySelector("#spend .left").textContent.replace(/[^\d,−-]/g, "").replace("−", "-").replace(",", "."))), before = await left();
+  await set(p, "#spend [name=amount]", "abc"); await p.click("#spend .spend-quick .btn"); assert.match(await p.text("#spend .error"), /Betrag/);
+  await set(p, "#spend [name=amount]", "12,50"); await set(p, "#spend [name=name]", "REWE Markt"); await p.click("#spend .spend-quick .btn");
+  await p.until(() => document.querySelectorAll("#spend .spend-list li").length === 1); assert.match(await p.text("#spend .spend-list"), /REWE Markt.*Lebensmittel.*−12,50/);
+  assert.ok(Math.abs(before - (await left()) - 12.5) < .02, "the rest falls by what was spent"); assert.match(await p.text("#cats"), /Lebensmittel/);
+  await p.click("#spend .spend-list button"); await wait(500); await set(p, "#moneyDialog [name=cat]", "out"); await tap(p, "Speichern"); await wait(500); assert.match(await p.text("#spend .spend-list"), /Essen gehen/);
+  await set(p, "#spend [name=amount]", "3"); await set(p, "#spend [name=name]", "rewe markt"); await p.click("#spend .spend-quick .btn"); await p.until(() => document.querySelectorAll("#spend .spend-list li").length === 2); assert.equal(await p.eval(() => document.querySelector("#cats .cat-list").children.length), 1, "the correction is remembered");
+  await tap(p, "Budget", "#spend"); await wait(400); await set(p, "#moneyDialog [name=amount]", "15"); await tap(p, "Speichern"); await p.until(() => /Budget aufgebraucht/.test(document.querySelector("#noticeBtn").hidden ? "" : "Budget aufgebraucht") && document.querySelector("#noticeBtn b").textContent !== "");
+  await wait(500); await p.click("#noticeBtn"); await wait(500); assert.match(await p.text("#moneyBody"), /Budget aufgebraucht/); await p.click("#moneyClose"); await wait(500); assert.equal(await p.text("#noticeBtn b"), "", "read notices are no longer counted");
+  await p.reload(); await open(p); await moneyReady(p); await p.until(() => document.querySelectorAll("#spend .spend-list li").length === 2);
+  const all = await kept(p); assert.ok(!/REWE/i.test(all), "spending is readable in the browser's storage"); assert.match(all, /KEY extractable=false/);
+});
+
+await test("money: a bank statement finds the pay and the monthly bills, and counts nothing twice", { seed: person(), lang: "de", width: 1280, height: 900 }, async (p) => {
+  await open(p); await moneyReady(p); await wait(400);
+  const pays = await p.eval((f, t) => PaydialApp.pays(f, t), ago(60), ago(4)), pay = pays.filter((x) => x.payday > ago(50))[0]; assert.ok(pay, "a payday in the last weeks");
+  await set(p, "#spend [name=amount]", "23,45"); await set(p, "#spend [name=name]", "Wocheneinkauf"); await p.click("#spend .spend-quick .btn"); await wait(400);
+  const de2 = (n) => n.toFixed(2).replace(".", ","), rows = [[ago(0), "EDEKA Nord", "Kartenzahlung", "-23,45"], [pay.payday, pay.name + " GmbH", "Lohn", de2(pay.net)], ...[3, 33, 64].map((d) => [ago(d), "Hausverwaltung Berg", "Miete DE12500105170648489890", "-410,00"]), [ago(5), "Bahn", "Fahrkarte; <img src=x onerror=alert(1)>", "-19,90"]];
+  const csv = "Buchungstag;Auftraggeber/Empfänger;Verwendungszweck;Betrag;Währung\r\n" + rows.map((r) => [german(r[0]), ...r.slice(1), "EUR"].map((c) => `"${c}"`).join(";")).join("\r\n") + "\r\n";
+  await tap(p, "Kontoauszug einlesen", "#spend"); await wait(400); await give(p, "#moneyDialog input[type=file]", "auszug.pdf", "%PDF-1.4 x"); await p.until(() => /CSV, CAMT oder MT940/.test(document.querySelector("#moneyDialog .error")?.textContent));
+  await give(p, "#moneyDialog input[type=file]", "umsaetze.csv", csv); await p.until(() => /6 neue Buchungen/.test(document.querySelector("#moneyBody")?.textContent)); assert.equal(await p.eval(() => document.querySelectorAll("#moneyBody img").length), 0);
+  await tap(p, "Übernehmen"); await p.until(() => /Übernommen/.test(document.querySelector("#moneyTitle")?.textContent)); const done = await p.text("#moneyBody");
+  assert.match(done, /wie berechnet/); assert.match(done, /Kommt jeden Monat wieder.*Hausverwaltung Berg/s); assert.match(done, /1 hatten Sie schon von Hand/);
+  await tap(p, "Fertig"); await wait(500);
+  await tap(p, "Kontoauszug einlesen", "#spend"); await wait(400); await give(p, "#moneyDialog input[type=file]", "umsaetze.csv", csv); await p.until(() => /0 neue Buchungen/.test(document.querySelector("#moneyBody")?.textContent)); await tap(p, "Fertig"); await wait(400);
+  await tap(p, "Feste Zahlungen", "#spend"); await wait(400); assert.match(await p.text("#moneyBody"), /Hausverwaltung Berg.*410,00/); await p.click("#moneyClose"); await wait(400);
+  await tap(p, "Alle 6 Buchungen", "#spend"); await wait(400); assert.match(await p.text("#moneyBody"), /Wocheneinkauf/); assert.ok(!/0648489/.test(await p.text("#moneyBody")), "account numbers are shortened");
+  await p.click("#moneyClose"); await wait(400); await p.click("#noticeBtn"); await wait(400); if (pay.payday >= ago(14)) assert.match(await p.text("#moneyBody"), /ist da/);
+});
+
+const better = person(); better.mockdb.shifts.forEach((x) => { if (x.job_id === better.mockdb.jobs[0].id) x.rate = 68; }); // enough for wage tax, so every deduction applies
+await test("payslip: a PDF made by a browser is read, compared, explained, and its settings taken over", { seed: better, lang: "de", width: 1280, height: 900 }, async (p) => {
+  await open(p); await moneyReady(p); await wait(400);
+  // The employer: tax class 1, church tax, 2.45 % extra rate. In the app: no church tax.
+  const { month, gross, want } = await p.eval(async (from, to) => {
+    const pay = (await PaydialApp.pays(from, to)).filter((x) => x.name === "Warehouse").pop(), input = { ...PaydialApp.payInput(pay.jobId, pay.gross), church: true, healthAdditionalRate: .0245 };
+    return { month: pay.end.slice(0, 7), gross: pay.gross, want: GermanPayroll.calculate(input, await PaydialApp.rates(pay.year)).monthly };
+  }, ago(75), ago(1));
+  const n = (x) => new Intl.NumberFormat("de-DE", { minimumFractionDigits: 2 }).format(x), [y, m] = month.split("-");
+  const other = await b.page({ path: "/robots.txt" }); await wait(500);
+  await other.eval((html) => { document.documentElement.innerHTML = html; }, `<body style="font:14px Arial"><h1>Entgeltabrechnung</h1><p>Abrechnungsmonat ${m}/${y}</p><p>Warehouse GmbH</p><p>Steuerklasse 1</p><table>${[["Gesamtbrutto", gross], ["Lohnsteuer", want.wageTax], ["Kirchensteuer", want.church], ["Krankenversicherung", want.health], ["Pflegeversicherung", want.care], ["Rentenversicherung", want.pension], ["Arbeitslosenversicherung", want.unemployment], ["Nettoverdienst", want.net], ["Auszahlungsbetrag", want.net]].map(([a, v]) => `<tr><td width=300>${a}</td><td align=right width=120>${n(v)}</td></tr>`).join("")}</table></body>`);
+  const pdf = Buffer.from((await other.call("Page.printToPDF", {})).data, "base64"); await other.close(); assert.ok(pdf.length > 2000);
+  await give(p, "#slips input[type=file]", "abrechnung.pdf", pdf); await p.until(() => document.querySelector("#moneyDialog form"), 10000);
+  assert.match(await p.text("#moneyBody"), /die Summe geht auf/); assert.equal(await p.eval(() => document.querySelector("#moneyDialog [name=gross]").value), gross.toFixed(2).replace(".", ",")); assert.equal(await p.eval(() => document.querySelector("#moneyDialog [name=job]").selectedOptions[0].text), "Warehouse"); assert.equal(await p.eval(() => document.querySelector("#moneyDialog [name=month]").value), month);
+  await tap(p, "Prüfen"); await p.until(() => document.querySelector(".rep-verdict")); const rep = await p.text("#moneyBody");
+  assert.match(rep, /weichen ab|weicht ab/); assert.match(rep, /Kirchensteuer: laut Abrechnung ja, laut Ihren Einstellungen nein/); assert.match(rep, /2,45.%/); assert.match(rep, /jeder Unterschied bei den Abzügen erklärt/); assert.match(rep, /§ 39b EStG/);
+  await p.eval(() => { navigator.clipboard.writeText = async (x) => { window.copied = x; }; }); await tap(p, "Frage ans Lohnbüro kopieren"); await wait(200); assert.match(await p.eval(() => window.copied), /^Guten Tag,[\s\S]*Kirchensteuer: abgezogen/);
+  await tap(p, "In meine Einstellungen übernehmen"); await p.until(() => document.querySelector(".rep-verdict.good"), 8000); assert.match(await p.text(".rep-verdict"), /stimmt mit Verdiento überein/);
+  await p.eval(() => { window.print = () => { window.printed = document.querySelector("#print").innerText || document.querySelector("#print").textContent; }; }); await tap(p, "Drucken oder als PDF sichern"); await p.until(() => window.printed); assert.match(await p.eval(() => window.printed), /Prüfung der Gehaltsabrechnung/);
+  await p.until(() => /stimmt überein/.test(document.querySelector("#slips")?.textContent));
+  await give(p, "#slips input[type=file]", "foto.pdf", "kein PDF"); await p.until(() => /kein PDF/.test(document.querySelector("#moneyDialog .error")?.textContent)); await p.click("#moneyClose");
+});
+
+await test("money: the month's report shows income, deductions, spending and bills, and goes back month by month", { path: "/", query: "?demo", lang: "en" }, async (p) => {
+  await open(p); await moneyReady(p); await wait(600); await tap(p, "Month's report", "#spend"); await p.until(() => document.querySelector(".rep")); await wait(400); const r = await p.text(".rep");
+  for (const need of ["Month's report", "Income", "Taxes and insurance in detail", "Pension insurance", "Spending by category", "Home", "Regular payments", "Payslips checked"]) assert.ok(r.includes(need), "missing: " + need);
+  assert.ok(await p.eval(() => { const d = document.querySelector("#moneyDialog"); return d.scrollWidth <= d.clientWidth && document.documentElement.scrollWidth <= innerWidth; }), "wider than the phone");
+  await p.eval(() => document.querySelector(".rep-nav button").click()); await wait(500); assert.notEqual(await p.text(".rep-head"), r.slice(0, (await p.text(".rep-head")).length)); assert.equal(await p.eval(() => document.querySelectorAll(".rep-nav button")[1].disabled), false);
+  await p.click("#moneyClose"); await wait(400); await p.eval(() => [...document.querySelectorAll("#slips .inv-row")].find((x) => /differs/.test(x.textContent)).click()); await p.until(() => document.querySelector(".rep-verdict.bad")); assert.match(await p.text(".rep"), /less gross than your shifts/);
+  assert.equal(await p.eval(async () => (await indexedDB.databases()).length + Object.keys(localStorage).filter((k) => /money|tax\./.test(k)).length), 0, "the demo saves nothing");
+});
+
+await test("money: an extra password locks it, a wrong one doesn't open it, and signing out keeps it closed", { seed: person(), lang: "en" }, async (p) => {
+  await open(p); await moneyReady(p); await set(p, "#spend [name=amount]", "5"); await set(p, "#spend [name=name]", "Bakery"); await p.click("#spend .spend-quick .btn"); await wait(400);
+  await tap(p, "Protection", "#spend"); await wait(400); await set(p, "#moneyDialog [name=a]", "short"); await set(p, "#moneyDialog [name=b]", "short"); await tap(p, "Turn the password on"); await wait(200); assert.match(await p.text("#moneyDialog .error"), /10 characters/);
+  await set(p, "#moneyDialog [name=a]", "Only-for-tests-1"); await set(p, "#moneyDialog [name=b]", "Only-for-tests-1"); await tap(p, "Turn the password on"); await p.until(() => /Your own password is on/.test(document.querySelector("#moneyBody")?.textContent), 15000);
+  await tap(p, "Lock now"); await p.until(() => document.querySelector("#spend [name=pass]")); assert.ok(!/Bakery/.test(await p.text("#app"))); assert.equal(await p.eval(() => document.querySelector("#slips").hidden && document.querySelector("#cats").hidden && document.querySelector("#noticeBtn").hidden), true);
+  await p.reload(); await open(p); await p.until(() => document.querySelector("#spend [name=pass]"), 8000);
+  await set(p, "#spend [name=pass]", "wrong-password"); await tap(p, "Open", "#spend"); await p.until(() => /isn't right/.test(document.querySelector("#spend .error")?.textContent), 15000);
+  await set(p, "#spend [name=pass]", "Only-for-tests-1"); await tap(p, "Open", "#spend"); await p.until(() => /Bakery/.test(document.querySelector("#spend")?.textContent), 15000);
+});
+
+await test("tax details and invoices saved by an earlier version move into the encrypted store", { lang: "en", seed: { ...person(), ["punchcard.tax." + person().mocksession.user.id]: { german: true, church: true, state: "BY", children: 2, extraRate: "", jobs: {} } } }, async (p) => {
+  await open(p); await moneyReady(p); await wait(500); const id = person().mocksession.user.id;
+  assert.equal(await p.eval((i) => PaydialApp.store.get("punchcard.tax." + i).children, id), 2);
+  await p.until((i) => localStorage.getItem("punchcard.tax." + i) === null, 6000, id); assert.ok(!/"church":true/.test(await kept(p)), "church membership is readable");
+  await p.reload(); await open(p); assert.equal(await p.eval((i) => PaydialApp.store.get("punchcard.tax." + i).state, id), "BY");
+});
+
+await test("money: hidden amounts are blurred, signing out removes tax details only, deleting the account removes everything", { lang: "en", seed: { ...person(), ["punchcard.tax." + person().mocksession.user.id]: { german: true, church: true, state: "BY", jobs: {} } } }, async (p) => {
+  const id = person().mocksession.user.id, inside = () => p.eval(async () => { let n = 0; for (const { name } of await indexedDB.databases()) { const db = await new Promise((r) => { const q = indexedDB.open(name); q.onsuccess = () => r(q.result); }); for (const s of db.objectStoreNames) n += await new Promise((r) => { const q = db.transaction(s).objectStore(s).count(); q.onsuccess = () => r(q.result); }); db.close(); } return n; });
+  await open(p); await moneyReady(p); await set(p, "#spend [name=amount]", "5"); await set(p, "#spend [name=name]", "Bakery"); await p.click("#spend .spend-quick .btn"); await wait(400);
+  await p.click("#hideAmountsBtn"); await wait(200); for (const s of ["#spend .left", "#spend .spend-list .amount", "#cats .amount"]) assert.match(await p.eval((s) => getComputedStyle(document.querySelector(s)).filter, s), /blur/, s); await p.click("#hideAmountsBtn");
+  const start = () => p.until(() => document.querySelector("#signInForm").offsetWidth > 0 && document.querySelector("#app").hidden, 10000);
+  await p.eval(() => document.querySelector("#signOutBtn").click()); await start(); assert.ok(!/Bakery/.test(await p.eval(() => document.body.textContent))); assert.ok(await p.eval(() => document.querySelector("#noticeBtn").hidden)); await wait(500);
+  await set(p, "#signInForm [name=email]", "test@example.com"); await set(p, "#signInForm [name=password]", "Test-only-1"); await p.click("#signInForm button[type=submit]"); await open(p); await p.until(() => /Bakery/.test(document.querySelector("#spend")?.textContent), 10000);
+  assert.notEqual(await p.eval((i) => (PaydialApp.store.get("punchcard.tax." + i) || {}).church, id), true, "tax details stayed after signing out"); assert.ok((await inside()) > 0);
+  await wait(500); await p.click("#settingsBtn"); await wait(700); await set(p, "#settingsForm [name=curPass]", "Test-only-1"); await p.eval(() => document.querySelector("#deleteAccountBtn").click()); await start(); await wait(500);
+  assert.equal(await inside(), 0, "something of a deleted account is left on the device");
 });
 
 await b.stop();

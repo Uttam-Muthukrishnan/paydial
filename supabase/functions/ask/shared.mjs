@@ -24,6 +24,18 @@ export async function knowledge(year, setting) {
   return known;
 }
 
+/** The request's JSON, read piece by piece and given up as soon as it's too long. What the sender says about the length isn't trusted. */
+export async function smallJson(req, max = 60_000) {
+  const parts = []; let size = 0;
+  for (const reader = req.body ? req.body.getReader() : null; reader;) {
+    const { done, value } = await reader.read(); if (done) break;
+    size += value.length; if (size > max) { await reader.cancel().catch(() => {}); throw new RangeError("too_long"); }
+    parts.push(value);
+  }
+  const all = new Uint8Array(size); let at = 0; for (const p of parts) { all.set(p, at); at += p.length; }
+  return JSON.parse(new TextDecoder().decode(all));
+}
+
 export const berlinDay = (now = new Date()) => new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Berlin" }).format(now);
 
 /** The answer as a stream of JSON lines. When the reader leaves, the question to Claude is stopped too. */

@@ -207,6 +207,7 @@
       <span class="dock-mark"><svg class="mark" viewBox="0 0 100 100" aria-hidden="true"><path class="m-l" d="M4.4 39.4A62 62 0 0 1 26.3 25.7L45.4 78.4A6 6 0 0 0 43.3 79.7Z"/><path class="m-r" d="M73.7 25.7A62 62 0 0 1 95.6 39.4L56.7 79.7A6 6 0 0 0 54.6 78.4Z"/><circle class="m-c" cx="50" cy="34" r="13"/></svg></span>
       <a href="#top" data-dock="top" aria-label="Overview" title="Overview" aria-current="true"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="18" height="13" rx="3"/><path d="M3 10h18M7 15h4"/></svg><span>Overview</span></a>
       <a href="#month" data-dock="month" aria-label="Month" title="Month"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 1-9 9"/><path d="M12 3v9l5 3"/></svg><span>Month</span></a>
+      <a href="#money" data-dock="money" aria-label="Money" title="Money"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7.5h13.5A2.5 2.5 0 0 1 20 10v7.5a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 17.5V6a2 2 0 0 1 2-2h10"/><circle cx="16" cy="13.75" r="1.3"/></svg><span>Money</span></a>
       <a href="#paydays" data-dock="paydays" aria-label="Paydays" title="Paydays"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/><circle cx="12" cy="15.5" r="1.6"/></svg><span>Paydays</span></a>
       <a href="#shifts" data-dock="shifts" aria-label="Shifts" title="Shifts"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h12M8 12h12M8 18h12"/><circle cx="4" cy="6" r="1"/><circle cx="4" cy="12" r="1"/><circle cx="4" cy="18" r="1"/></svg><span>Shifts</span></a>
       <button type="button" data-ask=""><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5h16v11H11l-4.5 3.5v-3.5H4z"/><path d="M8 9.5h8M8 12.5h5"/></svg><span>Ask</span></button>
@@ -218,6 +219,7 @@
       <div class="hello"><h1 id="hello">Overview</h1><p id="helloDay"></p></div>
       <div class="topbar-actions">
         <span class="sync" id="syncPill" data-state="ok" title="Sync status"><i></i><span>Synced</span></span>
+        <button class="glass-btn bell" id="noticeBtn" type="button" translate="no" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 10a6 6 0 0 1 12 0c0 5 2 6 2 7H4c0-1 2-2 2-7ZM10 20.5h4"/></svg><b></b></button>
         <button class="glass-btn" id="hideAmountsBtn" type="button" aria-pressed="false" aria-label="Hide amounts" title="Hide amounts"><svg class="i-show" viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="3"/></svg><svg class="i-hide" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3l18 18M10.6 5.6A9.7 9.7 0 0 1 12 5.5C18 5.5 21.5 12 21.5 12a17 17 0 0 1-3 3.8M6.6 6.7C4 8.4 2.5 12 2.5 12S6 18.5 12 18.5c1.7 0 3.2-.5 4.5-1.2M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg></button>
         <button class="glass-btn" type="button" data-theme-switch aria-label="Light or dark" title="Light or dark"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 9 9 7 7 0 0 1-9-9Z"/></svg></button>
         <button class="glass-btn" id="topSignOutBtn" type="button" aria-label="Sign out" title="Sign out"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4M10 16l-4-4 4-4M6 12h10"/></svg></button>
@@ -329,6 +331,15 @@
                 <ul class="limit-list" id="limitList"></ul>
               </section>
             </div>
+          </div>
+        </div>
+
+        <!-- Spending, bank statements and payslips (money.js fills this in) -->
+        <div class="row money" id="money" hidden>
+          <section class="spend panel" id="spend" aria-labelledby="spendTitle" translate="no" hidden></section>
+          <div class="col">
+            <section class="slips panel" id="slips" aria-labelledby="slipsTitle" translate="no" hidden></section>
+            <section class="cats panel" id="cats" aria-labelledby="catsTitle" translate="no" hidden></section>
           </div>
         </div>
 
@@ -624,6 +635,8 @@
           <li><b>Leaked passwords are refused.</b> New passwords are checked against known data leaks. Only the first 5 characters of a scrambled fingerprint of the password are sent, never the password itself.</li>
           <li><b>Two-step sign-in</b> (optional) means a stolen password alone isn't enough to get in.</li>
           <li><b>New sign-in notice.</b> If your account signs in on another device, Verdiento tells you the next time you open it.</li>
+          <li><b>Encrypted on this device.</b> Tax details, invoices, spending, bank statements and payslips stay on this device, encrypted with AES-256. You can add your own password for the money data.</li>
+          <li><b>Your bank sign-in stays with your bank.</b> Verdiento reads the statement files you choose and never asks for a bank password or TAN.</li>
           <li><b>Hide amounts</b> (the eye at the top) blurs every amount, for checking your pay with people around.</li>
           <li><b>App lock</b> (optional) asks for Face ID, Touch ID or your passcode when you come back to the app.</li>
           <li><b>Locked-down page.</b> The page only runs its own code and fonts, loads nothing from other companies, and won't open inside another website.</li>
@@ -677,6 +690,11 @@
     <div id="invBody"></div>
   </dialog>
 
+  <dialog id="moneyDialog" class="sheet" aria-labelledby="moneyTitle" translate="no">
+    <div class="inv-head"><h3 id="moneyTitle"></h3><button class="btn icon" type="button" id="moneyClose">×</button></div>
+    <div id="moneyBody"></div>
+  </dialog>
+
   <!-- App lock: covers everything until Face ID / Touch ID / passcode -->
   <div id="appLock" class="app-lock" hidden>
     <div class="app-lock-panel panel" role="dialog" aria-modal="true" aria-labelledby="appLockTitle">
@@ -702,7 +720,11 @@
   <script src="api/v1/privacy.js"></script>
   <script src="i18n.js"></script>
   <script src="demo.js"></script>
+  <script src="vault.js"></script>
+  <script src="bank.js"></script>
+  <script src="payslip.js"></script>
   <script src="invoice.js"></script>
+  <script src="money.js"></script>
   <script src="app.js"></script>
   <script src="assistant.js"></script>
   <script src="landing.js"></script>

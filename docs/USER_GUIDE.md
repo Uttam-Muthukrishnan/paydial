@@ -74,12 +74,23 @@ Tap **Tax & pay setup** to:
 
 Pay schedules (pay period, payday, kind of job, main job) are saved with your jobs, so every device shows the same paydays. Your personal tax details (tax class, state, age, children, church tax) stay on this device only and are removed when you sign out. The figures are estimates for planning, using the official rules for the year each period belongs to, which the app downloads so they stay up to date.
 
+## Money: what's left, statements and payslips
+
+- **What's left.** The **Money** panel shows what remains until the end of the month: pay that has arrived, pay still to come (after tax), minus what you've spent and the regular payments still ahead. While you're clocked in it rises live.
+- **Add spending.** Type an amount and what it was for. The category is chosen for you; tap the entry to change it, and Verdiento remembers it for next time.
+- **Read a bank statement.** At your bank, export your bookings as CSV, CAMT or MT940, then open the file here. Verdiento shows what it found before anything is saved. Reading the same file again changes nothing.
+- **Regular payments and budget.** Rent, phone and passes are taken off in advance. With a budget, you hear about it at 80% and when it's used up.
+- **Check a payslip.** Upload the PDF, or type in the numbers. Compare what was read with your payslip, tap **Check**, and you get a report: hours and gross against your shifts, every deduction against Verdiento's calculation, why they differ and what each line means.
+- **Month's report.** Income, taxes and insurance, spending by category, regular payments and checked payslips on one page, to print or save as a PDF.
+- **Notices.** The bell shows pay that arrived or is missing, payments due and your budget. In the browser, device notifications appear only while Verdiento is open.
+- **Protection.** All of this stays on this device, encrypted. It isn't on your other devices: save your entries as CSV before you change devices. You can add your own password; if you forget it, the data can't be recovered.
+
 ## Security options
 
 | Option | What it does |
 |---|---|
 | **Two-step sign-in** | Signing in on a new device also needs a 6-digit code from an authenticator app (iPhone Passwords, Google Authenticator, Microsoft Authenticator, 1Password). |
-| **App lock** | On this device, asks for Face ID, Touch ID or the passcode when you open the app or return after a minute away. The app is blurred in the app switcher. |
+| **App lock** | On this device, asks for Face ID, Touch ID or the passcode when you open the app return after a minute away, or haven't touched it for five minutes. The app is blurred in the app switcher. |
 | **Sign out other devices / everywhere** | Ends your sessions elsewhere, e.g. after losing a phone. That device's saved copy is deleted when it next connects. |
 | **Delete my account** | Permanently removes your account and every shift. Export a CSV first if you want a copy. |
 

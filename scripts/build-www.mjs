@@ -10,7 +10,7 @@ import { fileURLToPath } from "node:url";
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const out = join(root, "www");
 const files = [
-  "index.html", "legal.html", "style.css", "theme.js", "app.js", "i18n.js", "demo.js", "assistant.js", "invoice.js", "landing.js", "config.js", "manifest.webmanifest",
+  "index.html", "legal.html", "style.css", "theme.js", "app.js", "i18n.js", "demo.js", "assistant.js", "invoice.js", "vault.js", "bank.js", "payslip.js", "money.js", "landing.js", "config.js", "manifest.webmanifest",
   "icons", "vendor", "api",
 ];
 

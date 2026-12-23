@@ -4,6 +4,19 @@ Notable changes to Verdiento (and, before the split, Punchcard). Dates are UTC.
 
 ## Unreleased: Verdiento
 
+### Money: spending, statements, payslips
+- What's left until the end of the month, live: pay that arrived or is on its way, other income, spending and regular payments still to come. With categories, a budget and quick entry
+- Read a statement file from any bank (CSV, CAMT.052/053, MT940), on the device. Pay is recognised and compared with the calculation, monthly payments are found, nothing is counted twice. No bank password, no TAN. What automatic alerts need: docs/BANKING.md
+- Upload a payslip as a PDF: each deduction is worked out again, compared, explained with its law, with the likely reason for a difference and the shift that may be missing. A question for the payroll office can be copied
+- Reports for a month or a payslip, on the screen, on paper or as a PDF
+- Notices: pay that arrived or is missing, paydays, payments due tomorrow, budget. The phone apps announce paydays and payments while closed
+- Minijobs without a pension contribution (opted out) are calculated correctly
+
+### Stronger protection
+- Tax details, invoices and all money data are encrypted on the device (AES-256, key can't be read out). Data from earlier versions moves over by itself. An extra password for the money data is possible
+- The app lock also closes after five minutes without input
+- Server functions stop reading requests that are too long; `docs/sql/2026-12-hardening.sql` takes away database rights the app never uses
+
 ### New name, logo and look
 - The app is called Verdiento, from "verdient" (earned) and "Konto" (account). Logo: two slices of the month dial opened to a V, holding a coin
 - New design for the app: a dashboard on a 12-column grid for computers, a side bar for tablets, a bar at the bottom for phones. Dark at first, light with one tap

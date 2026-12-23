@@ -5,7 +5,7 @@
 import Anthropic from "npm:@anthropic-ai/sdk@1.24.0";
 import { createClient } from "npm:@supabase/supabase-js@2.121.0";
 import { BadRequest, readInput } from "../ask/core.mjs";
-import { answerStream, berlinDay, knowledge, sites } from "../ask/shared.mjs";
+import { answerStream, berlinDay, knowledge, sites, smallJson } from "../ask/shared.mjs";
 import { serverKey, sitePrompt, visitorCode } from "./core.mjs";
 import { ANSWERS, PAGE } from "./facts.mjs";
 
@@ -25,7 +25,7 @@ Deno.serve(async (req) => {
   if (!env("ANTHROPIC_API_KEY") || !SECRET) return refuse(503, "unavailable");
 
   let input;
-  try { input = readInput(await req.json()); } catch (e) { return refuse(400, e instanceof BadRequest ? "bad_question" : "bad_request"); }
+  try { input = readInput(await smallJson(req)); } catch (e) { return e instanceof RangeError ? refuse(413, "too_long") : refuse(400, e instanceof BadRequest ? "bad_question" : "bad_request"); }
   if (input.help) return refuse(422, "help"); // the page names people to talk to; this never goes to the AI
 
   // The address is only turned into today's code. Someone who fakes it still meets the limits for everyone together.

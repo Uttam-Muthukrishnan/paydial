@@ -3,7 +3,7 @@
 // Each person connects their own Mollie account. Money goes from the client to that account; Verdiento never holds or moves it.
 // Nothing about clients or invoices is written to the logs.
 import { createClient } from "npm:@supabase/supabase-js@2.121.0";
-import { sites } from "../ask/shared.mjs";
+import { sites, smallJson } from "../ask/shared.mjs";
 import { serverKey } from "../site-chat/core.mjs";
 import { authorizeUrl, BadRequest, call, invoiceBody, MollieError, pickProfile, readId, readInvoice, seal, tokens, unseal, view } from "./core.mjs";
 
@@ -31,7 +31,7 @@ Deno.serve(async (req) => {
     if (error || !who.user) return reply({ error: "sign_in" }, 401);
     const me = who.user.id;
     if (must(await own.rpc("passed_required_mfa")) !== true) return reply({ error: "sign_in" }, 401);
-    const q = await req.json().catch(() => ({}));
+    const q = await smallJson(req).catch(() => ({}));
 
     const linked = async () => must(await admin.from("mollie_links").select("token, profile_id").eq("user_id", me).maybeSingle());
     const access = async () => {

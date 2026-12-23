@@ -48,6 +48,8 @@
     const d = load();
     return d.list.filter((v) => ["open", "overdue"].includes(v.status) && !v.storno).map((v) => ({ id: v.id, no: v.no || "", jobId: v.jobId, name: nameOf(d.clients[v.jobId]) || v.name || "", total: v.total / 100, due: v.due }));
   }
+  // Money clients have paid between two days, for the month's report.
+  const paid = (from, to) => (ready() ? load().list.filter((v) => v.status === "paid" && !v.storno && (v.paidAt || "") >= from && v.paidAt <= to).map((v) => ({ no: v.no || "", name: v.name || nameOf(v.client), cents: v.total, date: v.paidAt })) : []);
   const nameOf = (c) => (c ? (c.type === "business" ? c.org : `${c.given} ${c.family}`) : "");
 
   /* ---------- the server ---------- */
@@ -305,5 +307,5 @@
   $("#invClose").setAttribute("aria-label", t("Schließen", "Close"));
   $("#invClose").addEventListener("click", () => dialog.close());
   document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && link && link.linked && !DEMO) sync(); });
-  window.PaydialInvoices = { render, due, isClient, count: () => (ready() ? load().list.filter((v) => v.via === "device").length : 0), forget: (uid) => app().store.del(`punchcard.invoices.${uid}`) };
+  window.PaydialInvoices = { render, due, paid, isClient, count: () => (ready() ? load().list.filter((v) => v.via === "device").length : 0), forget: (uid) => app().store.del(`punchcard.invoices.${uid}`) };
 })();

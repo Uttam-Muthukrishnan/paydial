@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { digest } from "../supabase/functions/ask/core.mjs";
-import { answerStream, berlinDay } from "../supabase/functions/ask/shared.mjs";
+import { answerStream, berlinDay, smallJson } from "../supabase/functions/ask/shared.mjs";
 import { network, serverKey, sitePrompt, visitorCode } from "../supabase/functions/site-chat/core.mjs";
 import { ANSWERS, PAGE } from "../supabase/functions/site-chat/facts.mjs";
 import { build } from "../scripts/build-facts.mjs";
@@ -28,6 +28,12 @@ await check("IPv6 is counted by network", () => {
 });
 await check("the server key, in both ways projects keep it", () => {
   assert.equal(serverKey('{"default":"new"}', "old"), "new"); assert.equal(serverKey("", "old"), "old"); assert.equal(serverKey("{}", ""), "");
+});
+await check("a request that is too long is dropped, whatever length it claims", async () => {
+  const req = (body, headers = {}) => new Request("https://example.de", { method: "POST", body, headers, duplex: "half" });
+  assert.deepEqual(await smallJson(req('{"a":"ä"}')), { a: "ä" }); await assert.rejects(smallJson(req("{")), SyntaxError);
+  let sent = 0; const endless = new ReadableStream({ pull(c) { sent++; c.enqueue(new Uint8Array(20_000)); } }); // no length at all
+  await assert.rejects(smallJson(req(endless)), RangeError); assert.ok(sent < 8, `stopped reading after ${sent} pieces`);
 });
 await check("the answer streams, with the smaller search limit", async () => {
   const calls = [], content = [{ type: "text", text: "Ja.", citations: [] }];

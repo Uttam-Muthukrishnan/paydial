@@ -8,7 +8,8 @@ D=verdiento.example; W=$(mktemp -d)
 node scripts/build-site.mjs "$D" | head -1
 command -v apache2 >/dev/null || { sudo apt-get update -qq; sudo apt-get install -y -qq apache2 >/dev/null; }
 openssl req -x509 -newkey rsa:2048 -nodes -days 2 -subj "/CN=$D" -addext "subjectAltName=DNS:$D,DNS:www.$D" -keyout "$W/key.pem" -out "$W/cert.pem" 2>/dev/null
-sudo mkdir -p /srv/own; sudo cp -r dist/. /srv/own/; echo "hidden" | sudo tee /srv/own/.env >/dev/null; sudo chmod -R a+rX /srv/own
+sudo mkdir -p /srv/own /etc/ssl/own; sudo cp -r dist/. /srv/own/; sudo cp "$W/key.pem" "$W/cert.pem" /etc/ssl/own/ # the web server can't see /tmp
+echo "hidden" | sudo tee /srv/own/.env >/dev/null; sudo chmod -R a+rX /srv/own
 sudo tee /etc/apache2/sites-available/own.conf >/dev/null <<CONF
 ServerName $D
 <Directory /srv/own>
@@ -21,12 +22,12 @@ ServerName $D
 <VirtualHost *:443>
   DocumentRoot /srv/own
   SSLEngine on
-  SSLCertificateFile $W/cert.pem
-  SSLCertificateKeyFile $W/key.pem
+  SSLCertificateFile /etc/ssl/own/cert.pem
+  SSLCertificateKeyFile /etc/ssl/own/key.pem
 </VirtualHost>
 CONF
 sudo a2dissite -q '*' >/dev/null; sudo a2enmod -q rewrite headers ssl deflate filter mime >/dev/null; sudo a2ensite -q own >/dev/null
-sudo apache2ctl configtest; sudo systemctl restart apache2
+sudo apache2ctl configtest; sudo systemctl restart apache2 || { sudo journalctl -u apache2 -n 20 --no-pager; sudo tail -5 /var/log/apache2/error.log; exit 1; }
 
 n=0; bad=0
 get() { curl -sS -m 10 --cacert "$W/cert.pem" --resolve "$D:80:127.0.0.1" --resolve "$D:443:127.0.0.1" --resolve "www.$D:80:127.0.0.1" --resolve "www.$D:443:127.0.0.1" "$@"; }

@@ -67,11 +67,51 @@
   const PREVIEW = /-preview$/.test(NS);
   const sk = (k) => (NS === "punchcard" ? k : k.replace(/^punchcard\./, NS + "."));
   const DEMO = window.PaydialDemo || null; // ?demo: made-up data in this tab's memory, see demo.js
-  const store = DEMO ? DEMO.store : {
+  const plain = {
     get(k) { try { return JSON.parse(localStorage.getItem(sk(k))); } catch { return null; } },
     set(k, v) { try { localStorage.setItem(sk(k), JSON.stringify(v)); } catch {} },
     del(k) { try { localStorage.removeItem(sk(k)); } catch {} },
   };
+  // Tax details (church, family) and invoices (clients, tax number) are kept encrypted in the safe on this device
+  // (vault.js). They're read once when you open the app and from memory after that. A browser without
+  // such storage keeps them the ordinary way, as before.
+  const VAULT = window.PaydialVault || null, MONEY = () => window.PaydialMoney || null;
+  const SEALED = /^punchcard\.(tax|invoices)\.(?!anon$)/, sealed = new Map(), same = (x) => (x == null ? null : JSON.parse(JSON.stringify(x)));
+  let safe = null;
+  const store = DEMO ? DEMO.store : {
+    get: (k) => (safe && SEALED.test(k) ? same(sealed.get(k)) : plain.get(k)),
+    set(k, v) {
+      if (!safe || !SEALED.test(k)) { plain.set(k, v); return; }
+      sealed.set(k, same(v)); safe.write(k, v).catch(() => plain.set(k, v)); // never lost: picked up again by openSafe
+    },
+    del(k) { if (safe && SEALED.test(k)) { sealed.delete(k); safe.remove(k).catch(() => {}); } plain.del(k); },
+  };
+  function closeSafe() { if (safe) safe.close(); safe = null; sealed.clear(); }
+  // Invoices saved in two places are put together: none may get lost, and no number may be used twice.
+  const joined = (a, b) => ({ ...a, ...b, clients: { ...a.clients, ...b.clients }, pending: { ...a.pending, ...b.pending }, next: Math.max(a.next || 1, b.next || 1), list: [...(a.list || []).filter((v) => !(b.list || []).some((x) => x.id === v.id)), ...(b.list || [])] });
+  async function openSafe(uid) {
+    closeSafe();
+    if (DEMO || !VAULT || !VAULT.works) return;
+    const box = VAULT.box(NS, uid, "private"), keys = ["tax", "invoices"].map((n) => `punchcard.${n}.${uid}`), got = new Map();
+    try {
+      await Promise.race([(async () => {
+        await box.open();
+        for (const k of keys) {
+          const old = plain.get(k); let v = await box.read(k);
+          if (old !== null) { // from before the safe existed, or from a moment when it couldn't be opened
+            await box.write(k, v && k.includes(".invoices.") ? joined(v, old) : old); v = await box.read(k);
+            plain.del(k);
+          }
+          if (v !== null) got.set(k, v);
+        }
+      })(), new Promise((_, no) => setTimeout(() => no(new Error("slow")), 4000))]);
+    } catch { box.close(); return; }
+    got.forEach((v, k) => sealed.set(k, v)); safe = box;
+    box.onchange(async (m) => { // changed in another window
+      if (!m.name || safe !== box) return;
+      try { const v = await box.read(m.name); if (v === null) sealed.delete(m.name); else sealed.set(m.name, v); paydaySig = ""; renderPaydays(); } catch {}
+    });
+  }
 
   // Show / hide on every password field, so people can check what they typed.
   document.querySelectorAll('input[type="password"]').forEach((inp) => {
@@ -935,7 +975,11 @@
     toast(orphans ? `Jobs saved. Your ${orphans} earlier shift${orphans === 1 ? "" : "s"} went under ${list[0].name}.` : "Jobs saved.");
   });
 
+  let sessionRun = 0;
   async function startSession(u, { offline = false } = {}) {
+    const mine = ++sessionRun;
+    await openSafe(u.id);
+    if (mine !== sessionRun) return; // signed out, or signed in again, in the meantime
     user = { id: u.id, email: u.email };
     store.set("punchcard.lastUser", user);
     outbox = store.get(outboxKey()) || [];
@@ -981,6 +1025,8 @@
   function clearLocal() {
     if (user) [cacheKey, outboxKey, failedKey, taxKey, goalKey, breakKey].forEach((k) => store.del(k()));
     store.del("punchcard.lastUser");
+    sessionRun++; closeSafe();
+    if (MONEY()) MONEY().stop();
     clearTimeout(retryT); retries = 0;
     hideToast();
     $("#print").textContent = "";
@@ -1042,6 +1088,7 @@
     clearInterval(tickTimer);
     tickTimer = setInterval(() => { if (!document.hidden) renderClock(); }, 1000);
     offerReminders();
+    if (MONEY()) MONEY().start();
     openShortcut();
   }
 
@@ -2121,24 +2168,13 @@
     const list = activeJobs();
     const sole = list.length === 1 ? list[0] : null;
     const jobsShown = list.filter((j) => !billedJob(j.id));
-    const active = settings.active_start ? { start: new Date(settings.active_start), jobId: settings.active_job_id || (sole && sole.id) } : null;
     // Archived jobs still get paid for shifts that haven't been paid yet.
     jobs.filter((j) => j.archived && !billedJob(j.id)).forEach((j) => jobsShown.push(j));
     jobsShown.forEach((job) => {
       const setup = jobSetup(p, job.id);
       const periods = GermanPayroll.openPayPeriods(today, setup);
       periods.forEach((per) => {
-        const own = (s) => s.jobId === job.id || (!s.jobId && sole && sole.id === job.id);
-        const inPer = shifts.filter((s) => own(s) && s.date >= per.start && s.date <= per.end);
-        let gross = inPer.reduce((a, s) => a + shiftPay(s), 0), hours = inPer.reduce((a, s) => a + shiftHours(s), 0), live = false;
-        if (active && active.jobId === job.id) {
-          const d = ymd(active.start);
-          if (d >= per.start && d <= per.end) {
-            const h = liveHours(now.getTime());
-            gross += h * (Number(job.rate) || 0); hours += h; live = true;
-          }
-        }
-        gross = Math.round(gross * 100) / 100;
+        const { gross, hours, live, list: inPer } = periodSum(job, per, now, sole);
         if (job.archived && !gross) return;
         if (!per.current && !gross) return;
         items.push({ job, setup, per, gross, hours, live, shifts: inPer.length, main: p.mainJob === job.id });
@@ -2152,11 +2188,60 @@
     return items.sort((a, b) => a.per.payday.localeCompare(b.per.payday) || a.job.sort - b.job.sort);
   }
 
+  // How a job is taxed. A minijobber can opt out of the pension contribution.
+  const jobInput = (p, id, category, gross, main) => ({ ...taxInput(p, category, gross, !main), minijobPensionOptOut: !!(p.optOut && p.optOut[id]) });
   function netFor(item, p, rates) {
     if (!rates || !p.german || item.inv) return null;
     try {
-      return GermanPayroll.calculate(taxInput(p, item.setup.category, item.gross, !item.main), rates);
+      return GermanPayroll.calculate(jobInput(p, item.job.id, item.setup.category, item.gross, item.main), rates);
     } catch { return null; }
+  }
+  // One job in one pay period: finished shifts, and the one running now.
+  function periodSum(job, per, now, sole) {
+    const active = settings.active_start ? { start: new Date(settings.active_start), jobId: settings.active_job_id || (sole && sole.id) } : null;
+    const list = shifts.filter((s) => (s.jobId === job.id || (!s.jobId && sole && sole.id === job.id)) && s.date >= per.start && s.date <= per.end);
+    let gross = list.reduce((a, s) => a + shiftPay(s), 0), hours = list.reduce((a, s) => a + shiftHours(s), 0), live = false;
+    if (active && active.jobId === job.id) {
+      const d = ymd(active.start);
+      if (d >= per.start && d <= per.end) { const h = liveHours(now.getTime()); gross += h * (Number(job.rate) || 0); hours += h; live = true; }
+    }
+    return { gross: Math.round(gross * 100) / 100, hours, live, list };
+  }
+  // Every payday between two days, past ones too: for the spending calculator and the payslip check (money.js).
+  async function paysBetween(from, to) {
+    if (!window.GermanPayroll || !settings || !user) return [];
+    const p = taxProfile(), now = new Date(), act = activeJobs(), sole = act.length === 1 ? act[0] : null, out = [];
+    jobs.filter((j) => !billedJob(j.id)).forEach((job) => {
+      const setup = jobSetup(p, job.id), seen = new Set(), d = isoDate(from), end = isoDate(to);
+      d.setDate(d.getDate() - 75); end.setDate(end.getDate() + 5);
+      for (; d <= end; d.setDate(d.getDate() + 14)) {
+        const per = GermanPayroll.payPeriod(ymd(d), setup);
+        if (seen.has(per.start) || per.payday < from || per.payday > to) continue;
+        seen.add(per.start);
+        const s = periodSum(job, per, now, sole);
+        if (s.gross) out.push({ job, setup, per, main: p.mainJob === job.id, ...s });
+      }
+    });
+    if (p.german) await Promise.all([...new Set(out.map((i) => i.per.taxYear))].map((y) => ratesFor(y).catch(() => null)));
+    return out.map((i) => {
+      const result = netFor(i, p, ratesByYear[i.per.taxYear]);
+      return { jobId: i.job.id, name: i.job.name, color: jobColor(i.job), start: i.per.start, end: i.per.end, payday: i.per.payday, year: i.per.taxYear, gross: i.gross, hours: i.hours, live: i.live, main: i.main, result, net: result ? result.monthly.net : i.gross,
+        shifts: i.list.map((s) => ({ date: s.date, start: s.start, end: s.end, hours: shiftHours(s), pay: shiftPay(s) })).sort((a, b) => (a.date + a.start).localeCompare(b.date + b.start)) };
+    });
+  }
+  // The payslip shows a different tax class, church tax, extra rate …: take it over into the settings, only when asked.
+  async function takeFromSlip(jobId, changes) {
+    const p = taxProfile(), kinds = jobSetup(p, jobId); p.jobs[jobId] = kinds; p.optOut = Object.assign({}, p.optOut);
+    changes.forEach(({ key, slip }) => {
+      if (key === "taxClass" && slip <= 5) { p.classManual = String(slip); p.mainJob = jobId; }
+      if (key === "church") p.church = !!slip;
+      if (key === "extraRate") p.extraRate = (slip * 100).toFixed(2);
+      if (key === "children") { p.children = slip; p.under25 = ""; }
+      if (key === "category") kinds.category = slip;
+      if (key === "optOut") p.optOut[jobId] = !!slip;
+    });
+    store.set(taxKey(), payColumns() ? Object.assign({}, p, { jobs: {}, paySynced: true }) : p);
+    syncPaySetup(p); paydaySig = ""; await renderPaydays();
   }
 
   // A period ending next year uses the newest published rates until that year's are out.
@@ -2188,6 +2273,7 @@
     lastPayRender = Date.now();
     const run = ++payRun;
     if (INV()) INV().render();
+    if (MONEY()) MONEY().render();
     const p = taxProfile();
     const items = payItems();
     const years = [...new Set(items.filter((i) => !i.inv).map((i) => i.per.taxYear))];
@@ -2551,6 +2637,7 @@
         '<option value="minijob">Minijob</option><option value="student">Working student</option>' +
         '<option value="apprentice">Apprentice (Azubi)</option></select></label>' +
         '<p class="small-print kind-hint"></p>' +
+        '<label class="check opt-out"><input type="checkbox" data-k="optOut"> No pension contribution (I opted out)</label>' +
         '<div class="row2"><label>Pay period <select data-k="periodEnd"></select></label>' +
         '<label>Paid on <select data-k="payDay"></select></label></div>' +
         '<label class="check main-pick"><input type="radio" name="mainJob"> My main job</label>' +
@@ -2558,6 +2645,7 @@
       $("legend span", fs).textContent = job.name;
       $("legend span", fs).setAttribute("translate", "no");
       $('[data-k="category"]', fs).value = s.category === "employee" ? "parttime" : s.category;
+      $('[data-k="optOut"]', fs).checked = !!(p.optOut && p.optOut[job.id]);
       periodOptions($('[data-k="periodEnd"]', fs), s.periodEnd);
       paydayOptions($('[data-k="payDay"]', fs), s.payDay);
       const radio = $('input[name="mainJob"]', fs);
@@ -2589,6 +2677,7 @@
     const today = ymd(new Date());
     tf.querySelectorAll(".tax-job").forEach((fs) => {
       $(".kind-hint", fs).textContent = (KIND_HINTS[$('[data-k="category"]', fs).value] || (() => ""))(limitNow());
+      $(".opt-out", fs).hidden = $('[data-k="category"]', fs).value !== "minijob";
       const s = { periodEnd: $('[data-k="periodEnd"]', fs).value, payDay: $('[data-k="payDay"]', fs).value };
       const per = GermanPayroll.payPeriod(today, s);
       const due = GermanPayroll.payPeriod(today, Object.assign({}, s, { weekendEarlier: false })).payday;
@@ -2605,7 +2694,7 @@
 
   function readTaxForm() {
     const p = taxProfile();
-    const jobsMap = Object.assign({}, p.jobs);
+    const jobsMap = Object.assign({}, p.jobs), optOut = Object.assign({}, p.optOut);
     let main = p.mainJob;
     tf.querySelectorAll(".tax-job").forEach((fs) => {
       jobsMap[fs.dataset.id] = {
@@ -2613,6 +2702,7 @@
         periodEnd: Number($('[data-k="periodEnd"]', fs).value),
         payDay: Number($('[data-k="payDay"]', fs).value),
       };
+      optOut[fs.dataset.id] = $('[data-k="optOut"]', fs).checked;
       if ($('input[name="mainJob"]', fs).checked) main = fs.dataset.id;
     });
     const yes = (name) => tf.elements[name].value === "yes";
@@ -2621,7 +2711,7 @@
       married: yes("married"), partnerWorks: yes("partnerWorks"), share: tf.elements.share.value || "0.5",
       singleParent: yes("singleParent"), classManual: tf.taxClass.value,
       age: tf.age.value, children: tf.children.value, extraRate: ownExtraRate(), church: yes("church"),
-      mainJob: main, jobs: jobsMap,
+      mainJob: main, jobs: jobsMap, optOut,
       category: tf.category.value, mode: tf.mode.value, amount: tf.amount.value, second: tf.second.checked,
     });
     p.taxClass = p.classManual ? Number(p.classManual) : suggestClass(p).taxClass;
@@ -2861,7 +2951,7 @@
       if (en.target.id === "shifts") stagger($("#shiftList").children, { delay: 80 });
       if (en.target.id === "limits") en.target.querySelectorAll(".meter i").forEach((i) => play(i, [{ transform: "scaleX(0)" }, { transform: i.style.transform }], { duration: 900 }));
     }), { rootMargin: "0px 0px -6% 0px" });
-    ["month", "earn", "paydays", "limits", "trend", "shifts"].forEach((id) => rise.observe(document.getElementById(id)));
+    ["month", "earn", "spend", "slips", "cats", "paydays", "limits", "trend", "shifts"].forEach((id) => rise.observe(document.getElementById(id)));
   }
 
   /* ---------------- reminders (Android and iPhone app) ---------------- */
@@ -2882,8 +2972,9 @@
     const on = remindersOn();
     const today = ymd(new Date());
     const pays = on ? nextPays.filter((p) => p.day >= today) : [];
+    const bills = on && MONEY() ? MONEY().reminders() : [];
     const clock = on && settings.active_start ? { start: settings.active_start, job: (jobById(settings.active_job_id) || {}).name || "" } : null;
-    const sig = JSON.stringify([on, LANG, settings.currency, pays, clock]);
+    const sig = JSON.stringify([on, LANG, settings.currency, pays, clock, bills]);
     if (sig === remindSig) return;
     remindSig = sig;
     try {
@@ -2910,6 +3001,7 @@
           schedule: { at, allowWhileIdle: true },
         });
       });
+      bills.slice(0, 20).forEach((n, i) => list.push({ id: 2000 + i, title: n.title, body: n.body, schedule: { at: new Date(n.at), allowWhileIdle: true } }));
       if (clock) {
         const at = new Date(new Date(clock.start).getTime() + REMIND_CLOCK_H * 3600000);
         if (at.getTime() > now) {
@@ -3243,6 +3335,11 @@
     }
   });
 
+  // Open but untouched, on a desk or in a café: lock as well.
+  const LOCK_IDLE_MS = 5 * 60 * 1000; let touchedAt = Date.now();
+  ["pointerdown", "keydown", "wheel", "touchstart"].forEach((ev) => addEventListener(ev, () => { touchedAt = Date.now(); }, { passive: true, capture: true }));
+  setInterval(() => { if (appOpen && $("#appLock").hidden && lockOn() && Date.now() - touchedAt >= LOCK_IDLE_MS) lockScreen(); }, 15000);
+
   $("#deleteAccountBtn").addEventListener("click", (e) => busyButton(e.currentTarget, "Deleting…", async () => {
     await checkCurrentPassword();
     if (!confirm(`Delete your account and all ${shifts.length} shift(s) for good? This can't be undone. Export a CSV first if you want a copy.`)) return;
@@ -3254,6 +3351,9 @@
     settingsDialog.close();
     store.del(lockKey());
     if (INV()) INV().forget(user.id);
+    const gone = user.id, box = safe; safe = null;
+    if (box) { await box.destroy().catch(() => {}); box.close(); }
+    if (MONEY()) await MONEY().forget(gone).catch(() => {});
     clearLocal();
     try { await sb.auth.signOut(); } catch {}
     showScreen("signInForm", "Your account and all its shifts have been deleted.");
@@ -3364,6 +3464,7 @@
     history.replaceState(null, "", location.pathname);
     // Opens a screen only. A link from elsewhere must never be able to change anything.
     if (want === "log") setTimeout(() => { if (appOpen && !document.querySelector("dialog[open]")) $("#addShiftBtn").click(); }, 350);
+    if (want === "money") setTimeout(() => $("#money").scrollIntoView({ behavior: calm() ? "auto" : "smooth" }), 600);
     if (want === "paydays") setTimeout(() => $("#paydays").scrollIntoView({ behavior: calm() ? "auto" : "smooth" }), 600);
   }
 
@@ -3475,8 +3576,15 @@
     signedIn: () => !!user && authed && !DEMO,
     // For the invoices (invoice.js).
     work: () => ({ jobs: activeJobs().map((j) => ({ id: j.id, name: j.name, color: jobColor(j) })), shifts: shifts.map((s) => ({ id: s.id, jobId: s.jobId, date: s.date, start: s.start, end: s.end, rate: Number(s.rate) || 0, hours: Math.round(shiftHours(s) * 100) / 100, cents: Math.round(shiftPay(s) * 100) })) }),
-    toast: (m) => toast(m),
+    toast: (m, action) => toast(m, action),
     redraw: () => renderPaydays(),
+    // For spending, bank statements and payslips (money.js).
+    ns: NS, pays: paysBetween, takeFromSlip, rates: (y) => ratesFor(y), deliver, csvCell, notes, buzz, plugin,
+    german: () => taxProfile().german, currency: () => (settings && settings.currency) || "EUR",
+    payInput(id, gross) { const p = taxProfile(); return jobInput(p, id, jobSetup(p, id).category, gross, p.mainJob === id); },
+    period: (id, day) => GermanPayroll.payPeriod(day, jobSetup(taxProfile(), id)),
+    remind: () => syncReminders(),
+    open: () => appOpen && !!user && $("#appLock").hidden,
     token: async () => (await sb.auth.getSession()).data.session.access_token,
     facts() {
       if (!user || !appOpen || !settings) return null;

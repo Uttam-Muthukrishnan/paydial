@@ -64,7 +64,25 @@
     update: (row) => ({ eq: (c, v) => ({ select: async () => { const hit = db[t].filter((r) => r[c] === v); hit.forEach((r) => Object.assign(r, row)); return { data: copy(hit), error: null }; } }) }),
     delete: () => ({ eq: async (c, v) => { db[t] = db[t].filter((r) => r[c] !== v); return { error: null }; } }),
   });
+  // Spending, a bank statement and two payslips. The pay matches the shifts above; the café forgot one Saturday.
+  function money(pays) {
+    const today = ymd(now), ago = (n) => ymd(new Date(now.getFullYear(), now.getMonth(), now.getDate() - n)), items = [], slips = []; let n = 0;
+    const book = (date, cents, name, text, cat) => { if (date < today) items.push({ id: `demo-${++n}`, date, cents, name, text, cat, mark: `demo${n}:1`, src: "bank" }); };
+    const cent = (x) => Math.round(x * 100), done = pays.filter((p) => p.payday < today && p.result).sort((a, b) => a.payday.localeCompare(b.payday)), latest = (id) => done.filter((p) => p.jobId === id).pop(), shop = latest(jobId(1)), cafe = latest(jobId(2));
+    const less = cafe && cafe.shifts.length > 1 ? cafe.shifts[cafe.shifts.length - 1].pay : 0, gross = cafe ? Math.round((cafe.gross - less) * 100) / 100 : 0, pension = gross >= 175 ? Math.round(gross * 3.6) / 100 : cafe ? cafe.result.monthly.pension : 0;
+    done.forEach((p) => book(p.payday, p === cafe ? cent(gross - pension) : cent(p.net), p.jobId === jobId(1) ? "Buchhandlung am Markt" : "Café Linden", `Lohn ${p.end.slice(5, 7)}/${p.end.slice(0, 4)}`, "wage"));
+    const plan = [["REWE Markt", 2385, "food", 7, 2], ["Mensa", 465, "out", 3, 1], ["dm-drogerie markt", 1190, "food", 16, 4], ["Bäckerei Sommer", 380, "food", 5, 3], ["Kino am Park", 1150, "fun", 21, 9], ["Buchladen Uni", 2490, "study", 34, 12], ["Pizzeria Napoli", 1480, "out", 13, 6], ["ALDI Nord", 1874, "food", 11, 5]];
+    plan.forEach(([name, cents, cat, every, first]) => { for (let d = first, i = 0; d < 85; d += every, i++) book(ago(d), -(cents + ((i * 137) % 400)), name, "Kartenzahlung", cat); });
+    const fixed = [["WG-Zimmer Miete", 43000, "home", 1], ["Deutschlandticket", 6300, "travel", 1], ["Handyvertrag", 999, "deals", 5], ["Musik-Abo", 599, "deals", 28]].map(([name, cents, cat, day], i) => ({ id: `demo-f${i}`, name, cents, cat, day }));
+    for (let back = 0; back < 3; back++) fixed.forEach((f) => book(ymd(new Date(now.getFullYear(), now.getMonth() - back, f.day)), -f.cents, f.name, "Lastschrift", f.cat));
+    const fig = (p, more) => ({ month: p.end.slice(0, 7), ...p.result.monthly, hours: Math.round(p.hours * 100) / 100, payout: p.net, ...more });
+    if (shop) slips.push({ id: "demo-s1", jobId: shop.jobId, name: shop.name, at: today, state: "ok", fig: fig(shop, { taxClass: 1 }) });
+    if (less) slips.push({ id: "demo-s2", jobId: cafe.jobId, name: cafe.name, at: today, state: "diff", fig: fig(cafe, { gross, pension, net: Math.round((gross - pension) * 100) / 100, payout: Math.round((gross - pension) * 100) / 100, hours: Math.round((cafe.hours - cafe.shifts[cafe.shifts.length - 1].hours) * 100) / 100 }) });
+    items.sort((a, b) => a.date.localeCompare(b.date));
+    return { book: { items, fixed, budget: 95000, imports: [{ at: today, from: ago(85), to: ago(1), kind: "CAMT", n: items.length }] }, slips, notices: [] };
+  }
   window.PaydialDemo = {
+    money,
     store: { get: (k) => (mem.has(k) ? JSON.parse(mem.get(k)) : null), set: (k, v) => { mem.set(k, JSON.stringify(v)); }, del: (k) => { mem.delete(k); } },
     client: () => ({ auth, from, rpc: async () => no, channel: () => ({ on() { return this; }, subscribe() { return this; } }), removeChannel() {} }),
   };

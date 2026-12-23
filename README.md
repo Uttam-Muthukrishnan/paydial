@@ -35,6 +35,8 @@ Plenty of students work two part-time jobs, sometimes on the same day: a warehou
 - **Clock in from anywhere.** Start the timer on your phone at work; it shows on your laptop at home too.
 - **See the month at a glance.** A dial with one segment per day. Worked days fill up, longer days fill more, and a day with two jobs fills in both colours.
 - **Know what you've earned.** Totals for the month and per job, ready to check against your payslip or export to a spreadsheet.
+- **Know what's left.** Type in what you spend or read your bank's statement file. The rest of the month updates live, with regular payments already taken off.
+- **Check your payslip.** Upload the PDF: every deduction is worked out again, compared line by line, explained with its law, and put into a report you can print.
 - **Know what reaches your bank account.** Each job keeps its own pay period and payday. Verdiento shows the take-home pay for every payday after wage tax, solidarity surcharge, church tax and social insurance, live while you work.
 
 ## Features
@@ -153,6 +155,9 @@ paydial/
 ├── assistant.js           The assistant: checked answers, your own numbers, optional AI
 ├── about/                 Project website with presentation mode (Present button, clicker or arrow keys)
 ├── invoice.js             Invoices for self-employed work, from recorded shifts (docs/INVOICES.md)
+├── money.js               Spending, budget, reports, payslip check and notices
+├── bank.js, payslip.js    Read statement files and payslip PDFs, on the device (docs/BANKING.md)
+├── vault.js               Encrypted storage on the device for tax details, invoices and money data
 ├── verdiento/about/       The project website in the app's design, with a chat (preview only)
 ├── wannetto/about/        Leads to verdiento/about/
 ├── demo.js, landing.js    The demo (?demo) and the website's front page
