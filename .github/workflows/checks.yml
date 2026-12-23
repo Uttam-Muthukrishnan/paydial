@@ -100,7 +100,6 @@ jobs:
           node-version: 22
       - run: node tests/own-site.test.mjs
       - run: bash tests/own-site-server.sh
-        continue-on-error: true
 
   # Uses the app like a person would, in Chrome, against the fake server. Three parts side by side.
   ui:
