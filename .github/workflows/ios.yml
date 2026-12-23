@@ -17,7 +17,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
-        with: { node-version: 22 }
+        with: { node-version: 24 } # Capacitor's tools need it
       - name: Apple reads the QR codes and the payment messages
         run: swift tests/apple.swift
       - name: Prepare the app
@@ -25,7 +25,7 @@ jobs:
       - name: Build for the simulator
         run: |
           xcodebuild -version
-          set -o pipefail
-          xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Debug -destination 'generic/platform=iOS Simulator' -derivedDataPath build CODE_SIGNING_ALLOWED=NO build | grep -E "error:|warning: .*Payments|BUILD" 
+          xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Debug -destination 'generic/platform=iOS Simulator' -derivedDataPath build CODE_SIGNING_ALLOWED=NO build > build.log 2>&1 || { grep -E "error:|BUILD" build.log | sort -u | head -40; tail -25 build.log; exit 1; }
+          grep -E "warning: .*Payments|BUILD" build.log | sort -u
           app=build/Build/Products/Debug-iphonesimulator/App.app
           test -f "$app/public/calc.js" && test -f "$app/de.lproj/Localizable.strings" && test -d "$app/Metadata.appintents"
