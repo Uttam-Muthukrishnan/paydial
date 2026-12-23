@@ -875,7 +875,7 @@ body.hide-amounts .msg.own .msg-text { filter: blur(9px); user-select: none; }
 .inv-row { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 12px; align-items: center; width: 100%; min-height: 56px; padding: 8px 4px; border: 0; border-top: 1px solid var(--line); background: none; color: var(--fg); font: inherit; text-align: left; cursor: pointer; }
 .inv-list li:first-child .inv-row { border-top: 0; }
 .inv-row:hover { background: var(--raise); }
-.inv-no { display: grid; min-width: 0; } .inv-no small { color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } #moneyDialog .inv-no small { overflow: visible; white-space: normal; } .inv-row .two { text-align: right; }
+.inv-no { display: grid; min-width: 0; } .inv-no small { color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } #moneyDialog .inv-no small { overflow: visible; white-space: normal; } .inv-row .two { text-align: right; } .inv-form input.sr-only { width: 1px; min-width: 0; min-height: 0; height: 1px; padding: 0; }
 .inv-row > b { font-variant-numeric: tabular-nums; }
 .inv-state { font-size: 13px; font-weight: 700; color: var(--muted); }
 .inv-state.paid { color: var(--ok); } .inv-state.overdue, .inv-state.failed { color: var(--danger); }
